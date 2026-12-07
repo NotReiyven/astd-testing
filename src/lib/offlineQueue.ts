@@ -15,6 +15,22 @@ const QUEUE_KEYS = [
 
 export type QueueKey = (typeof QUEUE_KEYS)[number];
 
+/**
+ * Creates a stable identifier for a queued mutation. The ID is persisted in
+ * IndexedDB so reconciliation can remove the exact item that was processed.
+ */
+function createSyncId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function isValidAttemptCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 // ----------------------------------------------------------------------------
 // HMAC Signing Helpers
 // ----------------------------------------------------------------------------
@@ -85,12 +101,15 @@ export async function enqueueSigned(
     const signature = await signPayload(itemPayload, userId);
     if (!signature) return false;
 
-    const queue: any[] = (await getIdb(key)) || [];
+    const existingQueue = (await getIdb(key)) || [];
+    const queue: any[] = Array.isArray(existingQueue) ? existingQueue : [];
     const signedItem = {
       ...itemPayload,
       _owner: userId,
       _sig: signature,
       _queuedAt: Date.now(),
+      _syncId: createSyncId(),
+      _attempts: 0,
     };
 
     queue.push(signedItem);
@@ -163,11 +182,18 @@ export async function migrateLegacyQueue(
       }
 
       const payloadForSig = { ...item };
+      const attempts = isValidAttemptCount(item._attempts)
+        ? item._attempts
+        : isValidAttemptCount(item.retryCount)
+          ? item.retryCount
+          : 0;
+
       delete payloadForSig._owner;
       delete payloadForSig._sig;
       delete payloadForSig._queuedAt;
       delete payloadForSig._syncId;
       delete payloadForSig._attempts;
+      delete payloadForSig.retryCount;
 
       const signature = await signPayload(payloadForSig, currentUserId);
       if (!signature) {
@@ -180,6 +206,8 @@ export async function migrateLegacyQueue(
         _owner: currentUserId,
         _sig: signature,
         _queuedAt: item._queuedAt || Date.now(),
+        _syncId: createSyncId(),
+        _attempts: attempts,
       });
       migrated++;
     }
@@ -226,43 +254,102 @@ export async function getVerifiedQueue(
     }
 
     const verified: any[] = [];
-    const rejected: any[] = [];
+    const retained: any[] = [];
+    const seenSyncIds = new Set<string>();
     let droppedForOwnerMismatch = 0;
     let droppedForSignatureMismatch = 0;
+    let queueChanged = false;
 
     for (const item of rawQueue) {
-      if (!item || typeof item !== "object") continue;
-
-      if (item._owner !== currentUserId) {
-        rejected.push(item);
-        droppedForOwnerMismatch++;
+      if (!item || typeof item !== "object") {
+        queueChanged = true;
         continue;
       }
 
-      const { _sig, _owner, _queuedAt, ...payload } = item;
+      if (item._owner !== currentUserId) {
+        droppedForOwnerMismatch++;
+        queueChanged = true;
+        continue;
+      }
+
+      // Queue bookkeeping is intentionally excluded from the HMAC payload.
+      // The original HMAC signs only the user mutation payload, so adding or
+      // updating retry/sync metadata does not invalidate existing queued work.
+      const {
+        _sig,
+        _owner,
+        _queuedAt,
+        _syncId,
+        _attempts,
+        retryCount,
+        ...payload
+      } = item;
+
       const isValid = await verifyPayload(payload, _sig, currentUserId);
 
-      if (isValid) {
-        verified.push(item);
-      } else {
-        rejected.push(item);
+      if (!isValid) {
         droppedForSignatureMismatch++;
+        queueChanged = true;
         logger.warn("ASTD-OFF-003", "Rejected tampered offline queue item", {
           scope: "offlineQueue",
           action: "getVerifiedQueue",
           metadata: { key, owner: _owner },
         });
+        continue;
       }
+
+      let syncId =
+        typeof _syncId === "string" && _syncId.trim().length > 0
+          ? _syncId
+          : createSyncId();
+
+      // A duplicate ID would make reconciliation remove more than one
+      // mutation. Regenerate duplicates rather than risking accidental loss.
+      while (seenSyncIds.has(syncId)) {
+        syncId = createSyncId();
+      }
+      seenSyncIds.add(syncId);
+
+      const attempts = isValidAttemptCount(_attempts)
+        ? _attempts
+        : isValidAttemptCount(retryCount)
+          ? retryCount
+          : 0;
+
+      const normalizedItem: Record<string, any> = {
+        ...item,
+        _syncId: syncId,
+        _attempts: attempts,
+      };
+
+      // Older versions used retryCount for the same bookkeeping purpose.
+      // Keep a single canonical field from this point forward.
+      delete normalizedItem.retryCount;
+
+      if (
+        syncId !== _syncId ||
+        attempts !== _attempts ||
+        Object.prototype.hasOwnProperty.call(item, "retryCount")
+      ) {
+        queueChanged = true;
+      }
+
+      verified.push(normalizedItem);
+      retained.push(normalizedItem);
     }
 
-    if (rejected.length > 0) {
-      await setIdb(
-        key,
-        rawQueue.filter((i) => !rejected.includes(i))
-      );
+    // Persist generated IDs before the sync worker starts. This is essential:
+    // useNetworkSync reconciles successful/failed work by _syncId after each
+    // network operation, and an in-memory-only ID cannot match IndexedDB.
+    if (queueChanged || retained.length !== rawQueue.length) {
+      await setIdb(key, retained);
     }
 
-    return { items: verified, droppedForOwnerMismatch, droppedForSignatureMismatch };
+    return {
+      items: verified,
+      droppedForOwnerMismatch,
+      droppedForSignatureMismatch,
+    };
   } catch (err) {
     logger.error("ASTD-OFF-004", "Failed to read and verify offline queue", {
       scope: "offlineQueue",

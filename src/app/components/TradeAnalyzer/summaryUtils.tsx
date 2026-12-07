@@ -64,21 +64,29 @@ export const avgStat = (
   ALL_UNITS: MasterUnit[]
 ) => {
   if (items.length === 0) return "-";
+
   let weightedSum = 0;
-  const totalWeight = 0;
+  let totalWeight = 0;
+
   const unitMap = getUnitMap(ALL_UNITS);
 
   items.forEach((c) => {
     const master = unitMap.get(c.id);
     const masterRecord = master as unknown as Record<string, unknown> | undefined;
     const rawVal = masterRecord?.[key];
-    if (typeof rawVal === "number") {
+
+    if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
       const weight = getItemWeight(c, master);
+
+      if (!Number.isFinite(weight) || weight <= 0) return;
+
       weightedSum += rawVal * weight;
+      totalWeight += weight;
     }
   });
 
-  if (totalWeight === 0) return "-";
+  if (totalWeight <= 0 || !Number.isFinite(weightedSum)) return "-";
+
   return (weightedSum / totalWeight).toFixed(1);
 };
 
@@ -110,14 +118,17 @@ export const getLiquidityScore = (
   ALL_UNITS: MasterUnit[]
 ) => {
   if (items.length === 0) return 1.0;
+
   let weightedSum = 0;
   let totalWeight = 0;
+
   const unitMap = getUnitMap(ALL_UNITS);
 
   items.forEach((c) => {
     const master = unitMap.get(c.id);
     const liq = (master?.liquidity || "Average").toLowerCase();
     const weight = getItemWeight(c, master);
+
     weightedSum += (LIQUIDITY_MULTIPLIERS[liq] || 1.0) * weight;
     totalWeight += weight;
   });
@@ -192,6 +203,7 @@ export const getTradeForecastBreakdown = (
 
   const vGiven = giveItems.reduce((acc, c) => acc + c.value * c.qty, 0);
   const vReceived = getItems.reduce((acc, c) => acc + c.value * c.qty, 0);
+
   if (vGiven === 0) return defaultBreakdown;
 
   const vw = vReceived / vGiven;
@@ -199,15 +211,18 @@ export const getTradeForecastBreakdown = (
   const getTm = (items: TradeCard[], type: "st" | "lt") => {
     let weightedSum = 0;
     let totalWeight = 0;
+
     items.forEach((c) => {
       const master = unitMap.get(c.id);
       const weight = c.value * c.qty;
       let status = master?.status || "stable";
+
       if (!TAG_WEIGHTS[status]) status = "stable";
 
       weightedSum += TAG_WEIGHTS[status][type] * weight;
       totalWeight += weight;
     });
+
     return totalWeight > 0 ? weightedSum / totalWeight : 1;
   };
 

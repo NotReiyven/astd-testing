@@ -534,12 +534,26 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
   },
 
   restoreDeletedAd: async (ad: TradingAd) => {
-    const { error } = await supabase.from("trading_ads").insert(ad);
-    if (error) {
-      useToastStore.getState().addToast("Failed to restore ad.", "error");
+    const { data, error } = await supabase.rpc("restore_trading_ad", {
+      p_ad_id: ad.id,
+    });
+
+    if (error || data !== true) {
+      logger.error("ASTD-ADS-010", "Error restoring deleted ad", {
+        scope: "useTradingAdsStore",
+        action: "restoreDeletedAd",
+        metadata: { adId: ad.id },
+        error: error || undefined,
+      });
+      useToastStore.getState().addToast(
+        "Failed to restore ad. The undo window may have expired or the active-ad limit may have been reached.",
+        "error"
+      );
       return false;
     }
+
     await get().fetchAds();
+    await get().fetchUserAdHistory(ad.user_id, { isOwner: true });
     useToastStore.getState().addToast("Trade ad restored.", "success");
     return true;
   },
