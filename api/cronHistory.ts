@@ -110,12 +110,25 @@ export async function GET(request: Request) {
 
       const notifications = users.map((u: any) => ({
         user_id: u.id,
-        actor_id: "system",
+        // actor_id is a nullable UUID foreign key to profiles. System-generated
+        // notifications therefore use NULL rather than the invalid string "system".
+        actor_id: null,
         type: "system",
         message: "Your profile was viewed over 10 times today. Your banner is still the default. Visit your profile to customize it and make a better first impression.",
       }));
 
-      await supabase.from("notifications").insert(notifications);
+      const { error: notificationError } = await supabase
+        .from("notifications")
+        .insert(notifications);
+
+      if (notificationError) {
+        apiLogger.warn({
+          route: "/api/cronHistory",
+          code: "ASTD-CRON-004",
+          message: "Failed to create scheduled profile notifications",
+          error: notificationError,
+        });
+      }
     };
 
     const retentionCutoffIso = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
