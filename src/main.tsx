@@ -2,7 +2,7 @@ import React, { Component, ErrorInfo, ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
-import App from "./app/App.tsx";
+import RootRouter from "./app/RootRouter";
 import "./styles/index.css";
 import "./styles/density.css";
 import { UnitProvider } from "./context/UnitContext";
@@ -178,7 +178,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 v7_relativeSplatPath: true,
               }}
             >
-              <App />
+              <RootRouter />
             </BrowserRouter>
           </UnitProvider>
         </QueryClientProvider>

@@ -3,6 +3,7 @@ import {
   Hash,
   ChevronDown,
   Plus,
+  Globe,
 } from "lucide-react";
 import {
   GiCastle,
@@ -17,6 +18,7 @@ import {
   GiRingingBell,
   GiPadlock,
 } from "react-icons/gi";
+import { Link } from "react-router-dom";
 import { FilterKey } from "../../types";
 import { useUnits } from "../../context/UnitContext";
 import { getTier } from "../../data";
@@ -204,11 +206,18 @@ export function Sidebar({
   return (
     <div className="flex flex-col h-screen select-none border-r border-border md:border-r-0 bg-card w-full">
       {/* Locked explicit height h-[57px] to perfectly align with top navigation bar */}
-      <div className="h-[57px] flex-shrink-0 px-4 flex items-center justify-between border-b border-border bg-card">
-        <span className="font-black text-foreground text-[14px] truncate">
-          ASTD Value List
-        </span>
-        <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+      <div className="h-[57px] flex-shrink-0 px-4 flex items-center border-b border-border bg-card">
+        <Link
+          to="/"
+          title="Visit the public ASTD Value List landing page"
+          aria-label="Visit the public ASTD Value List landing page"
+          className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-[4px] text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span className="font-black text-[14px] truncate">
+            ASTD Value List
+          </span>
+          <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pt-3">
