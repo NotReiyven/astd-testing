@@ -91,7 +91,6 @@ function getBaseHtml(): string {
     }
   }
 
-  // Safe fallback template if dist/index.html is somehow missing
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -112,7 +111,6 @@ function initLocalMetadata() {
   const metaMap = new Map<string, LocalUnitMeta>();
   const aMap = new Map<string, string>();
 
-  // ── Strategy 1: read build-time dist/unit-meta.json (production fast path) ──
   const jsonPath = path.join(process.cwd(), "dist", "unit-meta.json");
   if (fs.existsSync(jsonPath)) {
     try {
@@ -148,7 +146,6 @@ function initLocalMetadata() {
     }
   }
 
-  // ── Strategy 2: parse src/data/units.ts (local dev fallback) ──
   try {
     const filePath = path.join(process.cwd(), "src", "data", "units.ts");
     if (fs.existsSync(filePath)) {
@@ -292,18 +289,16 @@ export async function GET(request: Request) {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400",
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
         },
       });
     }
 
-    // Resolve canonical unit ID
     let resolvedId = cleanSlug;
     if (aliasMap && aliasMap.has(cleanSlug)) {
       resolvedId = aliasMap.get(cleanSlug)!;
     }
 
-    // Check memory cache
     const cacheKey = resolvedId.toLowerCase();
     const cached = memoryCache.get(cacheKey);
     let dbUnit: UnitStateRow | null = null;
@@ -324,7 +319,6 @@ export async function GET(request: Request) {
         if (data) {
           dbUnit = data as UnitStateRow;
         } else {
-          // Fallback search with alternative slug format
           const altSlug = resolvedId.replace(/-/g, "_");
           const { data: altData } = await supabase
             .from("unit_current_state")
@@ -347,7 +341,6 @@ export async function GET(request: Request) {
       });
     }
 
-    // Format display attributes
     const formattedFallbackName = resolvedId
       .replace(/-/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -400,13 +393,11 @@ export async function GET(request: Request) {
 
     let customHtml = baseHtml;
 
-    // Replace Title
     customHtml = customHtml.replace(
       /<title>.*?<\/title>/i,
       `<title>${escapeHtml(pageTitle)}</title>`
     );
 
-    // Replace or add Meta Title
     if (/<meta\s+name="title"/i.test(customHtml)) {
       customHtml = customHtml.replace(
         /<meta\s+name="title"\s+content=".*?"\s*\/?>/i,
@@ -414,7 +405,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // Replace or add Meta Description
     if (/<meta\s+name="description"/i.test(customHtml)) {
       customHtml = customHtml.replace(
         /<meta\s+name="description"\s+content=".*?"\s*\/?>/i,
@@ -422,7 +412,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // Replace or add Canonical Link
     if (/<link\s+rel="canonical"/i.test(customHtml)) {
       customHtml = customHtml.replace(
         /<link\s+rel="canonical"\s+href=".*?"\s*\/?>/i,
@@ -430,7 +419,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // Replace OpenGraph tags
     customHtml = customHtml.replace(
       /<meta\s+property="og:title"\s+content=".*?"\s*\/?>/i,
       `<meta property="og:title" content="${escapeHtml(metaTitle)}" />`
@@ -448,7 +436,6 @@ export async function GET(request: Request) {
       `<meta property="og:image" content="${unitImage}" />`
     );
 
-    // Replace Twitter tags
     customHtml = customHtml.replace(
       /<meta\s+property="twitter:title"\s+content=".*?"\s*\/?>/i,
       `<meta property="twitter:title" content="${escapeHtml(metaTitle)}" />`
@@ -466,7 +453,6 @@ export async function GET(request: Request) {
       `<meta property="twitter:image" content="${unitImage}" />`
     );
 
-    // Inject Discord / Mobile theme-color tag
     if (/<meta\s+name="theme-color"/i.test(customHtml)) {
       customHtml = customHtml.replace(
         /<meta\s+name="theme-color"\s+content=".*?"\s*\/?>/i,
@@ -479,7 +465,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // Inject Schema.org ItemPage & Product JSON-LD
     const jsonLd = `
     <!-- Dynamic Unit Profile Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -506,33 +491,57 @@ export async function GET(request: Request) {
 `;
     customHtml = customHtml.replace("</head>", `${jsonLd}</head>`);
 
-    // Replace noscript semantic content for crawlers
-    const noscriptContent = `
-    <noscript>
-      <article style="padding: 24px; font-family: sans-serif; max-width: 700px; margin: 0 auto; color: #fff; background: #111;">
-        <h1>${escapeHtml(unitName)} - ASTD Value &amp; Demand</h1>
-        ${unitSubtitle ? `<p><strong>Alternate / Anime Name:</strong> ${escapeHtml(unitSubtitle)}</p>` : ""}
-        <p><strong>Value:</strong> ${escapeHtml(formattedValue)}</p>
-        <p><strong>Rarity:</strong> ${escapeHtml(formattedRarity)}</p>
-        <p><strong>Liquidity:</strong> ${escapeHtml(formattedLiquidity)}</p>
-        <p><strong>Tier:</strong> ${escapeHtml(formattedTier)}</p>
-        <p><strong>Market Status:</strong> ${escapeHtml(formattedStatus)}</p>
-        ${noticeText ? `<p><strong>Market Notice:</strong> ${escapeHtml(noticeText)}</p>` : ""}
-        <p>View historical price graphs, trade calculator evaluations, and market analytics for ${escapeHtml(unitName)} on ASTD Value List.</p>
-        <p><a href="/" style="color: #3b82f6;">Return to ASTD Value List Home</a></p>
-      </article>
-    </noscript>`;
+    // ── SSR visible content ─────────────────────────────────────────────
+    // Inject INSIDE <div id="root">. React's createRoot().render() wipes the
+    // container on mount, so real users see the app instantly after hydration.
+    // Googlebot (no JS) sees this content as the page's actual body.
+    const quickLinks = [
+      { href: "/", label: "Home" },
+      { href: "/value-list", label: "Full Value List" },
+      { href: "/trading-ads", label: "Trading Ads" },
+      { href: "/tutorial", label: "Trading Guide" },
+      { href: "/inventory", label: "My Inventory" },
+    ];
 
-    customHtml = customHtml.replace(
-      /<noscript>[\s\S]*?<\/noscript>/i,
-      noscriptContent
-    );
+    const ssrContent = `
+<main id="ssr-content" style="padding:32px 24px;max-width:900px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;color:#e5e7eb;line-height:1.55;">
+  <h1 style="font-size:1.9rem;margin:0 0 12px;">${escapeHtml(unitName)}${shouldIncludeSubtitle ? ` <span style="opacity:0.65;font-size:1.15rem;">(${escapeHtml(unitSubtitle)})</span>` : ""} &mdash; ASTD Value &amp; Trading Analytics</h1>
+  <p style="margin:0 0 16px;font-size:1.05rem;">Live market data, historical price chart, and trade analysis for <strong>${escapeHtml(unitName)}</strong> in All Star Tower Defense.</p>
+  <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0;">
+    <div><dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;">Current Value</dt><dd style="margin:4px 0 0;font-size:1.15rem;font-weight:600;">${escapeHtml(formattedValue)}</dd></div>
+    <div><dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;">Rarity</dt><dd style="margin:4px 0 0;font-size:1.15rem;font-weight:600;">${escapeHtml(formattedRarity)}</dd></div>
+    <div><dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;">Liquidity</dt><dd style="margin:4px 0 0;font-size:1.15rem;font-weight:600;">${escapeHtml(formattedLiquidity)}</dd></div>
+    <div><dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;">Tier</dt><dd style="margin:4px 0 0;font-size:1.15rem;font-weight:600;">${escapeHtml(formattedTier)}</dd></div>
+    <div><dt style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;">Market Status</dt><dd style="margin:4px 0 0;font-size:1.15rem;font-weight:600;">${escapeHtml(formattedStatus)}</dd></div>
+  </dl>
+  ${noticeText ? `<p style="margin:0 0 16px;padding:12px 14px;background:rgba(255,255,255,0.04);border-left:3px solid #3b82f6;border-radius:4px;"><strong>Market notice:</strong> ${escapeHtml(noticeText)}</p>` : ""}
+  <p>Compare <strong>${escapeHtml(unitName)}</strong> with other units, view price history charts, evaluate trade fairness, and manage your inventory using the ASTD Value List.</p>
+  <nav aria-label="Site navigation" style="margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.95rem;">
+    ${quickLinks.map((l) => `<a href="${l.href}" style="color:#3b82f6;margin-right:18px;text-decoration:none;">${l.label}</a>`).join("")}
+  </nav>
+</main>`;
+
+    // Replace the empty root div (React will wipe this on mount).
+    if (customHtml.includes('<div id="root"></div>')) {
+      customHtml = customHtml.replace(
+        '<div id="root"></div>',
+        `<div id="root">${ssrContent}</div>`
+      );
+    } else {
+      // Base HTML may have attributes on #root (e.g. from vite-plugin-pwa)
+      customHtml = customHtml.replace(
+        /<div id="root"([^>]*)>/,
+        `<div id="root"$1>${ssrContent}`
+      );
+    }
 
     return new Response(customHtml, {
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400",
+        // 1 hour CDN cache instead of 5 min → far fewer serverless invocations
+        // → faster response to Googlebot → better crawl rate
+        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
       },
     });
   } catch (error: unknown) {
