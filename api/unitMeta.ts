@@ -412,10 +412,16 @@ export async function GET(request: Request) {
       );
     }
 
+    // Inject Canonical dynamically for unit pages
     if (/<link\s+rel="canonical"/i.test(customHtml)) {
       customHtml = customHtml.replace(
         /<link\s+rel="canonical"\s+href=".*?"\s*\/?>/i,
         `<link rel="canonical" href="${unitUrl}" />`
+      );
+    } else {
+      customHtml = customHtml.replace(
+        "</head>",
+        `<link rel="canonical" href="${unitUrl}" />\n</head>`
       );
     }
 
@@ -494,7 +500,6 @@ export async function GET(request: Request) {
     // ── SSR visible content ─────────────────────────────────────────────
     // Inject INSIDE <div id="root">. React's createRoot().render() wipes the
     // container on mount, so real users see the app instantly after hydration.
-    // Googlebot (no JS) sees this content as the page's actual body.
     const quickLinks = [
       { href: "/", label: "Home" },
       { href: "/value-list", label: "Full Value List" },
@@ -528,10 +533,10 @@ export async function GET(request: Request) {
         `<div id="root">${ssrContent}</div>`
       );
     } else {
-      // Base HTML may have attributes on #root (e.g. from vite-plugin-pwa)
+      // Base HTML may have content in #root already (from our index.html update)
       customHtml = customHtml.replace(
-        /<div id="root"([^>]*)>/,
-        `<div id="root"$1>${ssrContent}`
+        /<div id="root">([\s\S]*?)<\/div>/,
+        `<div id="root">${ssrContent}</div>`
       );
     }
 
@@ -539,8 +544,6 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        // 1 hour CDN cache instead of 5 min → far fewer serverless invocations
-        // → faster response to Googlebot → better crawl rate
         "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
       },
     });
