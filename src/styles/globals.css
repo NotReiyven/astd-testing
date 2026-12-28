@@ -198,4 +198,42 @@ html, body {
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     }
   }
+
+  /* Main-game inspired arcade/anime UI primitives */
+  .game-halftone {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+    background-size: 7px 7px;
+    mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+  }
+
+  .game-header-bar {
+    background-color: var(--primary);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .game-text-outline {
+    text-shadow:
+      0 2px 0 rgba(0, 0, 0, 0.95),
+      -1px -1px 0 rgba(0, 0, 0, 0.8),
+      1px -1px 0 rgba(0, 0, 0, 0.8),
+      -1px 1px 0 rgba(0, 0, 0, 0.8),
+      1px 1px 0 rgba(0, 0, 0, 0.8);
+  }
+
+  .game-skew {
+    transform: skewX(-12deg);
+  }
+
+  .game-unskew {
+    transform: skewX(12deg);
+  }
+
+  .game-diamond {
+    transform: rotate(45deg);
+  }
+
+  .game-undiamond {
+    transform: rotate(-45deg);
+  }
 }

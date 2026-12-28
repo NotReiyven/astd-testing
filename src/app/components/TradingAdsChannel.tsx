@@ -188,37 +188,43 @@ const FixedSlotGrid = ({
                   triggerHaptic("light");
                   onInspectUnit(item.id);
                 }}
-                className={`relative ${slotBase} bg-muted border border-border hover:border-primary cursor-pointer transition-colors overflow-hidden flex items-center justify-center group active:scale-95`}
+                className={`relative ${slotBase} p-[2px] cursor-pointer transition-transform duration-150 overflow-hidden group active:scale-95 hover:-translate-y-0.5 hover:brightness-110`}
+                style={{
+                  background:
+                    "linear-gradient(135deg, var(--primary) 0%, #ec4899 52%, #38bdf8 100%)",
+                }}
                 title={`${item.qty > 1 ? `${item.qty}x ` : ""}${item.name}`}
               >
-                <div
-                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white z-0"
-                  style={getAvatarStyle(item.name)}
-                >
-                  {getInitials(item.name)}
-                </div>
-                {proxyUrl && (
-                  <img
-                    src={proxyUrl}
-                    alt={item.name}
-                    className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-300 group-hover:scale-110"
-                    style={{ objectPosition: "center 15%" }}
-                    onError={(e) => handleImageError(e, item.id)}
-                  />
-                )}
-
-                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-20 pointer-events-none" />
-                <div className="absolute inset-x-0 bottom-0 p-1.5 z-30 pointer-events-none flex flex-col justify-end">
-                  <span className="block text-[9px] font-bold text-white leading-tight truncate drop-shadow-md">
-                    {item.name}
-                  </span>
-                </div>
-
-                {item.qty > 1 && (
-                  <div className="absolute top-1 right-1 bg-background/90 text-foreground text-[10px] font-black px-1.5 py-0.5 rounded-[4px] z-30 border border-border shadow-sm leading-none tabular-nums">
-                    x{item.qty}
+                <div className="relative w-full h-full rounded-[4px] overflow-hidden bg-card flex items-center justify-center">
+                  <div
+                    className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white z-0"
+                    style={getAvatarStyle(item.name)}
+                  >
+                    {getInitials(item.name)}
                   </div>
-                )}
+                  {proxyUrl && (
+                    <img
+                      src={proxyUrl}
+                      alt={item.name}
+                      className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-300 group-hover:scale-110"
+                      style={{ objectPosition: "center 15%" }}
+                      onError={(e) => handleImageError(e, item.id)}
+                    />
+                  )}
+
+                  <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/45 to-transparent z-20 pointer-events-none" />
+                  <div className="absolute inset-x-0 bottom-0 p-1 z-30 pointer-events-none flex flex-col justify-end">
+                    <span className="block text-[9px] font-black italic uppercase tracking-tight text-white leading-tight truncate game-text-outline">
+                      {item.name}
+                    </span>
+                  </div>
+
+                  {item.qty > 1 && (
+                    <div className="absolute top-1 right-1 bg-black/80 text-white text-[9px] font-black px-1.5 py-0.5 rounded-[3px] z-30 border border-white/25 shadow-sm leading-none tabular-nums">
+                      x{item.qty}
+                    </div>
+                  )}
+                </div>
               </div>
             );
           }
@@ -472,28 +478,38 @@ const VanguardAdCard = memo(
     const score = votes.up - votes.down;
 
     let badgeTitle = "Trade";
-    let badgeClasses = "bg-[#5865F2] text-white border-[#5865F2]/40 shadow-xs";
+    let accentColor = "var(--primary)";
 
     if (isTakingOffers) {
       badgeTitle = "LF Offers";
-      badgeClasses = "bg-[#d97706] text-white border-[#f59e0b]/40 shadow-xs";
+      accentColor = "#d97706";
     } else if (isInventory) {
       badgeTitle = "Showcase";
-      badgeClasses = "bg-[#23a559] text-white border-[#23a559]/40 shadow-xs";
+      accentColor = "#23a559";
     }
+
+    const headerGradient = `linear-gradient(100deg, color-mix(in srgb, ${accentColor} 78%, #000000) 0%, ${accentColor} 55%, color-mix(in srgb, ${accentColor} 80%, #ffffff) 100%)`;
 
     return (
       <div
-        className={`relative rounded-[8px] flex flex-col h-full bg-card border border-border transition-colors duration-200 will-change-transform specular-card p-4 ${
+        className={`relative rounded-[8px] flex flex-col h-full bg-card border overflow-hidden transition-[transform,box-shadow,border-color] duration-200 will-change-transform ${
           isNewAd
-            ? "border-primary ring-1 ring-primary"
-            : "hover:border-muted-foreground shadow-sm"
+            ? "border-primary ring-2 ring-primary/60 shadow-lg"
+            : "border-border hover:border-primary/60 hover:-translate-y-0.5 hover:shadow-xl shadow-sm"
         }`}
       >
-        <div className="flex items-start justify-between mb-4 relative z-10">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Type-Colored Halftone Header Bar */}
+        <div
+          className="relative flex items-center justify-between px-4 py-3 border-b overflow-hidden"
+          style={{
+            background: headerGradient,
+            borderColor: `color-mix(in srgb, ${accentColor} 55%, #ffffff)`,
+          }}
+        >
+          <div className="absolute inset-0 game-halftone pointer-events-none" />
+          <div className="relative z-10 flex items-center gap-3 min-w-0">
             <div
-              className="relative shrink-0 cursor-pointer hover:opacity-80 transition-opacity active:scale-95"
+              className="relative shrink-0 cursor-pointer hover:opacity-90 transition-opacity active:scale-95"
               onClick={(e) => {
                 triggerHaptic("light");
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -505,10 +521,10 @@ const VanguardAdCard = memo(
                 avatarUrl={ad.profiles?.avatar_url}
                 username={authorName}
                 discordId={ad.profiles?.discord_id}
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-muted border border-border"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/40 border-2 border-white/70 shadow-sm"
               />
               <div
-                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-card z-10"
+                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-white z-10"
                 style={{
                   backgroundColor: STATUS_COLORS[effectiveStatus],
                 }}
@@ -518,7 +534,7 @@ const VanguardAdCard = memo(
             <div className="flex flex-col min-w-0 pt-0.5">
               <div className="flex items-center gap-2 mb-1 min-w-0">
                 <span
-                  className="text-[var(--ui-text-base)] font-bold text-foreground tracking-tight leading-none truncate cursor-pointer hover:underline"
+                  className="text-[var(--ui-text-base)] font-black italic text-white tracking-tight leading-none truncate cursor-pointer hover:underline game-text-outline"
                   onClick={(e) => {
                     triggerHaptic("light");
                     const rect = e.currentTarget.getBoundingClientRect();
@@ -535,17 +551,19 @@ const VanguardAdCard = memo(
                   />
                 )}
               </div>
-              <span className="text-[var(--ui-text-xs)] text-muted-foreground font-medium leading-none flex items-center gap-1.5">
+              <span className="text-[var(--ui-text-xs)] text-white/90 font-semibold leading-none flex items-center gap-1.5 game-text-outline">
                 {getTimeAgo(ad.created_at)}
               </span>
             </div>
           </div>
-          <span
-            className={`px-2 py-0.5 rounded-[4px] text-[10.5px] font-bold font-mono uppercase tracking-wider shrink-0 ml-2 border select-none ${badgeClasses}`}
-          >
-            {badgeTitle}
+          <span className="relative z-10 game-skew px-2.5 py-1 rounded-[3px] text-[10px] font-black italic font-mono uppercase tracking-wider shrink-0 ml-2 bg-black/45 text-white border border-white/35 select-none shadow-sm">
+            <span className="game-unskew block game-text-outline">
+              {badgeTitle}
+            </span>
           </span>
         </div>
+
+        <div className="flex flex-col flex-1 p-4">
 
         {/* Consistent Height Context / Note Box across all cards */}
         <div className="mb-4 h-[58px] shrink-0">
@@ -718,6 +736,7 @@ const VanguardAdCard = memo(
               </button>
             )}
           </div>
+        </div>
         </div>
       </div>
     );
@@ -1189,27 +1208,30 @@ export function TradingAdsChannel() {
 
   const FilterNodes = (
     <>
-      <div className="flex bg-input rounded-[4px] p-1 border border-border w-full sm:w-auto overflow-x-auto hide-scrollbar shrink-0 shadow-inner h-[var(--ui-height-input)]">
+      <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1">
         {[
           { id: "all", label: "All" },
           { id: "standard", label: "Trades" },
           { id: "lf_offers", label: "LF Offers" },
           { id: "inventory", label: "Showcases" },
           ...(profile ? [{ id: "my_ads", label: "My Ads" }] : []),
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => handleTypeFilterChange(t.id)}
-            className={`flex-1 sm:flex-none px-4 rounded-[4px] text-sm font-medium transition-[background-color,color,border-color,transform] duration-150 focus-visible:outline-none cursor-pointer whitespace-nowrap active:scale-95 flex items-center justify-center ${
-              typeFilter === t.id
-                ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-card border border-transparent hover:border-border"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+        ].map((t) => {
+          const isActive = typeFilter === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => handleTypeFilterChange(t.id)}
+              className={`game-skew flex-1 sm:flex-none px-4 h-[30px] rounded-[3px] text-xs font-black italic uppercase tracking-wider transition-[background-color,color,border-color,transform,box-shadow] duration-150 focus-visible:outline-none cursor-pointer whitespace-nowrap active:scale-95 flex items-center justify-center border ${
+                isActive
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-input text-muted-foreground border-border hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              <span className="game-unskew">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
       <div className="w-full sm:w-auto sm:min-w-[190px] md:min-w-[225px] shrink-0">
         <CustomDropdown
@@ -1270,15 +1292,17 @@ export function TradingAdsChannel() {
           <button
             type="button"
             onClick={handleCreateAdClick}
-            className={`flex items-center justify-center gap-1.5 px-4 w-full sm:w-auto h-[var(--ui-height-btn)] rounded-[4px] text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none shrink-0 shadow-sm cursor-pointer active:scale-95 border ${
+            className={`game-skew flex items-center justify-center gap-1.5 px-5 w-full sm:w-auto h-[var(--ui-height-btn)] rounded-[3px] text-xs font-black italic uppercase tracking-wider transition-[background-color,border-color,color,transform,filter] duration-150 focus-visible:outline-none shrink-0 shadow-sm cursor-pointer active:scale-95 border-2 ${
               isOnCooldown
                 ? "bg-muted text-muted-foreground border-border hover:bg-card hover:text-foreground"
-                : "bg-[#5865F2] hover:bg-[#4752c4] text-white border-[#5865F2]/40 font-bold shadow-xs"
+                : "bg-primary hover:brightness-110 text-primary-foreground border-white/30"
             }`}
           >
-            <GiMegaphone className="w-4 h-4" />
-            <span>
-              {isOnCooldown ? `Create Ad (${formattedCooldown})` : "Create Ad"}
+            <span className={`game-unskew flex items-center gap-1.5 ${!isOnCooldown ? "game-text-outline" : ""}`}>
+              <GiMegaphone className="w-4 h-4" />
+              <span>
+                {isOnCooldown ? `Create Ad (${formattedCooldown})` : "Create Ad"}
+              </span>
             </span>
           </button>
         </>

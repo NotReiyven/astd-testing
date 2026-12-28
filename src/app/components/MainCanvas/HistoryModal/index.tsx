@@ -883,22 +883,30 @@ export function HistoryModal() {
       />
 
       <div className="bg-card border border-border rounded-none sm:rounded-[12px] w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[92vh] flex flex-col relative shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden animate-slide-up">
-        <div
-          className="absolute top-0 left-0 right-0 h-[3px] z-[200]"
-          style={{ background: tierCfg.badgeColor }}
-        />
-
         <header
-          className={`px-4 sm:px-6 py-4 shrink-0 z-[100] bg-popover transition-shadow ${
-            isScrolled
-              ? "border-b border-border shadow-md"
-              : "border-b border-border"
+          className={`relative px-4 sm:px-6 py-4 shrink-0 z-[100] overflow-hidden transition-shadow ${
+            isScrolled ? "border-b border-border shadow-md" : ""
           }`}
+          style={{
+            background: `linear-gradient(180deg, color-mix(in srgb, ${tierCfg.badgeColor} 22%, transparent) 0%, color-mix(in srgb, ${tierCfg.badgeColor} 8%, transparent) 60%, transparent 100%)`,
+          }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            className="absolute inset-0 game-halftone pointer-events-none opacity-45"
+            style={{
+              maskImage:
+                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)",
+            }}
+          />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center justify-between sm:justify-start gap-4 min-w-0">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border border-border w-14 h-14 rounded-[8px] shrink-0 shadow-sm">
+                <div
+                  className="relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border-2 w-14 h-14 rounded-[6px] shrink-0 shadow-sm"
+                  style={{ borderColor: tierCfg.badgeColor }}
+                >
                   <div
                     className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg z-0"
                     style={getAvatarStyle(currentUnit.name)}
@@ -920,7 +928,7 @@ export function HistoryModal() {
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h2
                       id="history-modal-title"
-                      className="text-foreground text-[20px] sm:text-[24px] font-black tracking-tight truncate leading-none"
+                      className="text-foreground text-[20px] sm:text-[24px] font-black italic uppercase tracking-tight truncate leading-none"
                     >
                       {currentUnit.name}
                     </h2>
@@ -992,14 +1000,16 @@ export function HistoryModal() {
                 size="sm"
                 onClick={handleAddToVault}
                 isLoading={isVaultPending}
-                className="px-3 py-2 rounded-[6px] border border-[#23a559]/40 bg-[#23a559] hover:bg-[#1f934f] text-white text-[12px] font-bold font-mono uppercase tracking-wider tabular-nums transition-colors shadow-sm active:scale-95"
+                className="game-skew px-3.5 py-2 rounded-[3px] border border-[#23a559]/60 bg-[#23a559] hover:bg-[#1f934f] text-white text-[12px] font-black italic font-mono uppercase tracking-wider tabular-nums transition-colors shadow-sm active:scale-95"
                 title={
                   profile
                     ? "Add 1 copy to your Vault"
                     : "Sign in with Discord to save to your Vault"
                 }
               >
-                +Vault{vaultQty > 0 ? ` (${vaultQty})` : ""}
+                <span className="game-unskew block">
+                  +Vault{vaultQty > 0 ? ` (${vaultQty})` : ""}
+                </span>
               </AsyncButton>
 
               <AsyncButton
@@ -1009,9 +1019,9 @@ export function HistoryModal() {
                 onClick={handleToggleWishlist}
                 isLoading={isWishlistPending}
                 aria-pressed={isWishlisted}
-                className={`px-3 py-2 rounded-[6px] text-[12px] font-bold font-mono uppercase tracking-wider transition-colors shadow-sm active:scale-95 ${
+                className={`game-skew px-3.5 py-2 rounded-[3px] text-[12px] font-black italic font-mono uppercase tracking-wider transition-colors shadow-sm active:scale-95 ${
                   isWishlisted
-                    ? "border-[#8b5cf6]/40 bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
+                    ? "border-[#8b5cf6]/60 bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
                     : "border-border bg-card hover:bg-muted text-foreground"
                 }`}
                 title={
@@ -1022,89 +1032,95 @@ export function HistoryModal() {
                     : "Sign in with Discord to manage your Wishlist"
                 }
               >
-                <svg
-                  className={`w-3.5 h-3.5 ${
-                    isWishlisted
-                      ? "text-amber-300"
-                      : "text-muted-foreground"
-                  }`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-                <span>{isWishlisted ? "Wishlisted" : "Wishlist"}</span>
+                <span className="game-unskew flex items-center gap-1.5">
+                  <svg
+                    className={`w-3.5 h-3.5 ${
+                      isWishlisted
+                        ? "text-amber-300"
+                        : "text-muted-foreground"
+                    }`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                  <span>{isWishlisted ? "Wishlisted" : "Wishlist"}</span>
+                </span>
               </AsyncButton>
 
               <button
                 type="button"
                 onClick={handleShareUnitLink}
-                className={`px-3 py-2 rounded-[6px] border text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+                className={`game-skew px-3.5 py-2 rounded-[3px] border text-[12px] font-black italic uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                   shareLinkCopied
                     ? "border-[#23a559]/40 bg-[#23a559]/10 text-[#23a559]"
                     : "border-border bg-card hover:bg-muted text-foreground"
                 }`}
                 title="Copy shareable link"
               >
-                {shareLinkCopied ? (
-                  <>
-                    <GiCheckMark className="w-3.5 h-3.5 text-[#23a559]" />
-                    <span className="font-semibold text-[#23a559]">
-                      Copied
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <svg
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      className="w-3.5 h-3.5 shrink-0"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M6.5 9.5a3.5 3.5 0 0 0 4.95 0l2-2a3.5 3.5 0 0 0-4.95-4.95l-1 1" />
-                      <path d="M9.5 6.5a3.5 3.5 0 0 0-4.95 0l-2 2a3.5 3.5 0 0 0 4.95 4.95l1-1" />
-                    </svg>
-                    <span className="hidden md:inline">Share</span>
-                  </>
-                )}
+                <span className="game-unskew flex items-center gap-1.5">
+                  {shareLinkCopied ? (
+                    <>
+                      <GiCheckMark className="w-3.5 h-3.5 text-[#23a559]" />
+                      <span className="font-semibold text-[#23a559]">
+                        Copied
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="w-3.5 h-3.5 shrink-0"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M6.5 9.5a3.5 3.5 0 0 0 4.95 0l2-2a3.5 3.5 0 0 0-4.95-4.95l-1 1" />
+                        <path d="M9.5 6.5a3.5 3.5 0 0 0-4.95 0l-2 2a3.5 3.5 0 0 0 4.95 4.95l1-1" />
+                      </svg>
+                      <span className="hidden md:inline">Share</span>
+                    </>
+                  )}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopySummary}
-                className="px-3 py-2 rounded-[6px] border border-border bg-card hover:bg-muted text-foreground text-[12px] font-bold transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95"
+                className="game-skew px-3.5 py-2 rounded-[3px] border border-border bg-card hover:bg-muted text-foreground text-[12px] font-black italic uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95"
                 title="Copy market summary"
               >
-                {copyState === "copied" ? (
-                  <span className="text-[#23a559] font-semibold">Copied</span>
-                ) : copyState === "error" ? (
-                  <span className="text-destructive font-semibold">
-                    Failed
-                  </span>
-                ) : (
-                  <>
-                    <svg
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      className="w-3.5 h-3.5 shrink-0"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect x="5" y="5" width="8" height="8" rx="1.5" />
-                      <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
-                    </svg>
-                    <span className="hidden md:inline">Copy Summary</span>
-                  </>
-                )}
+                <span className="game-unskew flex items-center gap-1.5">
+                  {copyState === "copied" ? (
+                    <span className="text-[#23a559] font-semibold">Copied</span>
+                  ) : copyState === "error" ? (
+                    <span className="text-destructive font-semibold">
+                      Failed
+                    </span>
+                  ) : (
+                    <>
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="w-3.5 h-3.5 shrink-0"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="5" y="5" width="8" height="8" rx="1.5" />
+                        <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
+                      </svg>
+                      <span className="hidden md:inline">Copy Summary</span>
+                    </>
+                  )}
+                </span>
               </button>
 
               <button
@@ -1112,14 +1128,14 @@ export function HistoryModal() {
                 type="button"
                 onClick={handleModalClose}
                 aria-label="Close"
-                className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-muted p-2 rounded-[6px] transition-colors shrink-0 cursor-pointer ml-1"
+                className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-destructive text-destructive-foreground border-2 border-white/75 hover:brightness-110 active:scale-95 transition-[transform,filter] shrink-0 cursor-pointer ml-2 game-diamond shadow-sm"
               >
                 <svg
                   viewBox="0 0 16 16"
                   fill="none"
-                  className="w-5 h-5"
+                  className="w-4 h-4 game-undiamond"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                   aria-hidden="true"
                 >

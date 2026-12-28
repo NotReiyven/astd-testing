@@ -463,20 +463,21 @@ export function TradeAnalyzerPanel({
 
   const renderCalculatorContent = () => (
     <>
-      <div className="flex-shrink-0 flex items-center gap-1 px-2 @[28rem]/analyzer:px-3 py-2 border-b border-border relative z-20 bg-popover min-w-0">
-        <div className="w-7 h-7 flex-shrink-0 rounded-[4px] flex items-center justify-center bg-card border border-border">
-          <GiAbacus className="w-4 h-4 text-foreground" />
+      <div className="flex-shrink-0 flex items-center gap-1.5 px-2.5 @[28rem]/analyzer:px-3.5 py-2 border-b border-[#60a5fa]/50 relative z-20 game-header-bar min-w-0 overflow-hidden">
+        <div className="absolute inset-0 game-halftone pointer-events-none" />
+        <div className="relative z-10 w-7 h-7 flex-shrink-0 rounded-[4px] flex items-center justify-center bg-[#0c0f1a]/80 border border-[#93c5fd]/50 shadow-inner">
+          <GiAbacus className="w-4 h-4 text-[#93c5fd]" />
         </div>
 
-        <div className="hidden @[36rem]/analyzer:flex items-center min-w-0 flex-1 pr-2">
-          <span className="text-[var(--ui-text-base)] font-bold text-foreground select-none whitespace-nowrap truncate">
+        <div className="relative z-10 hidden @[36rem]/analyzer:flex items-center min-w-0 flex-1 pr-2">
+          <span className="text-[14px] font-black italic uppercase tracking-wider text-white game-text-outline select-none whitespace-nowrap truncate">
             Trade Analyzer
           </span>
         </div>
 
         <div className="@[36rem]/analyzer:hidden flex-1 min-w-0" />
 
-        <>
+        <div className="relative z-10 flex items-center gap-1">
           {undoCache && (
             <button
               type="button"
@@ -613,17 +614,17 @@ export function TradeAnalyzerPanel({
               {profile ? "Advertise" : "Advertise · Sign In"}
             </span>
           </button>
-        </>
+        </div>
 
         {onClose && (
           <button
             type="button"
             onClick={closeSheet}
             aria-label="Close Analyzer"
-            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] text-muted-foreground hover:bg-destructive hover:text-destructive-foreground transition-colors focus-visible:outline-none border border-transparent hover:border-destructive relative z-35 pointer-events-auto cursor-pointer ml-0.5"
+            className="relative z-35 flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-[3px] bg-gradient-to-b from-[#f87171] to-[#dc2626] text-white border-2 border-white/80 shadow-[0_2px_8px_rgba(220,38,38,0.5)] hover:brightness-110 active:scale-95 transition-[transform,filter] focus-visible:outline-none pointer-events-auto cursor-pointer ml-1.5 game-diamond"
             title="Close Analyzer"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            <svg className="w-3.5 h-3.5 game-undiamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         )}
       </div>
@@ -1297,7 +1298,7 @@ export function TradeAnalyzerPanel({
           <div className="w-full h-full">
             <div
               ref={panelRef}
-              className="flex flex-col h-full w-full select-none border-l border-border bg-card relative"
+              className="flex flex-col h-full w-full select-none border-l-2 border-primary/60 bg-card relative shadow-[-10px_0_30px_rgba(0,0,0,0.35)]"
               style={{
                 width: `${panelWidth}px`,
                 minWidth: "320px",

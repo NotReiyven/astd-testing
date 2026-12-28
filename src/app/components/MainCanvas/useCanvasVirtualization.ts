@@ -8,7 +8,6 @@ export type VirtualItem =
   | { type: "welcome"; id: string }
   | { type: "search-stats"; id: string; count: number }
   | { type: "no-results"; id: string }
-  | { type: "tier-banner"; id: string; tier: any }
   | {
       type: "sub-header";
       id: string;
@@ -149,11 +148,7 @@ export function useCanvasVirtualization({
         const unitsInTier = filteredAllUnits.filter((u) => getTier(u) === tKey);
         if (unitsInTier.length === 0) return;
 
-        items.push({
-          type: "tier-banner",
-          id: `banner-${tKey}`,
-          tier: TIER_CONFIG[tKey],
-        });
+        
         
         pushUnits(unitsInTier, `grid-${tKey}`);
       });
@@ -166,21 +161,13 @@ export function useCanvasVirtualization({
         const processed = processUnits(rawUnits, sortMode, statusFilter);
 
         if (processed.length === 0 && activeTierFilter !== "All") {
-          items.push({
-            type: "tier-banner",
-            id: `banner-${tKey}`,
-            tier: TIER_CONFIG[tKey],
-          });
+          
           items.push({ type: "no-results", id: `no-results-${tKey}` });
           return;
         }
         if (processed.length === 0) return;
 
-        items.push({
-          type: "tier-banner",
-          id: `banner-${tKey}`,
-          tier: TIER_CONFIG[tKey],
-        });
+        
 
         if (isDefaultView) {
           const sections = buildSections(

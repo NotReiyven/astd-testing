@@ -315,7 +315,7 @@ export function HistoricalChart({
         </div>
 
         <div
-          className="inline-flex items-center bg-popover p-1 rounded-[6px] border border-border font-mono shadow-inner"
+          className="inline-flex items-center gap-1 font-mono"
           role="group"
           aria-label="Filter chart by time range"
         >
@@ -331,12 +331,12 @@ export function HistoricalChart({
                   triggerHaptic("light");
                   setRangeFilter(rk);
                 }}
-                className={`px-3 py-1.5 rounded-[4px] text-[12px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`game-skew px-3.5 py-1.5 rounded-[3px] text-[12px] font-black italic uppercase tracking-wider transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   disabled
-                    ? "opacity-40 cursor-not-allowed text-muted-foreground"
+                    ? "opacity-40 cursor-not-allowed bg-muted/50 text-muted-foreground border-border"
                     : active
-                    ? "bg-foreground text-background shadow-sm cursor-pointer"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                    ? "bg-foreground text-background border-foreground shadow-sm cursor-pointer"
+                    : "bg-popover text-muted-foreground border-border hover:text-foreground hover:bg-muted cursor-pointer"
                 }`}
                 title={
                   rk === "ALL"
@@ -344,7 +344,7 @@ export function HistoricalChart({
                     : `Filter to last ${rk} (${rangeCounts[rk]} snapshots)`
                 }
               >
-                {rk}
+                <span className="game-unskew block">{rk}</span>
               </button>
             );
           })}

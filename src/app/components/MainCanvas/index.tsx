@@ -22,7 +22,7 @@ import { logger } from "../../../lib/logger";
 
 import { TierGridCard } from "./UnitGrid";
 import { UnitListRow, ListHeaderRow } from "./UnitListTable";
-import { TierBanner, TierSubHeader } from "./TierSections";
+import { TierSubHeader } from "./TierSections";
 import { CanvasSkeleton } from "./CanvasSkeleton";
 import { CanvasControls } from "./CanvasControls";
 import { GuideType } from "../guides/AquaGuideOverlay";
@@ -458,11 +458,6 @@ export const MainCanvas = memo(function MainCanvas({
       >
         {showSkeleton ? (
           <div className="pt-[var(--gap-lg)]">
-            <div className="relative z-20 mb-6 shadow-sm">
-              <TierBanner
-                tier={TIER_CONFIG[activeTierFilter] ?? TIER_CONFIG["S"]}
-              />
-            </div>
             <CanvasSkeleton viewMode={viewMode} />
           </div>
         ) : (
@@ -526,12 +521,6 @@ export const MainCanvas = memo(function MainCanvas({
                           onClick: handleResetFilters,
                         }}
                       />
-                    </div>
-                  )}
-
-                  {item.type === "tier-banner" && (
-                    <div className="pt-4 pb-2">
-                      <TierBanner tier={item.tier} />
                     </div>
                   )}
 

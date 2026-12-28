@@ -438,112 +438,110 @@ function TierGridCardImpl({
           tabIndex={0}
           aria-label={`${unit.name} - View details and actions`}
           onContextMenu={(e) => e.preventDefault()}
-          className={`flex flex-col h-full rounded-[8px] overflow-hidden cursor-pointer relative z-10 bg-card border [contain:layout_style] transition-[transform,box-shadow,border-color] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          className={`flex flex-col h-full rounded-[6px] overflow-hidden cursor-pointer relative z-10 bg-card border [contain:layout_style] transition-[transform,box-shadow,border-color] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             isSelected
-              ? "border-primary ring-2 ring-primary"
-              : "hover:-translate-y-1.5 hover:shadow-2xl hover:scale-[1.01] ease-out"
+              ? "border-primary ring-2 ring-primary shadow-lg"
+              : "hover:-translate-y-1 hover:shadow-xl ease-out"
           }`}
-          style={
-            {
-              borderColor: !isSelected ? `${tierColor}50` : undefined,
-            } as React.CSSProperties
-          }
+          style={{
+            borderColor: !isSelected ? `${tierColor}45` : undefined,
+          }}
         >
-          <div
-            className="relative w-full overflow-hidden flex-shrink-0 border-b border-border bg-[#0b0c0e]"
-            style={{
-              aspectRatio: "1/1",
-              transform: "translateZ(0)",
-              borderColor: `${tierColor}30`,
-            }}
-          >
-            <CardImage unitId={unit.id} unitName={unit.name} />
+          <div className="flex flex-col h-full overflow-hidden bg-card">
+            <div
+              className="relative w-full overflow-hidden flex-shrink-0 border-b border-border bg-[#0b0c0e]"
+              style={{
+                aspectRatio: "1/1",
+                transform: "translateZ(0)",
+              }}
+            >
+              <CardImage unitId={unit.id} unitName={unit.name} />
 
-            <div className="absolute inset-0 pointer-events-none z-20 shadow-[inset_0_0_24px_rgba(0,0,0,0.4)]" />
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/50 to-transparent pointer-events-none z-20" />
+              {/* Top & bottom vignettes for crisp overlaid game typography */}
+              <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/80 via-black/35 to-transparent pointer-events-none z-20" />
+              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/60 to-transparent pointer-events-none z-20" />
 
-            {unit.status && (
-              <div className="absolute top-2 left-2 z-50">
-                <GridStatusBadge status={unit.status} />
-              </div>
-            )}
-
-            {isSelected && (
-              <div className="absolute top-2 right-2 z-50 bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center shadow-md">
-                <GiCheckMark className="w-3.5 h-3.5" />
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col flex-1 p-3 relative z-10 bg-card">
-            <div className="flex flex-col">
-              <div className="flex items-start gap-2">
-                <h3 className="text-[var(--ui-text-base)] font-extrabold tracking-tight leading-snug flex-1 min-w-0 line-clamp-2 text-foreground h-[2.75em]">
+              {/* Top-left overlaid unit name + notice */}
+              <div className="absolute top-2 left-2 right-9 z-30 pointer-events-none flex items-start gap-1.5">
+                <h3 className="text-[13px] md:text-[14px] font-black italic uppercase tracking-tight leading-tight text-white game-text-outline line-clamp-2">
                   <HighlightText query={searchQuery} text={unit.name} />
                 </h3>
-
                 {unit.notice && (
-                  <div className="mt-1">
+                  <div className="pointer-events-auto shrink-0">
                     <NoticeTooltip notice={unit.notice} />
                   </div>
                 )}
               </div>
 
-              <p className="text-sm font-medium mt-1 h-5 truncate text-muted-foreground">
-                <HighlightText text={unit.subtitle || ""} query={searchQuery} />
-              </p>
-
-              <div className="flex items-center mt-1.5 h-[18px]">
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-muted border border-border text-foreground font-mono text-[10px] font-bold uppercase tracking-wider leading-none shadow-xs select-none">
+              {/* Bottom-left status badge & obtainability */}
+              <div className="absolute bottom-2 left-2 z-30 flex items-center gap-1.5">
+                {unit.status && <GridStatusBadge status={unit.status} />}
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-[#0b0d17]/85 border border-white/15 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      obtainability === "UNOB" ? "bg-[#ef4444]" : "bg-[#23a559]"
+                      obtainability === "UNOB" ? "bg-[#ef4444]" : "bg-[#22c55e]"
                     }`}
                   />
                   <span>{obtainability}</span>
                 </span>
               </div>
+
+              {isSelected && (
+                <div className="absolute top-2 right-2 z-50 bg-[#38bdf8] text-[#0f172a] w-6 h-6 rounded-[4px] flex items-center justify-center shadow-[0_0_10px_rgba(56,189,248,0.6)] border border-white">
+                  <GiCheckMark className="w-3.5 h-3.5" />
+                </div>
+              )}
             </div>
 
-            <div className="flex flex-col mt-auto pt-3 w-full">
-              <div className="flex items-center justify-between gap-2 w-full">
-                <div
-                  className="pl-2 border-l-[3px] min-w-0 flex-1 h-9 flex items-center hover:bg-white/5 cursor-pointer rounded-r transition-colors"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openModal(unit.id, "value");
-                  }}
-                  style={{ borderColor: tierColor }}
-                >
-                  <GridValueDisplay unit={unit as GridUnit} />
+            <div className="flex flex-col flex-1 p-2.5 relative z-10 bg-card">
+              {unit.subtitle && (
+                <p className="text-[11px] font-semibold truncate text-muted-foreground mb-1.5">
+                  <HighlightText text={unit.subtitle} query={searchQuery} />
+                </p>
+              )}
+
+              <div className="flex flex-col mt-auto w-full">
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <div
+                    className="pl-2 border-l-[3px] min-w-0 flex-1 h-9 flex items-center hover:bg-white/5 cursor-pointer rounded-r transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openModal(unit.id, "value");
+                    }}
+                    style={{ borderColor: tierColor }}
+                  >
+                    <GridValueDisplay unit={unit as GridUnit} />
+                  </div>
+
+                  <SentimentVoteStrip unitId={unit.id} />
                 </div>
 
-                <SentimentVoteStrip unitId={unit.id} />
+                <GridStatFooter
+                  rarity={unit.rarity}
+                  liquidity={unit.liquidity || "Average"}
+                  onRarityClick={(e) => {
+                    e.stopPropagation();
+                    openModal(unit.id, "rarity");
+                  }}
+                  onLiquidityClick={(e) => {
+                    e.stopPropagation();
+                    openModal(unit.id, "liquidity");
+                  }}
+                />
               </div>
-
-              <GridStatFooter
-                rarity={unit.rarity}
-                liquidity={unit.liquidity || "Average"}
-                onRarityClick={(e) => {
-                  e.stopPropagation();
-                  openModal(unit.id, "rarity");
-                }}
-                onLiquidityClick={(e) => {
-                  e.stopPropagation();
-                  openModal(unit.id, "liquidity");
-                }}
-              />
             </div>
+
+            {isInTrade && !isSelectMode && (
+              <div className="absolute inset-0 bg-[#0b0d17]/80 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center pointer-events-none rounded-[4px]">
+                <div className="bg-[#22c55e] text-white rounded-[4px] p-2 shadow-[0_0_15px_rgba(34,197,94,0.5)] mb-1 border border-white/40">
+                  <GiCheckMark className="w-4 h-4" />
+                </div>
+                <span className="text-xs font-black italic uppercase tracking-wider text-white game-text-outline">
+                  In Trade
+                </span>
+              </div>
+            )}
           </div>
-
-          {isInTrade && !isSelectMode && (
-            <div className="absolute inset-0 bg-background/80 z-[60] flex flex-col items-center justify-center pointer-events-none rounded-[8px]">
-              <div className="bg-[#23a559] text-white rounded-full p-2 shadow-lg mb-1 border border-white/10">
-                <GiCheckMark className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-semibold text-white">In Trade</span>
-            </div>
-          )}
         </div>
       </div>
 

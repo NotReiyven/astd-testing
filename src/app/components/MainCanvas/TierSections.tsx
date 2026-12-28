@@ -176,88 +176,28 @@ export function TierBanner({
 }) {
   const c = tier.badgeColor;
 
-  const face =
+  const headerGradient =
     tier.gradient ??
-    `linear-gradient(180deg, color-mix(in srgb, ${c} 80%, white), ${c})`;
-
-  const railColor = `color-mix(in srgb, ${c} 30%, black)`;
-  const SKEW = "skewX(-20deg)";
+    `linear-gradient(100deg, color-mix(in srgb, ${c} 75%, #000000) 0%, ${c} 52%, color-mix(in srgb, ${c} 82%, #ffffff) 100%)`;
 
   return (
-    <div className="relative my-4 h-[116px] w-full select-none">
-      {/* 1. MAIN COLORED FACE - BACK LAYER */}
-      <div
-        aria-hidden="true"
-        className="absolute left-6 right-0 top-0 h-[80px]"
-        style={{
-          transform: SKEW,
-          background: face,
-          borderRadius: 6,
-          boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.35)",
-          zIndex: 2,
-        }}
-      >
-        <div
-          className="absolute inset-[6px]"
-          style={{
-            border: "1px solid rgba(255,255,255,0.55)",
-            borderRadius: 3,
-          }}
-        />
-      </div>
+    <div
+      className="relative my-3 w-full select-none overflow-hidden rounded-[6px] border-2 px-4 md:px-5 py-2.5 flex items-center justify-between gap-4"
+      style={{
+        background: headerGradient,
+        borderColor: `color-mix(in srgb, ${c} 60%, #ffffff)`,
+        boxShadow: `0 4px 0 rgba(10, 15, 30, 0.75), 0 8px 20px color-mix(in srgb, ${c} 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4)`,
+      }}
+    >
+      <div className="absolute inset-0 game-halftone pointer-events-none" />
 
-      {/* 2. SOLID METALLIC U-SHAPED FOREGROUND FRAME */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1 right-[-16px] top-[26px] h-[76px]"
-        style={{
-          transform: SKEW,
-          zIndex: 3,
-          filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.45))",
-        }}
-      >
-        {/* Outer silver U */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: "linear-gradient(180deg, #e5e7eb, #9ca3af)",
-            clipPath:
-              "polygon(0% 0%, 2.2% 0%, 2.2% 70%, 97.8% 70%, 97.8% 0%, 100% 0%, 100% 100%, 0% 100%)",
-          }}
-        />
-
-        {/* Inner colored U */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: railColor,
-            clipPath:
-              "polygon(0.6% 4%, 1.6% 4%, 1.6% 73%, 98.4% 73%, 98.4% 4%, 99.4% 4%, 99% 94%, 1% 94%)",
-          }}
-        />
-      </div>
-
-      {/* 3. TEXT - TOP LAYER */}
-      <div className="absolute left-20 right-8 top-0 z-10 flex h-[80px] min-w-0 items-center gap-5">
-        <h2
-          className="shrink-0 whitespace-nowrap text-[42px] leading-none text-white"
-          style={{
-            WebkitTextStroke: "9px #2b2b2b",
-            paintOrder: "stroke fill",
-            textShadow: "0 4px 0 rgba(0,0,0,0.35)",
-          }}
-        >
+      <div className="relative z-10 flex items-center gap-3 md:gap-4 min-w-0">
+        <h2 className="shrink-0 whitespace-nowrap text-[22px] md:text-[26px] font-black italic uppercase tracking-wider leading-none text-white game-text-outline">
           {tier.label}
         </h2>
 
         {tier.subtitle && (
-          <p
-            className="hidden min-w-0 flex-1 truncate text-[15px] text-white/90 md:block"
-            style={{
-              WebkitTextStroke: "5px rgba(0,0,0,0.55)",
-              paintOrder: "stroke fill",
-            }}
-          >
+          <p className="hidden min-w-0 truncate text-[12px] md:text-[13px] font-bold tracking-wide text-white/95 game-text-outline sm:block">
             {tier.subtitle}
           </p>
         )}
