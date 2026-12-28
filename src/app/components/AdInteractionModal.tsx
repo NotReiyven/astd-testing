@@ -983,13 +983,13 @@ export function AdInteractionModal() {
   const isInventory = activeAd.ad_type === "inventory";
 
   let statusLabel = "Specific Trade";
-  let statusColor = "bg-[#5865F2] text-white border-[#5865F2]/40 shadow-xs";
+  let statusAccent = "var(--primary)";
   if (isInventory) {
     statusLabel = "Vault Showcase";
-    statusColor = "bg-[#23a559] text-white border-[#23a559]/40 shadow-xs";
+    statusAccent = "#23a559";
   } else if (isTakingOffers) {
     statusLabel = "Taking Offers";
-    statusColor = "bg-[#d97706] text-white border-[#f59e0b]/40 shadow-xs";
+    statusAccent = "#d97706";
   }
 
   const totalGiveVal = activeAd.give_items.reduce((acc, i) => {
@@ -1026,39 +1026,129 @@ export function AdInteractionModal() {
         }
       }}
     >
-      {/* Full width container, springy pop opening animation */}
-      <div className="bg-card w-full h-[100dvh] md:h-[85vh] max-w-5xl md:rounded-[8px] shadow-2xl border-0 md:border border-border flex flex-col overflow-hidden animate-modal-pop">
-        <div className="flex items-center justify-between px-[var(--panel-p)] py-3 bg-popover border-b border-border shrink-0 z-20">
-          <div className="flex items-center gap-3">
-            <span
-              className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-[4px] border ${statusColor}`}
+      {/* Content-fit Versus Trade Arena + Discussion container */}
+      <div className="bg-card w-full h-[100dvh] md:h-auto md:max-h-[88vh] max-w-4xl md:rounded-[10px] shadow-[0_24px_80px_rgba(0,0,0,0.85)] border-0 md:border border-border flex flex-col overflow-hidden animate-modal-pop">
+        {/* Top Hero Command Bar */}
+        <div
+          className="relative flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 shrink-0 z-20 overflow-hidden border-b border-border/60"
+          style={{
+            background: `linear-gradient(180deg, color-mix(in srgb, ${statusAccent} 22%, transparent) 0%, color-mix(in srgb, ${statusAccent} 6%, transparent) 70%, transparent 100%)`,
+          }}
+        >
+          <div
+            className="absolute inset-0 game-halftone pointer-events-none opacity-40"
+            style={{
+              maskImage:
+                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
+            }}
+          />
+
+          {/* Trader Identity + Status */}
+          <div className="relative z-10 flex items-center gap-3 min-w-0">
+            <div
+              className="shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+              onClick={(e) => {
+                triggerHaptic("light");
+                const rect = e.currentTarget.getBoundingClientRect();
+                openPopout(activeAd.user_id, rect.left, rect.bottom);
+              }}
             >
-              {statusLabel}
-            </span>
-            <span className="text-[12px] font-mono font-medium text-muted-foreground flex items-center gap-1.5">
-              <GiHourglass className="w-3.5 h-3.5" /> Posted{" "}
-              {getTimeAgoShort(activeAd.created_at)}
-            </span>
+              <UserAvatar
+                avatarUrl={activeAd.profiles?.avatar_url}
+                username={safeAdAuthor}
+                discordId={activeAd.profiles?.discord_id}
+                className="w-11 h-11 rounded-full bg-muted border-2 shadow-sm"
+                style={{ borderColor: statusAccent }}
+              />
+            </div>
+            <div className="flex flex-col min-w-0 gap-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="text-[16px] sm:text-[18px] font-black italic uppercase tracking-tight text-foreground truncate cursor-pointer hover:underline leading-none"
+                  onClick={(e) => {
+                    triggerHaptic("light");
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    openPopout(activeAd.user_id, rect.left, rect.bottom);
+                  }}
+                >
+                  {safeAdAuthor}
+                </span>
+                <span
+                  className="game-skew text-[9.5px] font-black italic uppercase tracking-wider px-2 py-0.5 rounded-[3px] border text-foreground shrink-0"
+                  style={{
+                    borderColor: statusAccent,
+                    backgroundColor: `color-mix(in srgb, ${statusAccent} 18%, var(--card))`,
+                  }}
+                >
+                  <span className="game-unskew block">{statusLabel}</span>
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <GiHourglass className="w-3 h-3" />
+                  {getTimeAgoShort(activeAd.created_at)}
+                </span>
+                {activeAd.profiles?.discord_id && (
+                  <>
+                    <span className="text-border">•</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDiscord()}
+                      className="hover:text-foreground transition-colors cursor-pointer font-bold underline-offset-2 hover:underline"
+                    >
+                      {copiedDiscord ? "Discord Copied!" : "Copy Discord ID"}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Command Actions */}
+          <div className="relative z-10 flex items-center gap-2 shrink-0 ml-auto">
+            <button
+              type="button"
+              onClick={handleLoadIntoCalculator}
+              className="game-skew px-3.5 h-8 bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-black italic uppercase tracking-wider rounded-[3px] transition-[transform,background-color] duration-150 active:scale-95 shadow-sm focus-visible:outline-none cursor-pointer flex items-center justify-center border border-primary"
+              data-tooltip="Load trade into analyzer"
+            >
+              <span className="game-unskew flex items-center gap-1.5">
+                <GiAbacus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Load in Calc</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleContact()}
+              className="game-skew px-3.5 h-8 bg-[#5865F2] hover:bg-[#4752C4] text-white text-[11px] font-black italic uppercase tracking-wider rounded-[3px] transition-[transform,background-color] duration-150 active:scale-95 shadow-sm focus-visible:outline-none cursor-pointer flex items-center justify-center border border-[#5865F2]/50"
+              data-tooltip="Copy trade text & open trader on Discord"
+            >
+              <span className="game-unskew flex items-center gap-1.5">
+                <GiChatBubble className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Message</span>
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => void handleShareLink()}
-              className="px-3 py-1.5 bg-card hover:bg-muted border border-border rounded-[4px] text-[12px] font-bold text-foreground flex items-center gap-1.5 transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer"
+              className="game-skew px-3 h-8 bg-card hover:bg-muted border border-border rounded-[3px] text-[11px] font-black italic uppercase tracking-wider text-foreground transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer"
               aria-label="Share listing"
               data-tooltip="Share Listing Link"
               data-tooltip-side="bottom"
             >
-              {copiedLink ? (
-                <GiCheckMark className="w-3.5 h-3.5 text-[#23a559]" />
-              ) : (
-                <GiShare className="w-3.5 h-3.5 text-muted-foreground" />
-              )}
-              <span className="hidden sm:inline">
-                {copiedLink ? "Copied" : "Share"}
+              <span className="game-unskew flex items-center gap-1.5">
+                {copiedLink ? (
+                  <GiCheckMark className="w-3.5 h-3.5 text-[#23a559]" />
+                ) : (
+                  <GiShare className="w-3.5 h-3.5 text-muted-foreground" />
+                )}
               </span>
             </button>
+
             <button
               ref={closeBtnRef}
               type="button"
@@ -1066,18 +1156,18 @@ export function AdInteractionModal() {
                 triggerHaptic("light");
                 closeAdContext();
               }}
-              className="text-muted-foreground hover:text-foreground focus-visible:outline-none cursor-pointer p-1.5 hover:bg-card rounded-[4px] transition-[transform,background-color,color] duration-150 active:scale-90"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-destructive text-destructive-foreground border-2 border-white/75 hover:brightness-110 active:scale-95 transition-[transform,filter] shrink-0 cursor-pointer ml-1 game-diamond shadow-sm focus-visible:outline-none"
               aria-label="Close listing discussion"
               data-tooltip="Close (Esc)"
               data-tooltip-side="bottom"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              <svg className="w-4 h-4 game-undiamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </div>
         </div>
 
         {isExpired && (
-          <div className="flex items-center justify-between px-4 py-2 bg-[#1e1f22] border-b border-[#3f4147] text-[#cbd5e1] text-[12px] shrink-0">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-2 bg-[#1e1f22] border-b border-[#3f4147] text-[#cbd5e1] text-[12px] shrink-0">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#f59e0b] shrink-0" />
               <span>
@@ -1105,7 +1195,7 @@ export function AdInteractionModal() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Listing
+            Trade Arena
           </button>
           <button
             type="button"
@@ -1132,80 +1222,120 @@ export function AdInteractionModal() {
           </button>
         </div>
 
-        <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+        {/* Main Scrollable Arena + Full-Width Discussion */}
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          {/* Top Versus Trade Arena */}
           <div
-            className={`w-full md:w-[380px] lg:w-[420px] bg-card border-r border-border flex flex-col shrink-0 min-h-0 ${
+            className={`shrink-0 bg-popover/30 border-b border-border px-4 sm:px-6 py-4 flex flex-col gap-3.5 ${
               mobileTab === "comments" ? "hidden md:flex" : "flex"
             }`}
           >
-            <div className="p-[var(--panel-p)] flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-[var(--gap-md)]">
-              <div className="flex items-center justify-between gap-2 bg-muted p-3.5 rounded-[6px] border border-border shadow-sm">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={(e) => {
-                      triggerHaptic("light");
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      openPopout(activeAd.user_id, rect.left, rect.bottom);
-                    }}
-                  >
-                    <UserAvatar
-                      avatarUrl={activeAd.profiles?.avatar_url}
-                      username={safeAdAuthor}
-                      discordId={activeAd.profiles?.discord_id}
-                      className="w-11 h-11 rounded-full bg-background border border-border"
+            {activeAd.note && (
+              <div className="border-l-2 border-primary pl-3 py-1 italic text-[13px] text-foreground/90 break-words">
+                “{activeAd.note}”
+              </div>
+            )}
+
+            {isInventory ? (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex justify-between items-center text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+                  <span>Showcase Assets</span>
+                  <span className="font-mono text-foreground tabular-nums">
+                    Total {totalGiveVal.toLocaleString()}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+                  {activeAd.give_items.map((item, i) => (
+                    <ItemTile
+                      key={i}
+                      item={item}
+                      ALL_UNITS={ALL_UNITS}
+                      onInspectUnit={(unitId) =>
+                        openHistoryModal(unitId, "value")
+                      }
                     />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span
-                      className="text-[15px] font-black text-foreground truncate cursor-pointer hover:underline"
-                      onClick={(e) => {
-                        triggerHaptic("light");
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        openPopout(activeAd.user_id, rect.left, rect.bottom);
-                      }}
-                    >
-                      {safeAdAuthor}
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
+                {/* Offering Side */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex justify-between items-baseline border-b-2 border-[#FAA61A]/60 pb-1.5">
+                    <span className="text-[12px] font-black italic uppercase tracking-wider text-[#FAA61A]">
+                      Offering
                     </span>
-                    <span className="text-[11px] font-mono text-muted-foreground truncate">
-                      {activeAd.profiles?.discord_id
-                        ? `@${activeAd.profiles.discord_id}`
-                        : "Verified User"}
+                    <span className="text-[13px] font-black font-mono text-foreground tabular-nums">
+                      {totalGiveVal.toLocaleString()}
+                    </span>
+                  </div>
+                  <div
+                    className={`grid gap-2.5 ${
+                      activeAd.give_items.length === 1
+                        ? "grid-cols-1 max-w-[132px]"
+                        : activeAd.give_items.length === 2
+                        ? "grid-cols-2 max-w-[260px]"
+                        : activeAd.give_items.length === 3
+                        ? "grid-cols-3"
+                        : "grid-cols-4"
+                    }`}
+                  >
+                    {activeAd.give_items.map((item, i) => (
+                      <ItemTile
+                        key={i}
+                        item={item}
+                        ALL_UNITS={ALL_UNITS}
+                        onInspectUnit={(unitId) =>
+                          openHistoryModal(unitId, "value")
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Center Versus Emblem */}
+                <div className="flex md:flex-col items-center justify-center py-1 self-center">
+                  <div className="game-skew w-10 h-10 rounded-[4px] bg-primary/15 border border-primary/50 flex items-center justify-center shadow-sm">
+                    <span className="game-unskew text-[11px] font-black italic text-primary tracking-tighter">
+                      VS
                     </span>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopyDiscord()}
-                  className="px-3 py-2 bg-card hover:bg-muted border border-border rounded-[4px] text-[12px] font-bold text-foreground flex items-center gap-1.5 transition-colors shadow-sm focus-visible:outline-none shrink-0 cursor-pointer"
-                >
-                  {copiedDiscord ? (
-                    <GiCheckMark className="w-3.5 h-3.5 text-[#23a559]" />
-                  ) : (
-                    <svg className="w-3.5 h-3.5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                  )}
-                  <span>{copiedDiscord ? "Copied" : "Discord"}</span>
-                </button>
-              </div>
-
-              {activeAd.note && (
-                <blockquote className="border-l-2 border-primary pl-4 pr-3 py-2 italic text-base md:text-sm text-foreground/90 bg-muted rounded-r-[6px] border border-border shadow-inner break-words">
-                  “{activeAd.note}”
-                </blockquote>
-              )}
-
-              <div className="flex flex-col gap-4 bg-muted rounded-[6px] p-4 border border-border shadow-inner">
-                {isInventory ? (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex justify-between items-center text-[12px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-                      <span>Showcase Assets</span>
-                      <span className="font-mono text-foreground font-black tabular-nums">
-                        Value: {totalGiveVal.toLocaleString()}
+                {/* Requesting Side */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex justify-between items-baseline border-b-2 border-primary/60 pb-1.5">
+                    <span className="text-[12px] font-black italic uppercase tracking-wider text-primary">
+                      Requesting
+                    </span>
+                    <span className="text-[13px] font-black font-mono text-foreground tabular-nums">
+                      {isTakingOffers
+                        ? "Offers"
+                        : totalGetVal > 0
+                        ? totalGetVal.toLocaleString()
+                        : "Negotiable"}
+                    </span>
+                  </div>
+                  {isTakingOffers ? (
+                    <div className="bg-[#d97706]/12 border-l-2 border-[#d97706] px-4 py-5 flex items-center gap-2.5 text-[#fbbf24]">
+                      <GiMegaphone className="w-5 h-5 shrink-0" />
+                      <span className="text-[12px] font-black italic uppercase tracking-wider">
+                        Open to Offers
                       </span>
                     </div>
-                    <div className="grid grid-cols-4 gap-2.5 pt-2">
-                      {activeAd.give_items.map((item, i) => (
+                  ) : (
+                    <div
+                      className={`grid gap-2.5 ${
+                        activeAd.get_items.length === 1
+                          ? "grid-cols-1 max-w-[132px]"
+                          : activeAd.get_items.length === 2
+                          ? "grid-cols-2 max-w-[260px]"
+                          : activeAd.get_items.length === 3
+                          ? "grid-cols-3"
+                          : "grid-cols-4"
+                      }`}
+                    >
+                      {activeAd.get_items.map((item, i) => (
                         <ItemTile
                           key={i}
                           item={item}
@@ -1216,182 +1346,78 @@ export function AdInteractionModal() {
                         />
                       ))}
                     </div>
-                  </div>
-                ) : isTakingOffers ? (
-                  <div className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-2">
-                      <div className="flex justify-between items-center text-[12px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-                        <span>Offering</span>
-                        <span className="font-mono font-black text-foreground tabular-nums">
-                          {totalGiveVal.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-4 gap-2.5 pt-2">
-                        {activeAd.give_items.map((item, i) => (
-                          <ItemTile
-                            key={i}
-                            item={item}
-                            ALL_UNITS={ALL_UNITS}
-                            onInspectUnit={(unitId) =>
-                              openHistoryModal(unitId, "value")
-                            }
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                      <span className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Requesting
-                      </span>
-                      <div className="bg-[#d97706] border border-[#f59e0b]/40 rounded-[6px] p-5 flex flex-col items-center justify-center text-center gap-2 shadow-xs text-white">
-                        <GiMegaphone className="w-6 h-6 text-white" />
-                        <span className="text-[12px] font-black uppercase tracking-wider text-white">
-                          Open to offers
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-2">
-                      <div className="flex justify-between items-center text-[12px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-                        <span>Offering</span>
-                        <span className="font-mono font-black text-foreground tabular-nums">
-                          {totalGiveVal.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-4 gap-2.5 pt-1">
-                        {activeAd.give_items.map((item, i) => (
-                          <ItemTile
-                            key={i}
-                            item={item}
-                            ALL_UNITS={ALL_UNITS}
-                            onInspectUnit={(unitId) =>
-                              openHistoryModal(unitId, "value")
-                            }
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex justify-center text-muted-foreground bg-card py-1 rounded-[4px] border border-border">
-                      <GiTrade className="w-3.5 h-3.5" />
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="flex justify-between items-center text-[12px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-                        <span>Requesting</span>
-                        <span className="font-mono font-black text-foreground tabular-nums">
-                          {totalGetVal > 0
-                            ? totalGetVal.toLocaleString()
-                            : "Negotiable"}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-4 gap-2.5 pt-1">
-                        {activeAd.get_items.map((item, i) => (
-                          <ItemTile
-                            key={i}
-                            item={item}
-                            ALL_UNITS={ALL_UNITS}
-                            onInspectUnit={(unitId) =>
-                              openHistoryModal(unitId, "value")
-                            }
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {!isTakingOffers && !isInventory && totalGetVal > 0 && (
-                  <div className="mt-2 pt-3 border-t border-border flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-muted-foreground font-bold uppercase">
-                        Value Balance
-                      </span>
-                      <span
-                        className={`font-black ${
-                          valDiff > 0
-                            ? "text-[#23a559]"
-                            : valDiff < 0
-                            ? "text-rose-400"
-                            : "text-foreground"
-                        }`}
-                      >
-                        {valDiff > 0
-                          ? `+${valDiff.toLocaleString()} (Advantage)`
-                          : valDiff < 0
-                          ? `${valDiff.toLocaleString()} (Deficit)`
-                          : "Even Trade"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] font-mono pt-1 tabular-nums">
-                      <span className="text-muted-foreground font-bold uppercase">
-                        Market Forecast
-                      </span>
-                      <span
-                        className={
-                          forecast.st > 0
-                            ? "text-[#23a559] font-black"
-                            : forecast.st < 0
-                            ? "text-rose-400 font-black"
-                            : "text-foreground font-black"
-                        }
-                      >
-                        {forecast.calculable
-                          ? `ST: ${
-                              forecast.st > 0 ? "+" : ""
-                            }${forecast.st.toFixed(1)} | LT: ${
-                              forecast.lt > 0 ? "+" : ""
-                            }${forecast.lt.toFixed(1)}`
-                          : "Unavailable"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                      <span className="text-muted-foreground font-bold uppercase">
-                        Rarity Shift
-                      </span>
-                      <span className="text-foreground font-bold">
-                        {giveRarity} ➔ {getRarity}
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="p-4 bg-popover border-t border-border shrink-0 flex flex-col sm:flex-row items-center gap-3">
-              <button
-                type="button"
-                onClick={handleLoadIntoCalculator}
-                className="w-full sm:flex-1 h-[var(--ui-height-btn)] bg-primary hover:bg-primary/90 text-primary-foreground text-[12px] font-black uppercase tracking-wider rounded-[4px] transition-[transform,background-color] duration-150 active:scale-95 shadow-sm focus-visible:outline-none cursor-pointer flex items-center justify-center gap-2 border border-primary"
-                data-tooltip="Load trade into analyzer"
-              >
-                <GiAbacus className="w-4 h-4" /> Load into Calculator
-              </button>
+            {/* Compact Arena Telemetry Line */}
+            {!isTakingOffers && !isInventory && totalGetVal > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border/60 text-[11px] font-mono tabular-nums">
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground font-bold uppercase">
+                    Balance
+                  </span>
+                  <span
+                    className={`font-black ${
+                      valDiff > 0
+                        ? "text-[#23a559]"
+                        : valDiff < 0
+                        ? "text-rose-400"
+                        : "text-foreground"
+                    }`}
+                  >
+                    {valDiff > 0
+                      ? `+${valDiff.toLocaleString()} (Advantage)`
+                      : valDiff < 0
+                      ? `${valDiff.toLocaleString()} (Deficit)`
+                      : "Even Trade"}
+                  </span>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => void handleContact()}
-                className="w-full sm:w-auto px-4 h-[var(--ui-height-btn)] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12px] font-bold rounded-[4px] transition-[transform,background-color] duration-150 active:scale-95 shadow-sm focus-visible:outline-none cursor-pointer flex items-center justify-center gap-2"
-                data-tooltip="Copy trade text & open trader on Discord"
-              >
-                <GiChatBubble className="w-4 h-4" /> Message
-              </button>
-            </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-muted-foreground font-bold uppercase">
+                      Forecast
+                    </span>
+                    <span
+                      className={
+                        forecast.st > 0
+                          ? "text-[#23a559] font-black"
+                          : forecast.st < 0
+                          ? "text-rose-400 font-black"
+                          : "text-foreground font-black"
+                      }
+                    >
+                      {forecast.calculable
+                        ? `ST ${forecast.st > 0 ? "+" : ""}${forecast.st.toFixed(1)} | LT ${forecast.lt > 0 ? "+" : ""}${forecast.lt.toFixed(1)}`
+                        : "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-muted-foreground font-bold uppercase">
+                      Rarity
+                    </span>
+                    <span className="text-foreground font-black">
+                      {giveRarity} → {getRarity}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* Full-Width Discussion Feed */}
           <div
             className={`flex-1 flex flex-col min-w-0 bg-transparent min-h-0 ${
               mobileTab === "listing" ? "hidden md:flex" : "flex"
             }`}
           >
-            <div className="hidden md:flex items-center justify-between px-6 py-4 bg-popover border-b border-border shrink-0">
-              <h2 className="text-[15px] font-black text-foreground tracking-tight uppercase flex items-center gap-2">
-                <GiChatBubble className="w-5 h-5 text-primary" /> Discussion{" "}
-                <span className="bg-muted text-foreground text-[11px] px-2 py-0.5 rounded-[4px] font-mono border border-border tabular-nums">
-                  {comments.length}
+            <div className="hidden md:flex items-center justify-between px-6 py-2.5 bg-popover/50 border-b border-border shrink-0">
+              <h2 className="text-[13px] font-black italic text-foreground tracking-wider uppercase flex items-center gap-2">
+                <GiChatBubble className="w-4 h-4 text-primary" /> Discussion{" "}
+                <span className="game-skew bg-muted text-foreground text-[11px] px-2.5 py-0.5 rounded-[3px] font-mono border border-border tabular-nums">
+                  <span className="game-unskew block">{comments.length}</span>
                 </span>
               </h2>
 
@@ -1408,9 +1434,7 @@ export function AdInteractionModal() {
                   aria-pressed={adVotes.userVote === 1}
                   data-tooltip="Upvote listing"
                 >
-                  <GiUpgrade
-                    className="w-4 h-4"
-                  />
+                  <GiUpgrade className="w-4 h-4" />
                 </button>
                 <span
                   className={`text-[12px] font-bold font-mono min-w-[20px] text-center tabular-nums ${
@@ -1435,37 +1459,40 @@ export function AdInteractionModal() {
                   aria-pressed={adVotes.userVote === -1}
                   data-tooltip="Downvote listing"
                 >
-                  <GiFallDown
-                    className="w-4 h-4"
-                  />
+                  <GiFallDown className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-[var(--panel-p)] flex flex-col pb-8">
+            <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-6 py-4 flex flex-col pb-6">
               {isLoading ? (
                 showDiscussionSkeleton ? (
                   <DiscussionThreadSkeleton />
                 ) : null
               ) : rootComments.length === 0 ? (
-                <div className="my-auto py-8 max-w-md mx-auto w-full">
-                  <EmptyState
-                    compact
-                    icon={<GiChatBubble className="w-5 h-5" />}
-                    title="No Comments Yet"
-                    description="Be the first to share your thoughts or make an offer on this trade listing."
-                    action={
-                      profile
-                        ? {
-                            label: "Write a Comment",
-                            onClick: () => textareaRef.current?.focus(),
-                          }
-                        : {
-                            label: "Sign In to Comment",
-                            onClick: loginWithDiscord,
-                          }
-                    }
-                  />
+                <div className="py-6 flex items-center justify-between gap-4 text-muted-foreground">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-[4px] bg-muted border border-border flex items-center justify-center shrink-0">
+                      <GiChatBubble className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[13px] font-black italic uppercase tracking-wide text-foreground">
+                        No comments yet
+                      </span>
+                      <span className="text-[12px] text-muted-foreground">
+                        Start the negotiation or drop an offer below.
+                      </span>
+                    </div>
+                  </div>
+                  {!profile && (
+                    <button
+                      type="button"
+                      onClick={loginWithDiscord}
+                      className="game-skew px-4 py-1.5 bg-primary text-primary-foreground text-[11px] font-black italic uppercase tracking-wider rounded-[3px] shrink-0 cursor-pointer"
+                    >
+                      <span className="game-unskew block">Sign In</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 rootComments.map((comment) => (
@@ -1513,8 +1540,8 @@ export function AdInteractionModal() {
                   onSubmit={(e) => void handlePost(e)}
                   className="flex flex-col gap-1.5"
                 >
-                  <div className="relative flex items-end gap-2">
-                    <div className="flex items-center gap-2 mb-1 shrink-0">
+                  <div className="flex items-end gap-2.5">
+                    <div className="mb-1 shrink-0">
                       <UserAvatar
                         avatarUrl={profile.avatar_url}
                         username={profile.username}
@@ -1523,7 +1550,7 @@ export function AdInteractionModal() {
                       />
                     </div>
 
-                    <div className="relative flex-1">
+                    <div className="relative flex-1 bg-input rounded-[6px] border border-border focus-within:border-primary transition-colors shadow-inner overflow-hidden">
                       <textarea
                         ref={textareaRef}
                         id="ad-comment-input"
@@ -1538,29 +1565,25 @@ export function AdInteractionModal() {
                         onKeyDown={handleKeyDownTextarea}
                         placeholder={
                           repTo
-                            ? `Write a reply… (⌘/Ctrl+Enter to post)`
-                            : `Type a message… (⌘/Ctrl+Enter to post)`
+                            ? `Write a reply to @${repTo.username}…`
+                            : `Write a comment or offer…`
                         }
                         aria-label={repTo ? `Reply to ${repTo.username}` : "Comment on listing"}
                         aria-invalid={Boolean(commentError || isCommentOverLimit)}
                         aria-describedby={commentError ? "ad-comment-error" : undefined}
                         rows={1}
                         disabled={isActionPending}
-                        className={`w-full bg-input text-foreground text-base md:text-sm pl-3.5 pr-14 py-2.5 rounded-[4px] outline-none border transition-colors font-medium placeholder:text-muted-foreground resize-none max-h-[120px] custom-scrollbar shadow-inner ${
-                          commentError || isCommentOverLimit
-                            ? "border-destructive focus:border-destructive"
-                            : "border-border focus:border-foreground"
-                        }`}
+                        className="w-full bg-transparent text-foreground text-sm pl-3.5 pr-16 py-2.5 outline-none font-medium placeholder:text-muted-foreground resize-none max-h-[120px] custom-scrollbar"
                       />
-                      <div
-                        className={`absolute right-2.5 bottom-2.5 text-[10px] font-mono pointer-events-none tabular-nums ${
+                      <span
+                        className={`absolute right-3 bottom-2.5 text-[10px] font-mono pointer-events-none tabular-nums ${
                           isCommentOverLimit
                             ? "text-destructive font-bold"
                             : "text-muted-foreground"
                         }`}
                       >
                         {newComment.length}/{MAX_COMMENT_LENGTH}
-                      </div>
+                      </span>
                     </div>
 
                     <AsyncButton
@@ -1568,11 +1591,13 @@ export function AdInteractionModal() {
                       isLoading={isActionPending}
                       loadingAnnouncement="Posting…"
                       disabled={isActionPending}
-                      className="h-10 px-4 flex items-center justify-center rounded-[4px] bg-primary hover:bg-primary/85 text-primary-foreground transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer shrink-0 border border-primary"
+                      className="game-skew h-11 px-4 flex items-center justify-center rounded-[3px] bg-primary hover:bg-primary/90 text-primary-foreground transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer shrink-0 border border-primary"
                       aria-label="Post comment"
                       data-tooltip="Post Comment"
                     >
-                      <GiPaperPlane className="w-4 h-4" />
+                      <span className="game-unskew flex items-center justify-center">
+                        <GiPaperPlane className="w-4 h-4" />
+                      </span>
                     </AsyncButton>
                   </div>
 

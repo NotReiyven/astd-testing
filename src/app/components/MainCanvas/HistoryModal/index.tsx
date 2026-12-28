@@ -20,6 +20,7 @@ import { useAuthStore } from "../../../../store/useAuthStore";
 import { useInventoryStore } from "../../../../store/useInventoryStore";
 import { useToastStore } from "../../../../store/useToastStore";
 import { useShowDelay } from "../../../../hooks/useShowDelay";
+import { UnitImageLightbox } from "../../shared/UnitImageLightbox";
 import { logger } from "../../../../lib/logger";
 import {
   TIER_CONFIG,
@@ -29,7 +30,6 @@ import {
   handleImageError,
 } from "../../../../data";
 import { getAvatarStyle, getInitials } from "../../TradeAnalyzer/summaryUtils";
-import { StatusIcon } from "../UnitGrid";
 import {
   triggerHaptic,
   copyTextWithFallback,
@@ -181,6 +181,7 @@ export function HistoryModal() {
     useState<LastVisitDiff | null>(null);
   const [alertValue, setAlertValue] = useState("");
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const [isImageLightboxOpen, setIsImageLightboxOpen] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -205,6 +206,7 @@ export function HistoryModal() {
     setSelectedSnapId(null);
     setExpandedEventIds({});
     setIsCompareOpen(false);
+    setIsImageLightboxOpen(false);
     setCopyState("idle");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
 
@@ -281,6 +283,11 @@ export function HistoryModal() {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (isImageLightboxOpen) {
+          e.stopPropagation();
+          setIsImageLightboxOpen(false);
+          return;
+        }
         if (selectedSnapId) {
           e.stopPropagation();
           setSelectedSnapId(null);
@@ -323,7 +330,7 @@ export function HistoryModal() {
       document.body.style.overflow = "auto";
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, handleModalClose, selectedSnapId]);
+  }, [isOpen, handleModalClose, selectedSnapId, isImageLightboxOpen]);
 
   useEffect(() => {
     if (!isOpen || !currentUnit) return;
@@ -882,7 +889,7 @@ export function HistoryModal() {
         onClick={handleModalClose}
       />
 
-      <div className="bg-card border border-border rounded-none sm:rounded-[12px] w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[92vh] flex flex-col relative shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden animate-slide-up">
+      <div className="bg-card border-2 border-border rounded-none sm:game-chamfer w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[92vh] flex flex-col relative shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden animate-slide-up">
         <header
           className={`relative px-4 sm:px-6 py-4 shrink-0 z-[100] overflow-hidden transition-shadow ${
             isScrolled ? "border-b border-border shadow-md" : ""
@@ -903,8 +910,15 @@ export function HistoryModal() {
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center justify-between sm:justify-start gap-4 min-w-0">
               <div className="flex items-center gap-4 min-w-0">
-                <div
-                  className="relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border-2 w-14 h-14 rounded-[6px] shrink-0 shadow-sm"
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setIsImageLightboxOpen(true);
+                  }}
+                  title="Inspect full unit image"
+                  aria-label={`Inspect full image for ${currentUnit.name}`}
+                  className="group relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border-2 w-14 h-14 game-chamfer-sm shrink-0 shadow-sm cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   style={{ borderColor: tierCfg.badgeColor }}
                 >
                   <div
@@ -917,32 +931,45 @@ export function HistoryModal() {
                     <img
                       src={proxyUrl}
                       alt={currentUnit.name}
-                      className="absolute inset-0 w-full h-full object-cover z-10"
+                      className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-200 group-hover:scale-110"
                       style={{ objectPosition: "center 15%" }}
                       onError={(e) => handleImageError(e, currentUnit.id)}
                     />
                   )}
-                </div>
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors z-20 flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"
+                    >
+                      <path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5" />
+                    </svg>
+                  </div>
+                </button>
 
                 <div className="flex flex-col min-w-0 gap-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h2
                       id="history-modal-title"
-                      className="text-foreground text-[20px] sm:text-[24px] font-black italic uppercase tracking-tight truncate leading-none"
+                      className="text-foreground text-[20px] sm:text-[24px] font-black italic uppercase tracking-tight truncate leading-none game-text-outline"
                     >
                       {currentUnit.name}
                     </h2>
                     {statusCfg && (
                       <span
-                        className="text-[10.5px] font-bold font-mono tracking-wider uppercase px-2 py-0.5 rounded-[4px] border inline-flex items-center gap-1 leading-none shadow-xs select-none"
+                        className="game-skew game-sheen text-[10px] font-bold font-mono tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] border inline-flex items-center leading-none select-none transition-transform duration-150 hover:scale-105"
                         style={{
                           backgroundColor: statusCfg.bg,
-                          color: statusCfg.color,
+                          color: "#ffffff",
                           borderColor: statusCfg.border,
+                          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${statusCfg.bg} 35%, transparent)`,
                         }}
                       >
-                        <StatusIcon status={currentUnit.status} />
-                        <span className="leading-none">
+                        <span className="game-unskew leading-none game-text-outline">
                           {statusCfg.label}
                         </span>
                       </span>
@@ -1229,6 +1256,19 @@ export function HistoryModal() {
           />
         </div>
       </div>
+
+      <UnitImageLightbox
+        isOpen={isImageLightboxOpen}
+        onClose={() => setIsImageLightboxOpen(false)}
+        unitId={currentUnit.id}
+        unitName={currentUnit.name}
+        imageUrl={currentUnit.imageUrl}
+        tierKey={tierKey}
+        tierColor={tierCfg.badgeColor}
+        status={currentUnit.status}
+        valueLabel={currentValFormatted}
+        obtainability={currentUnit.obtainability}
+      />
     </div>
   );
 }

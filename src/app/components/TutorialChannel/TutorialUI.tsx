@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { GRID_STATUS_CFG } from "../../../data";
-import { StatusIcon } from "../MainCanvas/UnitGrid";
 
 const IconCheckCircle = ({
   className = "w-4 h-4",
@@ -112,15 +111,13 @@ export function StaticStatusBadge({ status }: { status: string }) {
   if (!cfg) return null;
   return (
     <span
-      className="text-[9.5px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded-[4px] border shadow-xs shrink-0 flex items-center gap-1 select-none"
+      className="game-skew game-sheen text-[10px] font-black italic tracking-wider uppercase px-2.5 py-0.5 border-2 shadow-xs shrink-0 inline-flex items-center select-none text-white"
       style={{
         backgroundColor: cfg.bg,
-        color: cfg.color,
         borderColor: cfg.border,
       }}
     >
-      <StatusIcon status={status} />
-      <span className="leading-none">{cfg.label}</span>
+      <span className="game-unskew leading-none game-text-outline">{cfg.label}</span>
     </span>
   );
 }

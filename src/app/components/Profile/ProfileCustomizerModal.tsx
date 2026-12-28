@@ -213,32 +213,29 @@ const LivePreviewCard = memo(function LivePreviewCard({
   );
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <span className="text-[11.5px] font-semibold text-[#949ba4] uppercase tracking-wider">
-          Live Profile Preview
-        </span>
-        <span className="text-[10px] text-[#23a559] font-mono">
-          ● Real-Time
+        <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+          Preview
         </span>
       </div>
       <div
-        className="rounded-[8px] border border-[#35373c] bg-[#2b2d31] overflow-hidden shadow-md"
-        style={{ borderTop: `3px solid ${accentColor}` }}
+        className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-lg"
+        style={{ borderTop: `4px solid ${accentColor}` }}
       >
         {/* Banner Area (No transition-all: stops laggy background gradient reflows) */}
         <div
-          className="h-[84px] w-full relative border-b border-[#35373c]"
+          className="h-[88px] w-full relative border-b-2 border-border"
           style={{
             ...bannerStyleCss,
             contain: "paint",
             willChange: "transform",
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
           {bannerImageUrl && (
-            <span className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-[4px] bg-black/75 text-white border border-white/20 select-none">
-              Custom Banner
+            <span className="game-skew absolute top-2.5 right-3 text-[10px] font-black italic uppercase tracking-wider px-2.5 py-0.5 bg-black/80 text-white border border-white/25 select-none">
+              <span className="game-unskew block game-text-outline">Custom Banner</span>
             </span>
           )}
         </div>
@@ -251,53 +248,55 @@ const LivePreviewCard = memo(function LivePreviewCard({
                 avatarUrl={avatarUrl}
                 username={username}
                 discordId={discordId}
-                className="w-14 h-14 rounded-[8px] border-4 border-[#2b2d31] bg-[#1e1f22] shadow-md shrink-0"
+                className="w-14 h-14 game-chamfer-sm border-[3px] border-card bg-popover shadow-md shrink-0"
                 alt={username}
               />
               <div className="flex flex-col pb-0.5 min-w-0">
-                <span className="text-[15px] font-bold text-white truncate leading-tight">
+                <span className="text-[15px] font-black italic uppercase tracking-tight text-foreground truncate leading-tight">
                   {username}
                 </span>
-                <span className="text-[11px] text-[#949ba4] truncate">
-                  {robloxName ? `Roblox: ${robloxName}` : "Verified Trader"}
+                <span className="text-[11px] font-bold text-muted-foreground truncate">
+                  {robloxName ? `Roblox: ${robloxName}` : "Trader"}
                 </span>
               </div>
             </div>
 
             <span
-              className="text-[11px] font-bold px-2.5 py-0.5 rounded-[4px] border shrink-0 select-none"
+              className="game-skew game-sheen text-[10.5px] font-black italic uppercase tracking-wider px-3 py-1 border-2 shrink-0 select-none"
               style={{
                 backgroundColor: previewStance.bg,
                 color: previewStance.color,
                 borderColor: previewStance.border,
               }}
             >
-              {previewStance.label}
+              <span className="game-unskew block game-text-outline">
+                {previewStance.label}
+              </span>
             </span>
           </div>
 
           {bio && (
-            <p className="text-[12px] text-[#dbdee1] pt-1.5 border-t border-[#35373c] line-clamp-2 leading-relaxed">
+            <p className="text-[12px] text-foreground/90 pt-2 border-t-2 border-border line-clamp-2 leading-relaxed">
               {bio}
             </p>
           )}
 
           {/* Avatar Refresh Row */}
-          <div className="pt-2 border-t border-[#35373c] flex items-center justify-between">
-            <span className="text-[11px] text-[#949ba4]">
+          <div className="pt-2 border-t-2 border-border flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               Discord Avatar
             </span>
             <button
               type="button"
               onClick={onSyncAvatar}
               disabled={isSyncingAvatar}
-              className="text-[11.5px] font-semibold text-[#5865F2] hover:text-[#7983f5] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="game-skew px-2.5 py-1 bg-primary/15 hover:bg-primary/25 border border-primary/40 text-[11px] font-black italic uppercase tracking-wider text-primary flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
             >
-              <IconRefresh
-                className={`w-3 h-3 ${isSyncingAvatar ? "animate-spin" : ""}`}
-              />
-              <span>
-                {isSyncingAvatar ? "Syncing…" : "Re-sync Discord Avatar"}
+              <span className="game-unskew flex items-center gap-1.5">
+                <IconRefresh
+                  className={`w-3 h-3 ${isSyncingAvatar ? "animate-spin" : ""}`}
+                />
+                <span>{isSyncingAvatar ? "Syncing…" : "Sync Avatar"}</span>
               </span>
             </button>
           </div>
@@ -333,19 +332,19 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
   onRemoveCustomBanner,
 }: BannerArtworkStudioProps) {
   return (
-    <div className="flex flex-col gap-3 p-3.5 bg-[#232428] rounded-[8px] border border-[#35373c]">
+    <div className="flex flex-col gap-4 p-4 bg-popover/60 game-chamfer-sm border-2 border-border">
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-bold text-white">
-          Banner Artwork & Upload
+        <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
+          Banner & Colors
         </span>
         {bannerImageUrl && (
           <button
             type="button"
             onClick={onRemoveCustomBanner}
-            className="text-[11px] font-semibold text-[#ef4444] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-[11px] font-black italic uppercase tracking-wider text-destructive hover:underline flex items-center gap-1 cursor-pointer"
           >
             <IconTrash className="w-3 h-3" />
-            <span>Remove Custom Banner</span>
+            <span>Remove Banner</span>
           </button>
         )}
       </div>
@@ -356,80 +355,83 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
           type="button"
           onClick={onUploadClick}
           disabled={isProcessingBanner}
-          className="w-full sm:w-auto px-4 py-2 rounded-[6px] bg-[#5865F2] hover:bg-[#4752c4] text-white text-[12px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs disabled:opacity-50"
+          className="game-skew game-sheen w-full sm:w-auto px-4 py-2 bg-primary hover:brightness-110 text-primary-foreground text-[11.5px] font-black italic uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-[filter,transform] active:scale-95 shadow-sm disabled:opacity-50 border-2 border-white/20"
         >
-          <IconUpload className="w-3.5 h-3.5" />
-          <span>
-            {isProcessingBanner
-              ? "Processing Banner…"
-              : bannerImageUrl
-              ? "Replace Custom Banner"
-              : "Upload Custom Banner (PNG, JPG, WebP)"}
+          <span className="game-unskew flex items-center gap-2">
+            <IconUpload className="w-3.5 h-3.5" />
+            <span>
+              {isProcessingBanner
+                ? "Processing…"
+                : bannerImageUrl
+                ? "Replace Banner"
+                : "Upload Banner"}
+            </span>
           </span>
         </button>
-        <span className="text-[11px] text-[#949ba4] text-center sm:text-left">
-          Max 4 MB. Auto-scaled & optimized to 960×240.
+        <span className="text-[11px] font-semibold text-muted-foreground text-center sm:text-left">
+          PNG, JPG, WebP · Max 4 MB (960×240)
         </span>
       </div>
 
-      {/* Banner Solid Color Swatches */}
-      <div className="flex flex-col gap-1.5 mt-1">
-        <span className="text-[11.5px] font-semibold text-[#949ba4]">
-          Banner Base Color
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {BANNER_COLOR_SWATCHES.map((sw) => {
-            const active = bannerColor.toLowerCase() === sw.hex.toLowerCase();
-            return (
-              <button
-                key={sw.hex}
-                type="button"
-                onClick={() => onBannerColorChange(sw.hex)}
-                title={sw.label}
-                className={`w-7 h-7 rounded-[6px] border transition-transform duration-100 cursor-pointer ${
-                  active
-                    ? "ring-2 ring-white border-white scale-110"
-                    : "border-[#35373c] hover:scale-105"
-                }`}
-                style={{ backgroundColor: sw.hex }}
-              />
-            );
-          })}
+      {/* Banner & Accent Color Swatches */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+            Banner Base
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {BANNER_COLOR_SWATCHES.map((sw) => {
+              const active = bannerColor.toLowerCase() === sw.hex.toLowerCase();
+              return (
+                <button
+                  key={sw.hex}
+                  type="button"
+                  onClick={() => onBannerColorChange(sw.hex)}
+                  title={sw.label}
+                  className={`w-7 h-7 game-chamfer-sm border-2 transition-transform duration-100 cursor-pointer ${
+                    active
+                      ? "ring-2 ring-primary border-foreground scale-110"
+                      : "border-border hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: sw.hex }}
+                />
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      {/* Profile Accent Color Swatches */}
-      <div className="flex flex-col gap-1.5 mt-1">
-        <span className="text-[11.5px] font-semibold text-[#949ba4]">
-          Profile Accent Trim
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {ACCENT_COLOR_SWATCHES.map((sw) => {
-            const active = accentColor.toLowerCase() === sw.hex.toLowerCase();
-            return (
-              <button
-                key={sw.hex}
-                type="button"
-                onClick={() => onAccentColorChange(sw.hex)}
-                title={sw.label}
-                className={`w-7 h-7 rounded-[6px] border transition-transform duration-100 cursor-pointer ${
-                  active
-                    ? "ring-2 ring-white border-white scale-110"
-                    : "border-[#35373c] hover:scale-105"
-                }`}
-                style={{ backgroundColor: sw.hex }}
-              />
-            );
-          })}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+            Accent Trim
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENT_COLOR_SWATCHES.map((sw) => {
+              const active = accentColor.toLowerCase() === sw.hex.toLowerCase();
+              return (
+                <button
+                  key={sw.hex}
+                  type="button"
+                  onClick={() => onAccentColorChange(sw.hex)}
+                  title={sw.label}
+                  className={`w-7 h-7 game-chamfer-sm border-2 transition-transform duration-100 cursor-pointer ${
+                    active
+                      ? "ring-2 ring-primary border-foreground scale-110"
+                      : "border-border hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: sw.hex }}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Banner Pattern Styles */}
-      <div className="flex flex-col gap-1.5 mt-1">
-        <span className="text-[11.5px] font-semibold text-[#949ba4]">
-          Banner Pattern Texture
+      <div className="flex flex-col gap-2 pt-1">
+        <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+          Banner Pattern
         </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {BANNER_STYLE_OPTIONS.map((st) => {
             const active = bannerStyle === st.id && !bannerImageUrl;
             return (
@@ -437,10 +439,10 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
                 key={st.id}
                 type="button"
                 onClick={() => onBannerStyleChange(st.id)}
-                className={`px-2.5 py-1.5 rounded-[5px] text-[11px] font-semibold text-center border transition-colors cursor-pointer truncate ${
+                className={`px-3 py-1.5 game-chamfer-sm text-[11px] font-bold border-2 transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? "bg-[#5865F2] text-white border-[#5865F2]"
-                    : "bg-[#1e1f22] border-[#35373c] text-[#dbdee1] hover:bg-[#2b2d31]"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card border-border text-foreground/85 hover:border-primary/50 hover:text-foreground"
                 }`}
               >
                 {st.label}
@@ -464,10 +466,10 @@ const TradingStanceSelector = memo(function TradingStanceSelector({
 }: TradingStanceSelectorProps) {
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-[12px] font-bold text-white">
-        Trading Stance Badge
+      <label className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
+        Trading Stance
       </label>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {TRADING_STANCE_OPTIONS.map((st) => {
           const active = tradingStance === st.id;
           return (
@@ -475,30 +477,33 @@ const TradingStanceSelector = memo(function TradingStanceSelector({
               key={st.id}
               type="button"
               onClick={() => onStanceChange(st.id)}
-              className={`p-2.5 rounded-[6px] border text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
+              className={`p-3 game-chamfer-sm border-2 text-left flex flex-col gap-2 transition-colors cursor-pointer ${
                 active
-                  ? "bg-[#2b2d31] border-[#5865F2] ring-1 ring-[#5865F2]"
-                  : "bg-[#232428] border-[#35373c] hover:bg-[#2b2d31]"
+                  ? "bg-card border-primary"
+                  : "bg-popover/60 border-border hover:border-primary/50"
               }`}
             >
               <div className="flex items-center justify-between w-full">
                 <span
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-bold font-mono uppercase tracking-wider text-white border shadow-xs"
+                  className="game-skew game-sheen inline-flex items-center px-2.5 py-0.5 text-[10.5px] font-black italic uppercase tracking-wider text-white border-2"
                   style={{
                     backgroundColor: st.bg,
                     borderColor: st.border,
                   }}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
-                  {st.label}
+                  <span className="game-unskew block game-text-outline">
+                    {st.label}
+                  </span>
                 </span>
                 <span
-                  className={`w-2 h-2 rounded-full ${
-                    active ? "bg-[#5865F2]" : "border border-white/20 bg-transparent"
+                  className={`w-2.5 h-2.5 rotate-45 border-2 transition-colors ${
+                    active
+                      ? "bg-primary border-primary"
+                      : "border-muted-foreground/40 bg-transparent"
                   }`}
                 />
               </div>
-              <span className="text-[11px] text-[#949ba4] leading-snug">
+              <span className="text-[11px] text-muted-foreground leading-snug">
                 {st.desc}
               </span>
             </button>
@@ -744,27 +749,23 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
     >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="bg-[#1e1f22] border border-[#35373c] rounded-[10px] max-w-2xl w-full max-h-[92vh] flex flex-col relative shadow-2xl overflow-hidden z-10">
+      <div className="bg-card border-2 border-border game-chamfer max-w-2xl w-full max-h-[92vh] flex flex-col relative shadow-2xl overflow-hidden z-10">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 border-b border-[#35373c] bg-[#18191c] flex items-center justify-between shrink-0">
-          <div className="flex flex-col">
-            <h3
-              id="customize-profile-title"
-              className="text-[15px] text-white font-bold tracking-tight"
-            >
-              Customize Trader Profile
-            </h3>
-            <span className="text-[11.5px] text-[#949ba4]">
-              Personalize banner, accent trim, custom upload, stance, and bio.
-            </span>
-          </div>
+        <div className="game-header-bar relative overflow-hidden px-5 py-3 border-b-2 border-border flex items-center justify-between shrink-0">
+          <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
+          <h3
+            id="customize-profile-title"
+            className="relative z-10 text-[15px] text-white font-black italic uppercase tracking-wider game-text-outline"
+          >
+            Customize Profile
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#949ba4] hover:text-white p-1.5 rounded-[6px] hover:bg-[#2b2d31] transition-colors cursor-pointer"
+            className="relative z-10 game-diamond w-8 h-8 flex items-center justify-center bg-destructive/90 hover:bg-destructive text-white border-2 border-white/30 transition-transform active:scale-95 cursor-pointer"
             aria-label="Close customizer"
           >
-            <IconClose className="w-4 h-4" />
+            <IconClose className="w-4 h-4 -rotate-45" />
           </button>
         </div>
 
@@ -822,10 +823,10 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="profile-bio-textarea" className="text-[12px] font-bold text-white cursor-pointer">
-                  About Me (Bio)
+                <label htmlFor="profile-bio-textarea" className="text-[12px] font-black italic uppercase tracking-wider text-foreground cursor-pointer">
+                  About Me
                 </label>
-                <span className="text-[11px] font-mono text-[#949ba4]">
+                <span className="text-[11px] font-mono font-bold text-muted-foreground">
                   {bio.length} / 190
                 </span>
               </div>
@@ -835,13 +836,13 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 maxLength={190}
-                placeholder="Share your trading goals, time zone, or preferred offers…"
-                className="w-full bg-[#1e1f22] border border-[#35373c] rounded-[6px] p-3 text-base sm:text-[13px] text-white outline-none resize-none h-20 focus:border-[#5865F2] transition-colors"
+                placeholder="Trading goals, timezone, or preferred offers…"
+                className="w-full bg-popover/60 border-2 border-border game-chamfer-sm p-3 text-base sm:text-[13px] text-foreground outline-none resize-none h-20 focus:border-primary transition-colors"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="profile-roblox-username-input" className="text-[12px] font-bold text-white cursor-pointer">
+              <label htmlFor="profile-roblox-username-input" className="text-[12px] font-black italic uppercase tracking-wider text-foreground cursor-pointer">
                 Roblox Username
               </label>
               <input
@@ -851,64 +852,60 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
                 value={robloxName}
                 onChange={(e) => setRobloxName(e.target.value)}
                 placeholder="Your Roblox username (optional)…"
-                className="w-full bg-[#1e1f22] border border-[#35373c] rounded-[6px] px-3.5 py-2 text-base sm:text-[13px] text-white outline-none focus:border-[#5865F2] transition-colors"
+                className="w-full bg-popover/60 border-2 border-border game-chamfer-sm px-3.5 py-2 text-base sm:text-[13px] text-foreground outline-none focus:border-primary transition-colors"
               />
             </div>
           </div>
 
           {/* PRIVACY SETTINGS */}
-          <div className="flex flex-col gap-2 p-3.5 bg-[#232428] rounded-[8px] border border-[#35373c]">
-            <span className="text-[12px] font-bold text-white mb-1">
-              Privacy Settings
-            </span>
-            
-            <button
-              type="button"
-              onClick={() => setHideViewCount(!hideViewCount)}
-              className={`flex items-center justify-between gap-3 w-full p-2.5 rounded-[6px] border text-left transition-colors cursor-pointer ${
-                hideViewCount
-                  ? "bg-[#1e1f22] border-[#5865F2]"
-                  : "bg-[#1e1f22] border-[#35373c] hover:bg-[#2b2d31]"
-              }`}
-            >
-              <div className="flex flex-col min-w-0 pr-2">
-                <span className="text-[12.5px] font-bold text-white leading-tight">
-                  Hide Profile View Counter
-                </span>
-                <span className="text-[10.5px] text-[#949ba4] font-medium mt-0.5 leading-snug">
-                  Only you will be able to see your view count and vault stats.
-                </span>
-              </div>
-              <div className={`w-8 h-4.5 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${hideViewCount ? "bg-[#5865F2] justify-end" : "bg-[#35373c] justify-start"}`}>
-                <div className={`w-3.5 h-3.5 rounded-full transition-transform ${hideViewCount ? "bg-white" : "bg-[#949ba4]"}`} />
-              </div>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setHideViewCount(!hideViewCount)}
+            className={`flex items-center justify-between gap-3 w-full p-3.5 game-chamfer-sm border-2 text-left transition-colors cursor-pointer ${
+              hideViewCount
+                ? "bg-card border-primary"
+                : "bg-popover/60 border-border hover:border-primary/50"
+            }`}
+          >
+            <div className="flex flex-col min-w-0 pr-2">
+              <span className="text-[12.5px] font-black italic uppercase tracking-wider text-foreground leading-tight">
+                Hide Profile Views
+              </span>
+              <span className="text-[11px] text-muted-foreground font-medium mt-0.5 leading-snug">
+                Only you can see your view count and vault stats.
+              </span>
+            </div>
+            <div className={`w-9 h-5 rounded-full p-0.5 border-2 transition-colors shrink-0 flex items-center ${hideViewCount ? "bg-primary border-primary justify-end" : "bg-muted border-border justify-start"}`}>
+              <div className={`w-3.5 h-3.5 rounded-full transition-transform ${hideViewCount ? "bg-primary-foreground" : "bg-muted-foreground"}`} />
+            </div>
+          </button>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3.5 border-t border-[#35373c] bg-[#18191c] flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-5 py-3.5 border-t-2 border-border bg-popover/80 flex items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-[#2b2d31] hover:bg-[#35373c] text-white rounded-[6px] text-[12px] font-semibold transition-colors cursor-pointer"
+            className="game-skew px-4 py-2 bg-muted hover:bg-accent text-foreground border-2 border-border text-[12px] font-black italic uppercase tracking-wider transition-colors cursor-pointer"
           >
-            Cancel
+            <span className="game-unskew block">Cancel</span>
           </button>
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="px-5 py-2 bg-[#5865F2] hover:bg-[#4752c4] text-white rounded-[6px] text-[12px] font-bold flex items-center gap-1.5 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+            className="game-skew game-sheen px-5 py-2 bg-primary hover:brightness-110 text-primary-foreground border-2 border-white/25 text-[12px] font-black italic uppercase tracking-wider flex items-center gap-1.5 transition-[filter,transform] active:scale-95 shadow-sm disabled:opacity-50 cursor-pointer"
           >
-            {isSaving ? (
-              <span>Saving…</span>
-            ) : (
-              <>
-                <IconCheck className="w-3.5 h-3.5" />
-                <span>Save Profile</span>
-              </>
-            )}
+            <span className="game-unskew flex items-center gap-1.5">
+              {isSaving ? (
+                <span>Saving…</span>
+              ) : (
+                <>
+                  <IconCheck className="w-3.5 h-3.5" />
+                  <span>Save Profile</span>
+                </>
+              )}
+            </span>
           </button>
         </div>
       </div>

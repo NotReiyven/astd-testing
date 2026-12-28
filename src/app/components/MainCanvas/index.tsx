@@ -480,16 +480,16 @@ export const MainCanvas = memo(function MainCanvas({
                   {item.type === "space-top" && (
                     <div className="pt-2">
                       {recentUnits.length > 0 && (
-                        <div className="w-full bg-popover border border-border rounded-[8px] px-3 py-2 flex items-center gap-3 overflow-x-auto hide-scrollbar mb-2 shadow-sm">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground shrink-0 flex items-center gap-1.5">
+                        <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar mb-2 py-1">
+                          <span className="text-[10px] font-black italic uppercase tracking-wider text-muted-foreground shrink-0">
                             Recently Viewed
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             {recentUnits.map((u) => (
                               <button
                                 key={`recent-${u.id}`}
                                 onClick={() => useHistoryModalStore.getState().openModal(u.id)}
-                                className="w-8 h-8 rounded-[4px] overflow-hidden border border-border hover:border-primary hover:scale-105 transition-all shrink-0 bg-muted relative cursor-pointer"
+                                className="game-chamfer-sm w-7 h-7 overflow-hidden border border-border hover:border-primary hover:scale-105 transition-all shrink-0 bg-muted relative cursor-pointer"
                                 title={u.name}
                               >
                                 <UnitAvatar unitId={u.id} unitName={u.name} imageUrl={u.imageUrl} />

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { BrandLogo } from "../shared/BrandLogo";
 
 const BAR_COUNT = 12;
 
@@ -25,43 +26,7 @@ export function SplashScreen({ visible }: { visible: boolean }) {
           />
           {/* Icon card */}
           <div className="relative z-10 w-16 h-16 bg-card border border-border rounded-[12px] flex items-center justify-center shadow-lg">
-            {/* Hash mark - animated draw */}
-            <svg
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-primary"
-            >
-              <motion.line
-                x1="4" y1="9" x2="20" y2="9"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.4, delay: 0.2 }}
-              />
-              <motion.line
-                x1="4" y1="15" x2="20" y2="15"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.4, delay: 0.35 }}
-              />
-              <motion.line
-                x1="10" y1="3" x2="8" y2="21"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.4, delay: 0.5 }}
-              />
-              <motion.line
-                x1="16" y1="3" x2="14" y2="21"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 0.4, delay: 0.65 }}
-              />
-            </svg>
+            <BrandLogo className="w-10 h-10 text-foreground" />
           </div>
         </motion.div>
 

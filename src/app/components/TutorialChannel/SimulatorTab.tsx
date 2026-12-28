@@ -48,24 +48,30 @@ const getLiquidityBadge = (liq?: string) => {
   const l = (liq || "Average").toLowerCase();
   if (l === "high") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#22c55e]/15 border border-[#22c55e]/30 text-[11px] font-mono font-medium text-[#22c55e]">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
-        High Liquidity
+      <span className="game-skew inline-flex items-center px-2 py-0.5 bg-[#22c55e]/15 border border-[#22c55e]/40 text-[10.5px] font-black italic uppercase text-[#22c55e]">
+        <span className="game-unskew flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
+          High Liq
+        </span>
       </span>
     );
   }
   if (l === "low") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#ef4444]/15 border border-[#ef4444]/30 text-[11px] font-mono font-medium text-[#ef4444]">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
-        Low Liquidity
+      <span className="game-skew inline-flex items-center px-2 py-0.5 bg-[#ef4444]/15 border border-[#ef4444]/40 text-[10.5px] font-black italic uppercase text-[#ef4444]">
+        <span className="game-unskew flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />
+          Low Liq
+        </span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#3b82f6]/15 border border-[#3b82f6]/30 text-[11px] font-mono font-medium text-[#3b82f6]">
-      <span className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]" />
-      Avg Liquidity
+    <span className="game-skew inline-flex items-center px-2 py-0.5 bg-[#3b82f6]/15 border border-[#3b82f6]/40 text-[10.5px] font-black italic uppercase text-[#3b82f6]">
+      <span className="game-unskew flex items-center gap-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]" />
+        Avg Liq
+      </span>
     </span>
   );
 };
@@ -73,8 +79,8 @@ const getLiquidityBadge = (liq?: string) => {
 const getRarityBadge = (rarity?: number) => {
   if (rarity === undefined || rarity === null) return null;
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-[3px] bg-[#2b2d31] border border-border text-[11px] font-mono text-muted-foreground">
-      Rarity #{rarity}
+    <span className="game-skew inline-flex items-center px-2 py-0.5 bg-popover border border-border text-[10.5px] font-mono font-bold text-muted-foreground">
+      <span className="game-unskew block">Rarity #{rarity}</span>
     </span>
   );
 };
@@ -92,10 +98,10 @@ const TradingTerminalUnitTile = ({
   const totalVal = (unit.value as number) * qty;
 
   return (
-    <div className="bg-[#1e1f22] border border-border rounded-[8px] p-4 sm:p-5 flex flex-col gap-4 shadow-sm">
+    <div className="bg-popover/60 border-2 border-border game-chamfer-sm p-4 sm:p-5 flex flex-col gap-4 shadow-sm">
       {/* Header Label & Rarity */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-2.5">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center justify-between border-b-2 border-border pb-2.5">
+        <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
           {label}
         </span>
         <div className="flex items-center gap-1.5">
@@ -106,10 +112,10 @@ const TradingTerminalUnitTile = ({
 
       {/* Main Unit Card */}
       <div className="flex items-center gap-3.5">
-        <div className="relative w-16 h-16 rounded-[8px] bg-background border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+        <div className="relative w-16 h-16 game-chamfer-sm bg-background border-2 border-border flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
           {qty > 1 && (
-            <div className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-[11px] font-bold px-1.5 py-0.2 rounded-full z-30 border-2 border-popover shadow-sm">
-              x{qty}
+            <div className="game-skew absolute top-0.5 right-0.5 bg-primary text-primary-foreground text-[10px] font-black italic px-1.5 py-0.2 z-30 border border-white/30 shadow-sm">
+              <span className="game-unskew block">x{qty}</span>
             </div>
           )}
           <div
@@ -130,10 +136,10 @@ const TradingTerminalUnitTile = ({
         </div>
 
         <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[16px] font-bold text-foreground truncate tracking-tight">
+          <span className="text-[16px] font-black italic uppercase text-foreground truncate tracking-tight">
             {unit.name}
           </span>
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider truncate mt-0.5">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate mt-0.5">
             {unit.subtitle || "Official Unit"}
           </span>
           <div className="mt-1.5">
@@ -143,9 +149,9 @@ const TradingTerminalUnitTile = ({
       </div>
 
       {/* Numerical Value Breakdown */}
-      <div className="bg-[#2b2d31]/70 rounded-[6px] p-3 border border-border/60 flex items-center justify-between">
+      <div className="bg-card game-chamfer-sm p-3 border-2 border-border flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="text-[10px] uppercase font-bold text-muted-foreground">
+          <span className="text-[10px] uppercase font-black italic text-muted-foreground">
             {qty > 1 ? `Unit Value (${qty}x)` : "Unit Value"}
           </span>
           <span className="text-[11px] font-mono text-muted-foreground">
@@ -297,17 +303,17 @@ export function SimulatorTab() {
   if (isAssessmentComplete) {
     return (
       <div className="animate-fade-in pb-6 max-w-4xl mx-auto font-sans select-none flex flex-col flex-1 justify-center h-full">
-        <div className="bg-card border border-border rounded-[12px] p-8 md:p-12 shadow-xl flex flex-col items-center text-center my-auto">
+        <div className="bg-card border-2 border-border game-chamfer p-8 md:p-12 shadow-xl flex flex-col items-center text-center my-auto">
           <img
             src={AQUA_AVATAR_URL}
             alt="Goddess Aqua"
             referrerPolicy="no-referrer"
-            className="w-24 h-24 rounded-full border border-border shadow-md object-cover object-top mb-4 bg-popover"
+            className="w-24 h-24 game-chamfer-sm border-2 border-border shadow-md object-cover object-top mb-4 bg-popover"
           />
-          <span className="text-[12px] font-bold uppercase tracking-widest text-primary mb-1">
+          <span className="text-[12px] font-black italic uppercase tracking-widest text-primary mb-1">
             Drill Complete
           </span>
-          <h2 className="text-[28px] md:text-[34px] font-black text-foreground tracking-tight mb-2">
+          <h2 className="text-[28px] md:text-[34px] font-black italic uppercase text-foreground tracking-tight mb-2">
             Final Score: {simScore.toLocaleString()}
           </h2>
           <p className="text-[14px] text-muted-foreground max-w-md mx-auto mb-8 leading-relaxed">
@@ -320,16 +326,16 @@ export function SimulatorTab() {
             <button
               type="button"
               onClick={startSimulator}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-[6px] bg-primary text-primary-foreground font-bold text-[13px] hover:bg-primary/90 transition-colors cursor-pointer"
+              className="game-skew game-sheen w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground border-2 border-white/25 font-black italic uppercase tracking-wider text-[13px] hover:brightness-110 transition-[filter] cursor-pointer"
             >
-              Play Again
+              <span className="game-unskew block">Play Again</span>
             </button>
             <button
               type="button"
               onClick={() => handleNavigate("value-list")}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-[6px] bg-[#2b2d31] hover:bg-[#35373c] text-foreground font-bold text-[13px] border border-border transition-colors cursor-pointer"
+              className="game-skew w-full sm:w-auto px-6 py-2.5 bg-popover hover:bg-muted text-foreground font-black italic uppercase tracking-wider text-[13px] border-2 border-border transition-colors cursor-pointer"
             >
-              Browse Value List
+              <span className="game-unskew block">Browse Value List</span>
             </button>
           </div>
         </div>
@@ -341,9 +347,10 @@ export function SimulatorTab() {
   if (!isSimulatorRunning && simScore === 0) {
     return (
       <div className="flex-1 flex flex-col justify-center max-w-3xl mx-auto w-full p-4">
-        <div className="bg-card border border-border rounded-[10px] p-6 sm:p-8 shadow-lg flex flex-col gap-6">
-          <div className="flex items-center gap-4 border-b border-border pb-5">
-            <div className="w-14 h-14 rounded-full border border-border overflow-hidden bg-[#2b2d31] shrink-0">
+        <div className="bg-card border-2 border-border game-chamfer overflow-hidden shadow-lg flex flex-col">
+          <div className="game-header-bar relative overflow-hidden px-6 py-4 border-b-2 border-border flex items-center gap-4">
+            <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
+            <div className="relative z-10 w-12 h-12 game-chamfer-sm border-2 border-white/30 overflow-hidden bg-popover shrink-0">
               <img
                 src={AQUA_AVATAR_URL}
                 referrerPolicy="no-referrer"
@@ -351,55 +358,59 @@ export function SimulatorTab() {
                 alt="Aqua"
               />
             </div>
-            <div className="flex flex-col">
-              <h2 className="text-[22px] font-black text-foreground tracking-tight leading-tight">
+            <div className="relative z-10 flex flex-col">
+              <h2 className="text-xl md:text-2xl font-black italic uppercase tracking-wider text-white game-text-outline leading-tight">
                 Mock Trade Simulator
               </h2>
-              <span className="text-[12px] font-bold uppercase tracking-wider text-primary">
-                Real-Time Decision Terminal
+              <span className="text-[11px] font-black italic uppercase tracking-wider text-white/85">
+                20-Second Decision Drills
               </span>
             </div>
           </div>
 
-          <p className="text-[13.5px] text-[#dbdee1] leading-relaxed">
-            Put your trading instincts to the test with real ASTD market scenarios. Compare raw values, liquidity spreads, and status tag dynamics before the 20-second timer expires.
-          </p>
+          <div className="p-6 sm:p-8 flex flex-col gap-6">
+            <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
+              Put your trading instincts to the test with real ASTD market scenarios. Compare raw values, liquidity spreads, and status tags before the 20-second timer expires.
+            </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 rounded-[6px] bg-[#1e1f22] border border-border flex flex-col gap-1">
-              <span className="text-[11px] font-bold text-[#22c55e] uppercase">
-                Accept Trade
-              </span>
-              <span className="text-[11px] text-muted-foreground leading-snug">
-                Net value gain or acquiring liquid, rising assets.
-              </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 game-chamfer-sm bg-popover/60 border-2 border-border border-l-[4px] border-l-[#22c55e] flex flex-col gap-1">
+                <span className="text-[11px] font-black italic text-[#22c55e] uppercase tracking-wider">
+                  Accept Trade
+                </span>
+                <span className="text-[11.5px] text-muted-foreground leading-snug">
+                  Net value gain or acquiring liquid, rising assets.
+                </span>
+              </div>
+              <div className="p-3.5 game-chamfer-sm bg-popover/60 border-2 border-border flex flex-col gap-1">
+                <span className="text-[11px] font-black italic text-foreground uppercase tracking-wider">
+                  Decline Offer
+                </span>
+                <span className="text-[11.5px] text-muted-foreground leading-snug">
+                  Downgrade in value, illiquid swap, or dropping assets.
+                </span>
+              </div>
+              <div className="p-3.5 game-chamfer-sm bg-popover/60 border-2 border-border border-l-[4px] border-l-[#ef4444] flex flex-col gap-1">
+                <span className="text-[11px] font-black italic text-[#ef4444] uppercase tracking-wider">
+                  Call Scam
+                </span>
+                <span className="text-[11.5px] text-muted-foreground leading-snug">
+                  Manipulated tags, fake inflated volume, or predatory baits.
+                </span>
+              </div>
             </div>
-            <div className="p-3 rounded-[6px] bg-[#1e1f22] border border-border flex flex-col gap-1">
-              <span className="text-[11px] font-bold text-[#dbdee1] uppercase">
-                Decline Offer
-              </span>
-              <span className="text-[11px] text-muted-foreground leading-snug">
-                Downgrade in value, illiquid swap, or dropping assets.
-              </span>
-            </div>
-            <div className="p-3 rounded-[6px] bg-[#1e1f22] border border-border flex flex-col gap-1">
-              <span className="text-[11px] font-bold text-[#ef4444] uppercase">
-                Call Scam
-              </span>
-              <span className="text-[11px] text-muted-foreground leading-snug">
-                Manipulated tags, fake inflated volume, or predatory baits.
-              </span>
-            </div>
-          </div>
 
-          <div className="pt-3 border-t border-border flex justify-end">
-            <button
-              type="button"
-              onClick={startSimulator}
-              className="w-full sm:w-auto px-7 py-3 rounded-[6px] bg-primary text-primary-foreground font-bold text-[13px] uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              Start Drills <IconArrowRight className="w-4 h-4" />
-            </button>
+            <div className="pt-3 border-t-2 border-border flex justify-end">
+              <button
+                type="button"
+                onClick={startSimulator}
+                className="game-skew game-sheen w-full sm:w-auto px-7 py-3 bg-primary text-primary-foreground border-2 border-white/25 font-black italic text-[13px] uppercase tracking-wider hover:brightness-110 transition-[filter] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span className="game-unskew flex items-center gap-2 game-text-outline">
+                  Start Drills <IconArrowRight className="w-4 h-4" />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -448,10 +459,10 @@ export function SimulatorTab() {
   return (
     <div className="animate-fade-in pb-6 max-w-6xl mx-auto font-sans select-none flex flex-col flex-1 gap-4 w-full">
       {/* HUD Bar */}
-      <div className="flex items-center justify-between px-5 py-3.5 bg-card border border-border rounded-[8px] shadow-sm">
+      <div className="flex items-center justify-between px-5 py-3.5 bg-card border-2 border-border game-chamfer-sm shadow-sm">
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[10px] font-black italic uppercase tracking-wider text-muted-foreground">
               Score
             </span>
             <span className="text-[18px] font-mono font-black text-foreground">
@@ -459,10 +470,10 @@ export function SimulatorTab() {
             </span>
           </div>
 
-          <div className="w-px h-6 bg-border" />
+          <div className="w-0.5 h-6 bg-border" />
 
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[10px] font-black italic uppercase tracking-wider text-muted-foreground">
               Streak
             </span>
             <span
@@ -476,27 +487,29 @@ export function SimulatorTab() {
         </div>
 
         <div className="flex items-center gap-4">
-          <span className="text-[12px] font-mono font-bold text-muted-foreground">
+          <span className="text-[12px] font-mono font-black text-muted-foreground">
             Round {currentScenario + 1} / {scenarios.length}
           </span>
 
           <div
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border font-mono font-bold text-[14px] transition-colors ${
+            className={`game-skew flex items-center gap-1.5 px-3 py-1.5 border-2 font-mono font-black text-[14px] transition-colors ${
               timeLeft <= 5 && guessResult === "none"
-                ? "bg-[#ef4444] text-white border-[#dc2626] animate-pulse"
-                : "bg-[#1e1f22] border-border text-foreground"
+                ? "bg-[#ef4444] text-white border-white/30 animate-pulse"
+                : "bg-popover border-border text-foreground"
             }`}
           >
-            <IconTimer className="w-4 h-4" />
-            <span>00:{timeLeft.toString().padStart(2, "0")}</span>
+            <span className="game-unskew flex items-center gap-1.5">
+              <IconTimer className="w-4 h-4" />
+              <span>00:{timeLeft.toString().padStart(2, "0")}</span>
+            </span>
           </div>
         </div>
       </div>
 
       {/* Main Terminal Frame */}
-      <div className="bg-card border border-border rounded-[8px] overflow-hidden shadow-md flex flex-col">
+      <div className="bg-card border-2 border-border game-chamfer overflow-hidden shadow-md flex flex-col">
         {/* Progress Line */}
-        <div className="h-1 w-full bg-border">
+        <div className="h-1.5 w-full bg-border">
           <div
             className="h-full bg-primary transition-[width] duration-1000 ease-linear"
             style={{ width: `${(timeLeft / SECONDS_PER_SCENARIO) * 100}%` }}
@@ -505,9 +518,9 @@ export function SimulatorTab() {
 
         <div className="p-4 sm:p-6 flex flex-col gap-5">
           {/* Scenario Context Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/80 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-border pb-3">
             <div className="flex flex-col">
-              <h3 className="text-[18px] font-black text-foreground tracking-tight">
+              <h3 className="text-[18px] font-black italic uppercase text-foreground tracking-tight">
                 {scenario.title}
               </h3>
               <p className="text-[12.5px] text-muted-foreground mt-0.5 leading-snug">
@@ -516,9 +529,9 @@ export function SimulatorTab() {
             </div>
 
             <span
-              className={`self-start sm:self-auto px-2.5 py-1 rounded-[4px] border text-[11px] font-mono font-bold uppercase ${riskBadge.color}`}
+              className={`game-skew self-start sm:self-auto px-3 py-1 border-2 text-[11px] font-black italic uppercase ${riskBadge.color}`}
             >
-              {riskBadge.label}
+              <span className="game-unskew block">{riskBadge.label}</span>
             </span>
           </div>
 
@@ -532,8 +545,8 @@ export function SimulatorTab() {
             />
 
             {/* Center: Live Spread & Value Delta */}
-            <div className="flex flex-col items-center justify-center p-3 rounded-[8px] bg-[#1e1f22] border border-border gap-2 text-center min-w-[170px]">
-              <span className="text-[10px] font-mono uppercase text-muted-foreground font-bold">
+            <div className="flex flex-col items-center justify-center p-3.5 game-chamfer-sm bg-popover/70 border-2 border-border gap-2 text-center min-w-[170px]">
+              <span className="text-[10px] font-black italic uppercase text-muted-foreground">
                 Net Value Spread
               </span>
 
@@ -546,16 +559,18 @@ export function SimulatorTab() {
               </div>
 
               <span
-                className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
+                className={`game-skew text-[11px] font-mono font-black px-2.5 py-0.5 border ${
                   isPositiveDelta
-                    ? "bg-[#22c55e]/15 text-[#22c55e]"
-                    : "bg-[#ef4444]/15 text-[#ef4444]"
+                    ? "bg-[#22c55e]/15 text-[#22c55e] border-[#22c55e]/30"
+                    : "bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/30"
                 }`}
               >
-                {isPositiveDelta ? `+${pctDiff}%` : `${pctDiff}%`}
+                <span className="game-unskew block">
+                  {isPositiveDelta ? `+${pctDiff}%` : `${pctDiff}%`}
+                </span>
               </span>
 
-              <div className="text-[10px] text-muted-foreground font-mono mt-1 pt-1 border-t border-border/60 w-full">
+              <div className="text-[10px] text-muted-foreground font-mono mt-1 pt-1.5 border-t-2 border-border w-full">
                 Liquidity: {giveLiq.toUpperCase()} ➔ {getLiq.toUpperCase()}
               </div>
             </div>
@@ -574,48 +589,48 @@ export function SimulatorTab() {
               <button
                 type="button"
                 onClick={() => handleGuess("WIN")}
-                className="h-12 rounded-[6px] bg-[#22c55e] hover:bg-[#16a34a] text-white font-bold text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-98 shadow-sm"
+                className="game-skew game-sheen h-12 bg-[#22c55e] hover:brightness-110 text-white border-2 border-white/25 font-black italic text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-[filter,transform] active:scale-95 shadow-sm"
               >
-                Accept Trade
+                <span className="game-unskew block game-text-outline">Accept Trade</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleGuess("LOSS")}
-                className="h-12 rounded-[6px] bg-[#2b2d31] hover:bg-[#35373c] text-foreground font-bold text-[13px] uppercase tracking-wider border border-border flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-98 shadow-sm"
+                className="game-skew h-12 bg-popover hover:bg-muted text-foreground font-black italic text-[13px] uppercase tracking-wider border-2 border-border hover:border-primary/50 flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-95 shadow-sm"
               >
-                Decline Offer
+                <span className="game-unskew block">Decline Offer</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleGuess("SCAM")}
-                className="h-12 rounded-[6px] bg-[#ef4444] hover:bg-[#dc2626] text-white font-bold text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-98 shadow-sm"
+                className="game-skew game-sheen h-12 bg-[#ef4444] hover:brightness-110 text-white border-2 border-white/25 font-black italic text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-[filter,transform] active:scale-95 shadow-sm"
               >
-                Call Out Scam / Trap
+                <span className="game-unskew block game-text-outline">Call Out Scam / Trap</span>
               </button>
             </div>
           ) : (
             /* Post-Evaluation Educational Breakdown */
             <div
-              className={`p-4 sm:p-5 rounded-[8px] border flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-colors ${
+              className={`p-4 sm:p-5 game-chamfer-sm border-2 flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-colors ${
                 guessResult === "correct"
-                  ? "bg-[#22c55e]/10 border-[#22c55e]/40"
+                  ? "bg-[#22c55e]/10 border-[#22c55e]/50"
                   : guessResult === "scam"
-                  ? "bg-[#ef4444]/10 border-[#ef4444]/40"
-                  : "bg-[#2b2d31] border-border"
+                  ? "bg-[#ef4444]/10 border-[#ef4444]/50"
+                  : "bg-popover/70 border-border"
               }`}
             >
               <img
                 src={AQUA_AVATAR_URL}
                 alt="Goddess Aqua"
                 referrerPolicy="no-referrer"
-                className="w-12 h-12 rounded-full border border-border object-cover object-top shrink-0 bg-popover"
+                className="w-12 h-12 game-chamfer-sm border-2 border-border object-cover object-top shrink-0 bg-popover"
               />
 
               <div className="flex flex-col flex-1 min-w-0">
                 <span
-                  className={`text-[14px] font-black uppercase tracking-wider ${
+                  className={`text-[14px] font-black italic uppercase tracking-wider ${
                     guessResult === "correct"
                       ? "text-[#22c55e]"
                       : guessResult === "scam"
@@ -632,17 +647,17 @@ export function SimulatorTab() {
                     : "Wrong Decision!"}
                 </span>
 
-                <p className="text-[13px] text-[#dbdee1] leading-relaxed mt-1">
+                <p className="text-[13px] text-foreground/90 leading-relaxed mt-1">
                   {scenario.explanation}
                 </p>
 
-                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border/50 text-[11px] font-mono text-muted-foreground">
+                <div className="flex items-center gap-2 mt-2 pt-2 border-t-2 border-border/60 text-[11px] font-mono text-muted-foreground">
                   <span>Forecast:</span>
-                  <span className={scenario.forecast.st >= 0 ? "text-[#22c55e]" : "text-[#ef4444]"}>
+                  <span className={scenario.forecast.st >= 0 ? "text-[#22c55e] font-bold" : "text-[#ef4444] font-bold"}>
                     Short-Term {scenario.forecast.st >= 0 ? `+${scenario.forecast.st.toFixed(1)}%` : `${scenario.forecast.st.toFixed(1)}%`}
                   </span>
                   <span>|</span>
-                  <span className={scenario.forecast.lt >= 0 ? "text-[#22c55e]" : "text-[#ef4444]"}>
+                  <span className={scenario.forecast.lt >= 0 ? "text-[#22c55e] font-bold" : "text-[#ef4444] font-bold"}>
                     Long-Term {scenario.forecast.lt >= 0 ? `+${scenario.forecast.lt.toFixed(1)}%` : `${scenario.forecast.lt.toFixed(1)}%`}
                   </span>
                 </div>
@@ -651,11 +666,13 @@ export function SimulatorTab() {
               <button
                 type="button"
                 onClick={nextScenario}
-                className="self-stretch sm:self-center px-5 py-2.5 bg-foreground text-background font-bold text-[12px] uppercase tracking-wider rounded-[6px] hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                className="game-skew game-sheen self-stretch sm:self-center px-5 py-2.5 bg-primary text-primary-foreground border-2 border-white/25 font-black italic text-[12px] uppercase tracking-wider hover:brightness-110 transition-[filter] cursor-pointer shrink-0"
               >
-                {currentScenario >= scenarios.length - 1
-                  ? "See Final Score"
-                  : "Next Trade"}
+                <span className="game-unskew block">
+                  {currentScenario >= scenarios.length - 1
+                    ? "See Final Score"
+                    : "Next Trade"}
+                </span>
               </button>
             </div>
           )}

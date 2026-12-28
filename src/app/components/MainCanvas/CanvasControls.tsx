@@ -204,23 +204,14 @@ export function CanvasControls({
   const hasNewUnits = isLoading || units.some((u) => getTier(u) === "New");
   const visibleFilters = FILTERS.filter((f) => f !== "New" || hasNewUnits);
 
-  const activeTierCfg = TIER_CONFIG[activeTierFilter] ?? TIER_CONFIG["All"];
-  const tierColor = activeTierCfg?.badgeColor || "var(--primary)";
-
   return (
     <div className="flex flex-col w-full bg-card border-b border-border shadow-sm">
-      {/* Row 1: Tier-Tinted Halftone Filter Strip + Units Counter */}
-      <div
-        className="relative flex w-full overflow-x-auto hide-scrollbar px-[var(--panel-p)] py-2 items-center justify-between gap-3 border-b"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${tierColor} 18%, var(--popover))`,
-          borderColor: `color-mix(in srgb, ${tierColor} 45%, var(--border))`,
-        }}
-      >
-        <div className="absolute inset-0 game-halftone pointer-events-none opacity-45" />
-        <div className="relative z-10 flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1">
+      {/* Row 1: Clean Tier Filter Strip + Units Counter */}
+      <div className="flex w-full overflow-x-auto hide-scrollbar px-[var(--panel-p)] py-2 items-center justify-between gap-3 bg-popover/70 border-b border-border/70">
+        <div className="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1">
           {visibleFilters.map((f) => {
             const isActive = activeTierFilter === f && !deferredSearchQuery;
+            const pillColor = TIER_CONFIG[f]?.badgeColor || "var(--primary)";
             return (
               <button
                 key={f}
@@ -233,11 +224,22 @@ export function CanvasControls({
                 }}
                 className={`game-skew px-4 h-[30px] rounded-[3px] text-xs font-black italic tracking-wider uppercase transition-[transform,background-color,color,box-shadow,border-color] duration-150 whitespace-nowrap focus-visible:outline-none shrink-0 cursor-pointer active:scale-95 flex items-center justify-center border ${
                   isActive
-                    ? "bg-foreground text-background border-foreground shadow-sm"
-                    : "bg-card/85 text-foreground/85 border-border hover:bg-card hover:text-foreground"
+                    ? "text-white shadow-sm"
+                    : "bg-input text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                 }`}
+                style={
+                  isActive
+                    ? {
+                        backgroundColor: pillColor,
+                        borderColor: pillColor,
+                        boxShadow: `0 2px 10px color-mix(in srgb, ${pillColor} 35%, transparent)`,
+                      }
+                    : undefined
+                }
               >
-                <span className="game-unskew">{f}</span>
+                <span className={`game-unskew ${isActive ? "game-text-outline" : ""}`}>
+                  {f}
+                </span>
               </button>
             );
           })}

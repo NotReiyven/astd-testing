@@ -463,14 +463,14 @@ export function TradeAnalyzerPanel({
 
   const renderCalculatorContent = () => (
     <>
-      <div className="flex-shrink-0 flex items-center gap-1.5 px-2.5 @[28rem]/analyzer:px-3.5 py-2 border-b border-[#60a5fa]/50 relative z-20 game-header-bar min-w-0 overflow-hidden">
-        <div className="absolute inset-0 game-halftone pointer-events-none" />
-        <div className="relative z-10 w-7 h-7 flex-shrink-0 rounded-[4px] flex items-center justify-center bg-[#0c0f1a]/80 border border-[#93c5fd]/50 shadow-inner">
-          <GiAbacus className="w-4 h-4 text-[#93c5fd]" />
+      <div className="flex-shrink-0 flex items-center gap-1.5 px-2.5 @[28rem]/analyzer:px-3.5 h-[52px] border-b border-border relative z-20 game-header-bar min-w-0 overflow-hidden">
+        <div className="absolute inset-0 game-halftone pointer-events-none opacity-20" />
+        <div className="relative z-10 w-7 h-7 flex-shrink-0 rounded-[4px] flex items-center justify-center bg-primary/15 border border-primary/40 shadow-xs">
+          <GiAbacus className="w-4 h-4 text-primary" />
         </div>
 
         <div className="relative z-10 hidden @[36rem]/analyzer:flex items-center min-w-0 flex-1 pr-2">
-          <span className="text-[14px] font-black italic uppercase tracking-wider text-white game-text-outline select-none whitespace-nowrap truncate">
+          <span className="text-[14px] font-black italic uppercase tracking-wider text-foreground select-none whitespace-nowrap truncate">
             Trade Analyzer
           </span>
         </div>
@@ -501,12 +501,12 @@ export function TradeAnalyzerPanel({
               setIsPresetsOpen(false);
               setIsSettingsOpen(false);
             }}
-            className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-colors active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
+            className={`game-sheen flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
               isWandTarget
-                ? "bg-primary text-primary-foreground border-primary z-[100005] animate-pulse shadow-[0_0_15px_var(--primary)]"
+                ? "bg-primary text-primary-foreground border-white/80 z-[100005] animate-pulse shadow-[0_0_15px_var(--primary)]"
                 : smartMenuOpen
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-muted border-border text-muted-foreground hover:bg-card hover:text-foreground"
+                ? "bg-primary text-primary-foreground border-white/80"
+                : "bg-popover/95 border-white/25 text-foreground hover:bg-popover hover:border-white/60 hover:-translate-y-0.5"
             }`}
             title="Smart Parser"
             aria-label="Smart Parser"
@@ -522,10 +522,10 @@ export function TradeAnalyzerPanel({
               setSmartMenuOpen(false);
               setIsSettingsOpen(false);
             }}
-            className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-colors active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
+            className={`game-sheen flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
               isPresetsOpen
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-muted border-border text-muted-foreground hover:bg-card hover:text-foreground"
+                ? "bg-primary text-primary-foreground border-white/80"
+                : "bg-popover/95 border-white/25 text-foreground hover:bg-popover hover:border-white/60 hover:-translate-y-0.5"
             }`}
             title="Saved Loadouts"
             aria-label="Saved Loadouts"
@@ -541,10 +541,10 @@ export function TradeAnalyzerPanel({
               setSmartMenuOpen(false);
               setIsPresetsOpen(false);
             }}
-            className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-colors active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
+            className={`game-sheen flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
               isSettingsOpen
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-muted border-border text-muted-foreground hover:bg-card hover:text-foreground"
+                ? "bg-primary text-primary-foreground border-white/80"
+                : "bg-popover/95 border-white/25 text-foreground hover:bg-popover hover:border-white/60 hover:-translate-y-0.5"
             }`}
             title="Analyzer Layout Settings"
             aria-label="Analyzer Layout Settings"
@@ -558,12 +558,12 @@ export function TradeAnalyzerPanel({
               triggerHaptic("medium");
               handleSafeClear();
             }}
-            className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-colors active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
+            className={`game-sheen flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
               isClearTarget
-                ? "bg-destructive text-destructive-foreground border-destructive z-[100005] animate-pulse"
+                ? "bg-destructive text-destructive-foreground border-white/80 z-[100005] animate-pulse"
                 : confirmClear
-                ? "bg-destructive text-destructive-foreground border-destructive animate-pulse"
-                : "bg-muted border-border text-muted-foreground hover:bg-card hover:text-foreground"
+                ? "bg-destructive text-destructive-foreground border-white/80 animate-pulse"
+                : "bg-popover/95 border-white/25 text-foreground hover:bg-destructive hover:text-white hover:border-white/60 hover:-translate-y-0.5"
             }`}
             title={confirmClear ? "Click again to confirm" : "Clear trade"}
             aria-label={confirmClear ? "Confirm clear trade" : "Clear trade"}
@@ -578,18 +578,18 @@ export function TradeAnalyzerPanel({
           <button
             type="button"
             onClick={handleShare}
-            className="flex-shrink-0 flex items-center justify-center gap-1.5 px-2 h-8 min-w-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-colors active:scale-95 text-foreground focus-visible:outline-none relative z-35 pointer-events-auto cursor-pointer"
-            style={{
-              background: copied ? "#23a559" : "var(--muted)",
-              border: "1px solid var(--border)",
-            }}
+            className={`game-sheen flex-shrink-0 flex items-center justify-center gap-1.5 px-2.5 h-8 min-w-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
+              copied
+                ? "bg-[#23a559] text-white border-white/70"
+                : "bg-popover/95 border-white/25 text-foreground hover:bg-popover hover:border-white/60 hover:-translate-y-0.5"
+            }`}
             title="Share formatted trade string"
             aria-label={copied ? "Copied" : "Share"}
           >
             {copied ? (
               <GiCheckMark className="w-3.5 h-3.5 text-white" />
             ) : (
-              <GiShare className="w-3.5 h-3.5 text-muted-foreground" />
+              <GiShare className="w-3.5 h-3.5 text-foreground" />
             )}
             <span className="hidden @[40rem]/analyzer:inline">
               {copied ? "Copied!" : "Share"}
@@ -599,7 +599,7 @@ export function TradeAnalyzerPanel({
           <button
             type="button"
             onClick={handleAdvertise}
-            className="flex-shrink-0 flex items-center justify-center gap-1.5 px-2 h-8 min-w-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-colors active:scale-95 text-primary-foreground bg-primary hover:bg-primary/90 focus-visible:outline-none border border-primary relative z-35 pointer-events-auto shadow-sm cursor-pointer"
+            className="flex-shrink-0 flex items-center justify-center gap-1.5 px-2.5 h-8 min-w-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-colors active:scale-95 text-white bg-[#23a559] hover:bg-[#1f934f] focus-visible:outline-none border border-white/70 relative z-35 pointer-events-auto shadow-sm cursor-pointer"
             title={
               profile
                 ? "Post this trade as an advertisement"
@@ -1298,7 +1298,7 @@ export function TradeAnalyzerPanel({
           <div className="w-full h-full">
             <div
               ref={panelRef}
-              className="flex flex-col h-full w-full select-none border-l-2 border-primary/60 bg-card relative shadow-[-10px_0_30px_rgba(0,0,0,0.35)]"
+              className="flex flex-col h-full w-full select-none border-l border-border bg-card relative shadow-[-10px_0_30px_rgba(0,0,0,0.35)]"
               style={{
                 width: `${panelWidth}px`,
                 minWidth: "320px",

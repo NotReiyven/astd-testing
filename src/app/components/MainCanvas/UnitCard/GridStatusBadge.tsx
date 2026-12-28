@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { UnitStatus } from "../../../../types";
 import { GRID_STATUS_CFG } from "../../../../data";
-import { StatusIcon } from "../../shared/Formatters";
 
 export function GridStatusBadge({ status }: { status: UnitStatus }) {
   // Hooks MUST run in the same order every render. Previously these were
@@ -45,15 +44,15 @@ export function GridStatusBadge({ status }: { status: UnitStatus }) {
       onClick={toggleTip}
     >
       <div
-        className="inline-flex items-center px-2 py-0.5 rounded-[4px] gap-1.5 shadow-xs font-mono font-bold tracking-wider uppercase text-[10.5px] select-none"
+        className="game-skew game-sheen inline-flex items-center px-2.5 py-0.5 rounded-[2px] font-mono font-bold tracking-wider uppercase text-[10px] select-none transition-transform duration-150 hover:scale-105"
         style={{
           background: c.bg,
           border: `1px solid ${c.border}`,
-          color: c.color,
+          color: "#ffffff",
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${c.bg} 35%, transparent)`,
         }}
       >
-        <StatusIcon status={status} />
-        <span className="leading-none">
+        <span className="game-unskew leading-none game-text-outline">
           {c.label}
         </span>
       </div>

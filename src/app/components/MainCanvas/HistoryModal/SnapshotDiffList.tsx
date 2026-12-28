@@ -70,27 +70,29 @@ export function SnapshotDiffList({
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span
-              className="text-[11px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[4px] border shadow-xs inline-flex items-center"
+              className="game-skew game-sheen text-[10px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[2px] border inline-flex items-center"
               style={{
                 backgroundColor: prevCfg?.bg || "#ffe599",
-                color: prevCfg?.color || "#18181b",
-                borderColor: prevCfg?.border || "rgba(0, 0, 0, 0.15)",
+                color: "#ffffff",
+                borderColor: prevCfg?.border || "rgba(0, 0, 0, 0.2)",
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25)`,
               }}
             >
-              <span className="leading-none">
+              <span className="game-unskew leading-none game-text-outline">
                 {prevCfg?.label || prev.status || "Stable"}
               </span>
             </span>
             <span className="text-muted-foreground font-mono">→</span>
             <span
-              className="text-[11px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[4px] border shadow-xs inline-flex items-center"
+              className="game-skew game-sheen text-[10px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[2px] border inline-flex items-center"
               style={{
                 backgroundColor: currCfg?.bg || "#ffe599",
-                color: currCfg?.color || "#18181b",
-                borderColor: currCfg?.border || "rgba(0, 0, 0, 0.15)",
+                color: "#ffffff",
+                borderColor: currCfg?.border || "rgba(0, 0, 0, 0.2)",
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25)`,
               }}
             >
-              <span className="leading-none">
+              <span className="game-unskew leading-none game-text-outline">
                 {currCfg?.label || curr.status || "Stable"}
               </span>
             </span>

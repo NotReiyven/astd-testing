@@ -9,7 +9,7 @@ import { TradeCard } from "../../../types";
 import { GRID_STATUS_CFG } from "../../../data";
 import { useUnits } from "../../../context/UnitContext";
 import { useTradeStore } from "../../../store/useTradeStore";
-import { StatusIcon, JargonWrap } from "../MainCanvas/UnitGrid";
+import { JargonWrap } from "../MainCanvas/UnitGrid";
 import { QuantitySelector } from "../ui/QuantitySelector";
 import { triggerHaptic, copyTextWithFallback } from "../../../data/helpers";
 import { UnitAvatar } from "../shared/UnitAvatar";
@@ -130,7 +130,7 @@ export const ActiveCardRow = memo(function ActiveCardRow({
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
       }}
-      className={`flex flex-col w-full min-w-0 max-w-full bg-card hover:bg-muted/70 rounded-[8px] border transition-[background-color,border-color] duration-150 animate-fade-in group ${
+      className={`flex flex-col w-full min-w-0 max-w-full bg-card hover:bg-muted/70 game-chamfer-sm border-2 transition-[background-color,border-color] duration-150 animate-fade-in group ${
         qtyOpen ? "p-2.5" : "px-2.5 py-1.5"
       } ${isPinned ? "border-primary" : "border-border"}`}
     >
@@ -175,18 +175,15 @@ export const ActiveCardRow = memo(function ActiveCardRow({
             </span>
             {dropCfg && (
               <div
-                className="flex-shrink-0 flex items-center gap-1 px-1.5 py-[1px] rounded-[3px] shadow-xs font-mono font-bold select-none hidden sm:flex"
+                className="game-skew game-sheen flex-shrink-0 items-center px-2 py-[1px] rounded-[2px] font-mono font-bold select-none hidden sm:inline-flex"
                 style={{
                   background: dropCfg.bg,
                   border: `1px solid ${dropCfg.border}`,
-                  color: dropCfg.color,
+                  color: "#ffffff",
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25)`,
                 }}
               >
-                <StatusIcon status={masterData?.status} />
-                <span
-                  className="text-[8px] font-bold leading-none uppercase tracking-wide"
-                  style={{ color: dropCfg.color }}
-                >
+                <span className="game-unskew text-[8.5px] font-bold leading-none uppercase tracking-wide game-text-outline">
                   <JargonWrap title={dropCfg.label} tip={dropCfg.tip}>
                     {dropCfg.label}
                   </JargonWrap>

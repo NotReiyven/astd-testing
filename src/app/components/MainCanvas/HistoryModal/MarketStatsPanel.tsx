@@ -300,7 +300,7 @@ export function MarketStatsPanel({
         <div
           role="tablist"
           aria-label="Select historical metric to chart"
-          className="rounded-[8px] border border-border bg-card overflow-visible divide-y divide-border shadow-sm"
+          className="game-chamfer-sm border border-border bg-card overflow-visible divide-y divide-border shadow-sm"
         >
           <button
             type="button"
@@ -477,7 +477,7 @@ export function MarketStatsPanel({
           </div>
         </div>
 
-        <div className="rounded-[8px] border border-border bg-card p-3 flex items-center justify-between gap-2 shadow-sm">
+        <div className="game-chamfer-sm border-2 border-border bg-card p-3 flex items-center justify-between gap-2 shadow-sm">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               Community Sentiment
@@ -599,7 +599,7 @@ export function MarketStatsPanel({
           </div>
         )}
 
-      <section className="rounded-[8px] border border-border bg-card p-4 flex flex-col gap-3 shadow-sm">
+      <section className="game-chamfer-sm border-2 border-border bg-card p-4 flex flex-col gap-3 shadow-sm">
         <div className="flex items-center justify-between">
           <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
             Price Alerts
@@ -671,7 +671,7 @@ export function MarketStatsPanel({
 
       <section
         aria-label="Latest market shift and comparison"
-        className="rounded-[8px] border border-border bg-card p-4 flex flex-col gap-3 shadow-sm"
+        className="game-chamfer-sm border-2 border-border bg-card p-4 flex flex-col gap-3 shadow-sm"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-0.5">
@@ -852,7 +852,7 @@ export function MarketStatsPanel({
       {hasUnitContext && (
         <section
           aria-label="Unit notice and market tags"
-          className="rounded-[8px] border border-border bg-card p-4 flex flex-col gap-3 shadow-sm"
+          className="game-chamfer-sm border-2 border-border bg-card p-4 flex flex-col gap-3 shadow-sm"
         >
           <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
             Unit Notes

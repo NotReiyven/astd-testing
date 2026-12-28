@@ -150,9 +150,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("value-list")}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            Value List <IconArrowRight className="w-3 h-3" />
+            <span className="game-unskew flex items-center gap-1.5">
+              Value List <IconArrowRight className="w-3 h-3" />
+            </span>
           </button>
         ),
       },
@@ -165,9 +167,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("value-list")}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            Value List <IconArrowRight className="w-3 h-3" />
+            <span className="game-unskew flex items-center gap-1.5">
+              Value List <IconArrowRight className="w-3 h-3" />
+            </span>
           </button>
         ),
       },
@@ -180,9 +184,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={handleOpenCalc}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            <GiAbacus className="w-3.5 h-3.5" /> Calculator
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiAbacus className="w-3.5 h-3.5" /> Calculator
+            </span>
           </button>
         ),
       },
@@ -195,9 +201,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={handleOpenCalc}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            <GiFairyWand className="w-3.5 h-3.5" /> Parser
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiFairyWand className="w-3.5 h-3.5" /> Parser
+            </span>
           </button>
         ),
       },
@@ -210,9 +218,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={handleOpenCalc}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            <GiBookmark className="w-3.5 h-3.5" /> Presets
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiBookmark className="w-3.5 h-3.5" /> Presets
+            </span>
           </button>
         ),
       },
@@ -225,9 +235,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={switchToSimulator}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground border border-primary rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none shadow-sm"
+            className="game-skew game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:brightness-110 text-primary-foreground border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider transition-[filter] cursor-pointer focus-visible:outline-none shadow-sm"
           >
-            <GiTrophyCup className="w-3.5 h-3.5" /> Mock Trades
+            <span className="game-unskew flex items-center gap-1.5 game-text-outline">
+              <GiTrophyCup className="w-3.5 h-3.5" /> Mock Trades
+            </span>
           </button>
         ),
       },
@@ -256,9 +268,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
               triggerHaptic("medium");
               loginWithDiscord();
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#5865F2] hover:bg-[#4752C4] text-white border border-[#5865F2] rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none shadow-sm"
+            className="game-skew game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-[#5865F2] hover:brightness-110 text-white border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider transition-[filter] cursor-pointer focus-visible:outline-none shadow-sm"
           >
-            Login
+            <span className="game-unskew block">Login</span>
           </button>
         ),
       },
@@ -271,9 +283,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("inventory")}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            <GiScrollUnfurled className="w-3.5 h-3.5" /> Inventory
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiScrollUnfurled className="w-3.5 h-3.5" /> Inventory
+            </span>
           </button>
         ),
       },
@@ -286,9 +300,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("inventory")}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            <GiScrollUnfurled className="w-3.5 h-3.5" /> Wishlist
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiScrollUnfurled className="w-3.5 h-3.5" /> Wishlist
+            </span>
           </button>
         ),
       },
@@ -301,9 +317,11 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("trading-ads")}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-card border border-border text-foreground rounded-[4px] text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
           >
-            <GiMegaphone className="w-3.5 h-3.5" /> Board
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiMegaphone className="w-3.5 h-3.5" /> Board
+            </span>
           </button>
         ),
       },
@@ -387,35 +405,35 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
       )}
 
       {/* SIDEBAR NAVIGATION */}
-      <nav className="hidden md:flex flex-col w-56 shrink-0 sticky top-0 self-start pt-2">
-        <div className="flex items-center gap-2.5 mb-6 text-foreground">
+      <nav className="hidden md:flex flex-col w-56 shrink-0 sticky top-0 self-start game-chamfer border-2 border-border bg-card p-4 shadow-sm">
+        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b-2 border-border text-foreground">
           <GiOpenBook className="w-5 h-5 text-primary" />
-          <h2 className="text-[15px] font-black uppercase tracking-wider">
+          <h2 className="text-[14px] font-black italic uppercase tracking-wider">
             Checklist
           </h2>
         </div>
-        <div className="flex flex-col gap-1 border-l-2 border-border pl-4">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             onClick={() => scrollToSection("fundamentals")}
-            className={`text-left text-[13px] font-medium py-1.5 transition-colors focus-visible:outline-none cursor-pointer ${
+            className={`game-skew ${activeSection === "fundamentals" ? "game-sheen" : ""} text-left px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none cursor-pointer ${
               activeSection === "fundamentals"
-                ? "text-primary font-bold"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
             }`}
           >
-            Trading Fundamentals
+            <span className="game-unskew block">Fundamentals</span>
           </button>
           <button
             type="button"
             onClick={() => scrollToSection("verified")}
-            className={`text-left text-[13px] font-medium py-1.5 transition-colors focus-visible:outline-none cursor-pointer ${
+            className={`game-skew ${activeSection === "verified" ? "game-sheen" : ""} text-left px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none cursor-pointer ${
               activeSection === "verified"
-                ? "text-primary font-bold"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
             }`}
           >
-            Verified Trader
+            <span className="game-unskew block">Verified Trader</span>
           </button>
         </div>
       </nav>
@@ -423,43 +441,44 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
       {/* MAIN CHECKLIST CONTENT CONTAINER */}
       <div className="flex-1 flex flex-col gap-6 min-w-0">
         {/* Header & Progress */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-[24px] font-black tracking-tight text-foreground">
+        <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-md">
+          <div className="game-header-bar relative overflow-hidden px-5 py-3.5 border-b-2 border-border flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
+            <h2 className="relative z-10 text-xl md:text-2xl font-black italic uppercase tracking-wider text-white game-text-outline">
               Academy Checklist
             </h2>
-            <p className="text-muted-foreground text-[14px]">
-              Try each tool below to learn the ropes and unlock your Trader
-              License.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 w-full md:w-64 shrink-0">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-              <span>Overall Progress</span>
-              <span className="font-mono text-foreground tabular-nums">
+            <div className="relative z-10 flex items-center gap-3 w-full md:w-64 shrink-0">
+              <span className="text-[11px] font-black italic uppercase tracking-wider text-white/90">
+                Progress
+              </span>
+              <div className="flex-1 h-3 bg-black/40 border-2 border-white/25 game-chamfer-sm overflow-hidden">
+                <div
+                  className="h-full w-full bg-[#23a559] origin-left transition-transform duration-700 ease-out"
+                  style={{ transform: `scaleX(${progressPct / 100})` }}
+                />
+              </div>
+              <span className="font-mono text-xs font-black text-white tabular-nums">
                 {completedTasks}/{totalTasks}
               </span>
             </div>
-            <div className="w-full h-2.5 bg-card border border-border rounded-full overflow-hidden shadow-inner">
-              <div
-                className="h-full w-full bg-primary origin-left transition-transform duration-700 ease-out"
-                style={{ transform: `scaleX(${progressPct / 100})` }}
-              />
-            </div>
+          </div>
+          <div className="px-5 py-3 bg-popover/40">
+            <p className="text-muted-foreground text-[13.5px] font-medium">
+              Try each tool below to learn the ropes and unlock your Trader License.
+            </p>
           </div>
         </div>
 
         {/* Aqua Coaching Banner */}
-        <div className="bg-popover border border-border rounded-[8px] p-4 flex items-start gap-4 shadow-sm">
+        <div className="bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm p-4 flex items-start gap-4 shadow-sm">
           <img
             src={AQUA_AVATAR_URL}
             alt="Goddess Aqua"
             referrerPolicy="no-referrer"
-            className="w-12 h-12 rounded-full border border-border object-cover object-top shrink-0 bg-muted"
+            className="w-12 h-12 game-chamfer-sm border-2 border-border object-cover object-top shrink-0 bg-muted"
           />
           <div className="flex flex-col gap-1">
-            <span className="text-[12px] font-black text-foreground">
+            <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
               Goddess Aqua
             </span>
             <p className="text-[13px] text-muted-foreground leading-relaxed">
@@ -475,12 +494,12 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         </div>
 
         {phase1Done && (
-          <div className="bg-popover border-l-4 border-l-[#23a559] border-y border-y-border border-r border-r-border rounded-r-[8px] p-4 flex items-center justify-between shadow-sm">
+          <div className="bg-card border-2 border-border border-l-[4px] border-l-[#23a559] game-chamfer-sm p-4 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#23a559]/20 flex items-center justify-center border border-[#23a559]/30">
+              <div className="w-8 h-8 game-chamfer-sm bg-[#23a559]/20 flex items-center justify-center border-2 border-[#23a559]/40">
                 <GiShieldEchoes className="w-4 h-4 text-[#23a559]" />
               </div>
-              <span className="text-[14px] font-bold text-foreground">
+              <span className="text-[14px] font-black italic uppercase tracking-wide text-foreground">
                 Fundamentals Completed
               </span>
             </div>
@@ -490,9 +509,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
                 triggerHaptic("light");
                 setShowCertificate(true);
               }}
-              className="text-[12px] font-bold text-foreground hover:text-primary transition-colors underline underline-offset-2 cursor-pointer focus-visible:outline-none"
+              className="game-skew game-sheen px-3.5 py-1.5 bg-[#23a559] text-white border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
             >
-              View Certificate
+              <span className="game-unskew block">View Certificate</span>
             </button>
           </div>
         )}
@@ -502,16 +521,16 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           id="section-fundamentals"
           className="flex flex-col gap-3 scroll-mt-6"
         >
-          <span className="text-[12px] font-bold uppercase tracking-widest text-foreground pl-1">
+          <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground pl-1">
             I. Trading Fundamentals
           </span>
-          <div className="border border-border rounded-[8px] bg-card overflow-hidden shadow-sm flex flex-col">
+          <div className="border-2 border-border game-chamfer bg-card overflow-hidden shadow-sm flex flex-col">
             {phase1Tasks.map((task, i) => (
               <div
                 key={task.id}
-                className={`group p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors duration-300 hover:bg-muted/30 ${
-                  i !== phase1Tasks.length - 1 ? "border-b border-border" : ""
-                } ${task.isDone ? "bg-muted/30 opacity-75" : ""}`}
+                className={`group p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors duration-200 hover:bg-muted/30 ${
+                  i !== phase1Tasks.length - 1 ? "border-b-2 border-border" : ""
+                } ${task.isDone ? "bg-muted/25 opacity-75" : ""}`}
               >
                 <div className="flex-1 flex items-start gap-3.5">
                   {task.isDone ? (
@@ -521,7 +540,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
                   )}
                   <div className="flex flex-col">
                     <span
-                      className={`text-[14px] font-bold ${
+                      className={`text-[14px] font-black italic uppercase tracking-wide ${
                         task.isDone
                           ? "text-foreground/80 line-through decoration-foreground/30"
                           : "text-foreground"
@@ -545,29 +564,31 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         {/* Phase 2 List (Verified Trader / Fundamentals II) */}
         <div
           id="section-verified"
-          className="flex flex-col gap-3 mt-4 scroll-mt-6"
+          className="flex flex-col gap-3 mt-2 scroll-mt-6"
         >
           <div className="flex items-center gap-2 pl-1">
-            <span className="text-[12px] font-bold uppercase tracking-widest text-foreground">
+            <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground">
               II. Verified Trader
             </span>
             {!profile && (
-              <span className="bg-muted text-muted-foreground text-[10px] font-bold px-2 py-0.5 rounded-[4px] border border-border flex items-center gap-1 shadow-sm">
-                <GiLockedFortress className="w-3 h-3" /> Login Required
+              <span className="game-skew bg-muted text-muted-foreground text-[10px] font-black italic uppercase px-2.5 py-0.5 border-2 border-border flex items-center gap-1 shadow-sm">
+                <span className="game-unskew flex items-center gap-1">
+                  <GiLockedFortress className="w-3 h-3" /> Login Required
+                </span>
               </span>
             )}
           </div>
           <div
-            className={`border border-border rounded-[8px] bg-card overflow-hidden shadow-sm flex flex-col transition-opacity ${
-              !profile && !hasLogin ? "opacity-50 pointer-events-none" : ""
+            className={`border-2 border-border game-chamfer bg-card overflow-hidden shadow-sm flex flex-col transition-opacity ${
+              !profile && !hasLogin ? "opacity-55 pointer-events-none" : ""
             }`}
           >
             {phase2Tasks.map((task, i) => (
               <div
                 key={task.id}
-                className={`group p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors duration-300 hover:bg-muted/30 ${
-                  i !== phase2Tasks.length - 1 ? "border-b border-border" : ""
-                } ${task.isDone ? "bg-muted/30 opacity-75" : ""}`}
+                className={`group p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors duration-200 hover:bg-muted/30 ${
+                  i !== phase2Tasks.length - 1 ? "border-b-2 border-border" : ""
+                } ${task.isDone ? "bg-muted/25 opacity-75" : ""}`}
               >
                 <div className="flex-1 flex items-start gap-3.5">
                   {task.isDone ? (
@@ -577,7 +598,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
                   )}
                   <div className="flex flex-col">
                     <span
-                      className={`text-[14px] font-bold ${
+                      className={`text-[14px] font-black italic uppercase tracking-wide ${
                         task.isDone
                           ? "text-foreground/80 line-through decoration-foreground/30"
                           : "text-foreground"

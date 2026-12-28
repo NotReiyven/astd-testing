@@ -119,14 +119,14 @@ export function DictionaryTab() {
 
   return (
     <div className="animate-fade-in pb-8 max-w-4xl mx-auto flex flex-col h-full gap-6 font-sans select-none">
-      <div className="bg-popover border-l-4 border-l-destructive border-y border-y-border border-r border-r-border rounded-r-[8px] p-5 shadow-sm flex items-start gap-4">
+      <div className="bg-card border-2 border-border border-l-[4px] border-l-destructive game-chamfer-sm p-4 md:p-5 shadow-sm flex items-start gap-4">
         <img
           src={FIRE_ZIO_AVATAR}
-          className="w-12 h-12 rounded-full border border-destructive object-cover shrink-0"
+          className="w-12 h-12 game-chamfer-sm border-2 border-destructive object-cover shrink-0"
           alt="Fire Zio"
         />
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-black uppercase tracking-widest text-destructive">
+          <span className="text-[11px] font-black italic uppercase tracking-widest text-destructive">
             Fire Zio&apos;s Dictionary Setup
           </span>
           <p className="text-muted-foreground text-[13px] italic font-medium leading-relaxed">
@@ -137,9 +137,9 @@ export function DictionaryTab() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-[8px] p-5 md:p-6 shadow-sm">
-        <div className="flex flex-col gap-1.5 mb-3">
-          <h3 className="text-base md:text-sm font-bold text-foreground uppercase tracking-wider">
+      <div className="bg-card border-2 border-border game-chamfer p-5 md:p-6 shadow-sm">
+        <div className="flex flex-col gap-1 mb-4 pb-2.5 border-b-2 border-border">
+          <h3 className="text-sm font-black italic text-foreground uppercase tracking-wider">
             Add New Slang
           </h3>
           <p className="text-muted-foreground text-[12px]">
@@ -151,7 +151,7 @@ export function DictionaryTab() {
           <div className="flex-1 flex flex-col gap-2">
             <label
               htmlFor="custom-slang-key-input"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1 cursor-pointer"
+              className="text-[10.5px] font-black italic text-muted-foreground uppercase tracking-wider pl-1 cursor-pointer"
             >
               Your Custom Slang
             </label>
@@ -161,7 +161,7 @@ export function DictionaryTab() {
               value={newSlangKey}
               onChange={(e) => setNewSlangKey(e.target.value)}
               placeholder="e.g., 'fbg', 'flaw', 'udbz'…"
-              className="w-full bg-input border border-border rounded-[4px] px-4 py-3 text-base md:text-sm text-foreground outline-none placeholder-muted-foreground focus:ring-1 focus:ring-primary transition-[border-color,box-shadow] duration-150 shadow-inner"
+              className="w-full bg-input border-2 border-border game-chamfer-sm px-4 py-2.5 text-base md:text-sm text-foreground outline-none placeholder-muted-foreground focus:border-primary transition-colors shadow-inner"
             />
           </div>
 
@@ -171,14 +171,14 @@ export function DictionaryTab() {
           >
             <label
               htmlFor="custom-slang-target-search"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1 cursor-pointer"
+              className="text-[10.5px] font-black italic text-muted-foreground uppercase tracking-wider pl-1 cursor-pointer"
             >
               Target Official Unit
             </label>
             <div
-              className={`flex items-center bg-input rounded-[4px] px-3 py-3 transition-[border-color,box-shadow] duration-150 border shadow-inner ${
+              className={`flex items-center bg-input game-chamfer-sm px-3 py-2.5 transition-colors border-2 shadow-inner ${
                 isDropdownOpen
-                  ? "border-primary ring-1 ring-primary"
+                  ? "border-primary"
                   : "border-border"
               }`}
             >
@@ -203,7 +203,7 @@ export function DictionaryTab() {
             </div>
 
             {isDropdownOpen && (
-              <div className="absolute top-[105%] left-0 right-0 max-h-[300px] overflow-y-auto custom-scrollbar bg-card border border-border rounded-[4px] shadow-2xl z-50 flex flex-col p-2 gap-1">
+              <div className="absolute top-[105%] left-0 right-0 max-h-[300px] overflow-y-auto custom-scrollbar bg-card border-2 border-border game-chamfer-sm shadow-2xl z-50 flex flex-col p-2 gap-1">
                 {filteredUnits.length === 0 ? (
                   <div className="p-4 text-center text-[13px] text-muted-foreground">
                     No units found matching that search.
@@ -220,9 +220,9 @@ export function DictionaryTab() {
                           setSearchQuery(u.name);
                           setIsDropdownOpen(false);
                         }}
-                        className="flex items-center gap-3 w-full p-2.5 hover:bg-popover rounded-[4px] transition-colors text-left group focus-visible:outline-none cursor-pointer"
+                        className="flex items-center gap-3 w-full p-2.5 hover:bg-popover game-chamfer-sm transition-colors text-left group focus-visible:outline-none cursor-pointer"
                       >
-                        <div className="w-10 h-10 rounded-[4px] bg-popover overflow-hidden shrink-0 flex items-center justify-center border border-border">
+                        <div className="w-10 h-10 game-chamfer-sm bg-popover overflow-hidden shrink-0 flex items-center justify-center border-2 border-border">
                           {proxyUrl ? (
                             <img
                               src={proxyUrl}
@@ -240,7 +240,7 @@ export function DictionaryTab() {
                           )}
                         </div>
                         <div className="flex flex-col min-w-0 flex-1">
-                          <span className="text-base md:text-sm font-bold text-foreground truncate group-hover:text-white transition-colors">
+                          <span className="text-base md:text-sm font-black italic uppercase text-foreground truncate group-hover:text-primary transition-colors">
                             {u.name}
                           </span>
                           {u.subtitle && (
@@ -261,34 +261,34 @@ export function DictionaryTab() {
             <button
               type="button"
               onClick={handleAddSlang}
-              className={`shrink-0 px-4 py-3 md:py-2 rounded-[4px] text-base md:text-sm md:text-[13px] font-bold transition-colors focus-visible:outline-none ${
+              className={`game-skew ${newSlangKey.trim() && newSlangTargetId ? "game-sheen" : ""} shrink-0 px-5 py-2.5 text-[12px] font-black italic uppercase tracking-wider border-2 transition-[filter,transform] focus-visible:outline-none ${
                 newSlangKey.trim() && newSlangTargetId
-                  ? "bg-[#23a559] hover:bg-[#1f914e] text-white active:scale-95 shadow-sm cursor-pointer"
-                  : "bg-popover text-muted-foreground border border-border cursor-not-allowed"
+                  ? "bg-[#23a559] hover:brightness-110 text-white border-white/25 active:scale-95 shadow-sm cursor-pointer"
+                  : "bg-popover text-muted-foreground border-border cursor-not-allowed"
               }`}
               disabled={!newSlangKey.trim() || !newSlangTargetId}
             >
-              Save Link
+              <span className="game-unskew block">Save Link</span>
             </button>
           </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <h3 className="text-base md:text-sm font-bold text-foreground uppercase tracking-wider">
+        <div className="flex items-center justify-between border-b-2 border-border pb-2.5">
+          <h3 className="text-sm font-black italic text-foreground uppercase tracking-wider">
             Your Dictionary
           </h3>
-          <span className="text-[11px] font-bold bg-popover border border-border text-foreground px-2.5 py-1 rounded-[4px]">
-            {savedEntries.length} Saved
+          <span className="game-skew text-[11px] font-black italic uppercase bg-popover border-2 border-border text-foreground px-3 py-0.5">
+            <span className="game-unskew block">{savedEntries.length} Saved</span>
           </span>
         </div>
 
         {savedEntries.length === 0 ? (
-          <div className="bg-card border border-border rounded-[8px] p-10 flex flex-col items-center justify-center text-center opacity-70 shadow-inner">
+          <div className="bg-card border-2 border-border game-chamfer p-10 flex flex-col items-center justify-center text-center opacity-75 shadow-inner">
             <GiOpenBook className="w-10 h-10 text-muted-foreground mb-3" />
-            <p className="text-[15px] font-bold text-foreground">
-              Your dictionary is empty.
+            <p className="text-[15px] font-black italic uppercase text-foreground">
+              Your dictionary is empty
             </p>
             <p className="text-[13px] text-muted-foreground mt-1 max-w-sm leading-relaxed">
               Add your most commonly used abbreviations above so the Calculator
@@ -307,24 +307,24 @@ export function DictionaryTab() {
               return (
                 <div
                   key={key}
-                  className="flex items-center bg-card p-3 rounded-[6px] border border-border hover:border-primary transition-colors group"
+                  className="flex items-center bg-card p-3 game-chamfer-sm border-2 border-border hover:border-primary transition-colors group"
                 >
                   <div className="flex-1 flex items-center gap-3 overflow-hidden">
                     <div className="flex flex-col min-w-0 pr-2">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-0.5">
+                      <span className="text-[10px] font-black italic text-muted-foreground uppercase tracking-widest mb-0.5">
                         Slang
                       </span>
-                      <span className="text-base md:text-sm font-black text-foreground truncate">
+                      <span className="text-base md:text-sm font-black italic text-foreground truncate">
                         &ldquo;{key}&rdquo;
                       </span>
                     </div>
 
-                    <span className="text-muted-foreground text-[12px] font-black">
+                    <span className="text-primary text-[12px] font-black">
                       ➔
                     </span>
 
                     <div className="flex items-center gap-2 min-w-0 flex-1 pl-1">
-                      <div className="w-7 h-7 rounded-[4px] bg-popover overflow-hidden shrink-0 border border-border">
+                      <div className="w-8 h-8 game-chamfer-sm bg-popover overflow-hidden shrink-0 border-2 border-border">
                         {proxyUrl ? (
                           <img
                             src={proxyUrl}
@@ -341,7 +341,7 @@ export function DictionaryTab() {
                           </span>
                         )}
                       </div>
-                      <span className="text-[13px] font-medium text-foreground truncate">
+                      <span className="text-[13px] font-bold text-foreground truncate">
                         {targetName}
                       </span>
                     </div>
@@ -350,7 +350,7 @@ export function DictionaryTab() {
                   <button
                     type="button"
                     onClick={() => handleRemoveSlang(key)}
-                    className="text-muted-foreground hover:text-destructive p-2 md:p-1.5 transition-colors rounded-[4px] md:rounded-[3px] focus-visible:outline-none hover:bg-destructive/10 shrink-0 ml-2 cursor-pointer"
+                    className="text-muted-foreground hover:text-destructive p-2 md:p-1.5 transition-colors game-chamfer-sm border-2 border-transparent hover:border-destructive/40 hover:bg-destructive/10 shrink-0 ml-2 cursor-pointer"
                     title="Remove slang"
                   >
                     <IconTrash className="w-4 h-4 md:w-3.5 md:h-3.5" />

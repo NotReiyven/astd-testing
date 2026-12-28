@@ -2,7 +2,6 @@ import { useState } from "react";
 import { GiScrollUnfurled, GiOpenBook } from "react-icons/gi";
 import { TradeCard, MasterUnit } from "../../../types";
 import { GRID_STATUS_CFG } from "../../../data";
-import { StatusIcon } from "../MainCanvas/UnitGrid";
 import {
   useTradeStore,
   DEFAULT_ANALYZER_SETTINGS,
@@ -131,15 +130,15 @@ export function TradeNotices({
             {count}x
           </span>
           <span
-            className="text-[10px] font-mono font-bold tracking-wider uppercase px-1.5 py-[1px] rounded-[4px] border inline-flex items-center gap-1 shadow-xs select-none"
+            className="game-skew game-sheen text-[9.5px] font-mono font-bold tracking-wider uppercase px-2 py-[1px] rounded-[2px] border inline-flex items-center select-none"
             style={{
               backgroundColor: cfg.bg,
-              color: cfg.color,
+              color: "#ffffff",
               borderColor: cfg.border,
+              boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25)`,
             }}
           >
-            <StatusIcon status={status} />
-            <span className="leading-none">{cfg.label}</span>
+            <span className="game-unskew leading-none game-text-outline">{cfg.label}</span>
           </span>
           {i < counts.length - 1 && (
             <span className="text-muted-foreground ml-1 mr-0.5">•</span>
@@ -161,14 +160,10 @@ export function TradeNotices({
 
     return (
       <div
-        className="flex flex-col gap-2.5 mt-3 p-3.5 rounded-[8px] border border-border shadow-inner"
-        style={{ backgroundColor: bgAccent }}
+        className="flex flex-col gap-2.5 mt-3 pl-3 py-1 border-l-2"
+        style={{ borderColor: accentColor }}
       >
-        <div className="flex items-center gap-2 border-b border-border pb-2.5 mb-1">
-          <div
-            className="w-1.5 h-1.5 rounded-full shadow-sm"
-            style={{ backgroundColor: accentColor }}
-          />
+        <div className="flex items-center gap-2">
           <h4
             className="text-[11px] font-extrabold uppercase tracking-widest"
             style={{ color: accentColor }}
@@ -177,7 +172,7 @@ export function TradeNotices({
           </h4>
         </div>
 
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3">
           {data.details.map((item, idx) => {
             const cfg = item.status
               ? GRID_STATUS_CFG[item.status as keyof typeof GRID_STATUS_CFG]
@@ -190,15 +185,15 @@ export function TradeNotices({
                   </span>
                   {cfg && (
                     <span
-                      className="text-[10px] font-mono font-bold tracking-wider uppercase px-1.5 py-[1px] rounded-[4px] border shadow-xs inline-flex items-center gap-1 select-none"
+                      className="game-skew game-sheen text-[9.5px] font-mono font-bold tracking-wider uppercase px-2 py-[1px] rounded-[2px] border inline-flex items-center select-none"
                       style={{
                         backgroundColor: cfg.bg,
-                        color: cfg.color,
+                        color: "#ffffff",
                         borderColor: cfg.border,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25)`,
                       }}
                     >
-                      <StatusIcon status={item.status} />
-                      <span className="leading-none">{cfg.label}</span>
+                      <span className="game-unskew leading-none game-text-outline">{cfg.label}</span>
                     </span>
                   )}
                 </div>
@@ -221,7 +216,7 @@ export function TradeNotices({
   };
 
   return (
-    <div className="mx-3 md:mx-4 mt-2 mb-6 bg-card border border-border rounded-[8px] flex flex-col shrink-0 shadow-sm overflow-hidden">
+    <div className="mx-3 md:mx-4 mt-2 mb-6 bg-card border-2 border-border game-chamfer-sm flex flex-col shrink-0 shadow-sm overflow-hidden">
       <button
         type="button"
         onClick={() => {
@@ -303,18 +298,18 @@ export function TradeNotices({
                   return (
                     <div
                       key={status}
-                      className="flex items-start gap-2.5 bg-black/20 p-2.5 rounded-[6px] border border-border shadow-inner"
+                      className="flex items-start gap-2.5 py-2 border-t border-border/50"
                     >
                       <span
-                        className="text-[10px] font-mono font-bold tracking-wider uppercase px-1.5 py-[1px] rounded-[4px] border shrink-0 mt-[1px] shadow-xs inline-flex items-center gap-1 select-none"
+                        className="game-skew game-sheen text-[9.5px] font-mono font-bold tracking-wider uppercase px-2 py-[1px] rounded-[2px] border shrink-0 mt-[1px] inline-flex items-center select-none"
                         style={{
                           backgroundColor: cfg.bg,
-                          color: cfg.color,
+                          color: "#ffffff",
                           borderColor: cfg.border,
+                          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25)`,
                         }}
                       >
-                        <StatusIcon status={status} />
-                        <span className="leading-none">{cfg.label}</span>
+                        <span className="game-unskew leading-none game-text-outline">{cfg.label}</span>
                       </span>
                       <p className="text-[11.5px] text-foreground leading-relaxed">
                         {def}

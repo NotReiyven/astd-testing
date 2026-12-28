@@ -42,56 +42,38 @@ export function TutorialChannel({
       `}</style>
 
       {/* Navigation tabs */}
-      <div className="flex-shrink-0 px-4 md:px-6 py-3 border-b border-border bg-card relative z-40 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div className="flex-shrink-0 px-4 md:px-6 py-3 border-b-2 border-border bg-card relative z-40 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div
-          className="flex bg-input rounded-[4px] p-1 border border-border overflow-x-auto hide-scrollbar shadow-inner"
+          className="flex gap-1.5 overflow-x-auto hide-scrollbar py-0.5 px-1"
           onTouchStart={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            onClick={() => handleTabClick("sandbox")}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-[3px] text-[12px] font-bold transition-[transform,background-color,color,box-shadow] duration-150 whitespace-nowrap active:scale-95 focus-visible:outline-none cursor-pointer ${
-              activeTab === "sandbox"
-                ? "bg-foreground text-background shadow-sm font-bold"
-                : "text-muted-foreground hover:text-foreground hover:bg-card border border-transparent hover:border-border"
-            }`}
-          >
-            <GiChecklist className="w-3.5 h-3.5" /> Academy Checklist
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTabClick("simulator")}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-[3px] text-[12px] font-bold transition-[transform,background-color,color,box-shadow] duration-150 whitespace-nowrap active:scale-95 focus-visible:outline-none cursor-pointer ${
-              activeTab === "simulator"
-                ? "bg-foreground text-background shadow-sm font-bold"
-                : "text-muted-foreground hover:text-foreground hover:bg-card border border-transparent hover:border-border"
-            }`}
-          >
-            <GiCrossedSwords className="w-3.5 h-3.5" /> Mock Trades
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTabClick("theory")}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-[3px] text-[12px] font-bold transition-[transform,background-color,color,box-shadow] duration-150 whitespace-nowrap active:scale-95 focus-visible:outline-none cursor-pointer ${
-              activeTab === "theory"
-                ? "bg-foreground text-background shadow-sm font-bold"
-                : "text-muted-foreground hover:text-foreground hover:bg-card border border-transparent hover:border-border"
-            }`}
-          >
-            <GiOpenBook className="w-3.5 h-3.5" /> Market Guide
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTabClick("dictionary")}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-[3px] text-[12px] font-bold transition-[transform,background-color,color,box-shadow] duration-150 whitespace-nowrap active:scale-95 focus-visible:outline-none cursor-pointer ${
-              activeTab === "dictionary"
-                ? "bg-foreground text-background shadow-sm font-bold"
-                : "text-muted-foreground hover:text-foreground hover:bg-card border border-transparent hover:border-border"
-            }`}
-          >
-            <GiFairyWand className="w-3.5 h-3.5" /> Custom Slang
-          </button>
+          {(
+            [
+              { id: "sandbox", label: "Academy Checklist", Icon: GiChecklist },
+              { id: "simulator", label: "Mock Trades", Icon: GiCrossedSwords },
+              { id: "theory", label: "Market Guide", Icon: GiOpenBook },
+              { id: "dictionary", label: "Custom Slang", Icon: GiFairyWand },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleTabClick(id)}
+                className={`game-skew ${active ? "game-sheen" : ""} flex items-center gap-1.5 px-4 py-1.5 border-2 text-[11.5px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,border-color] duration-150 whitespace-nowrap active:scale-95 focus-visible:outline-none cursor-pointer ${
+                  active
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-popover/70 text-muted-foreground border-border hover:text-foreground hover:border-primary/50"
+                }`}
+              >
+                <span className="game-unskew flex items-center gap-1.5">
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <button
@@ -100,9 +82,9 @@ export function TutorialChannel({
             triggerHaptic("light");
             startGuide("guest_tour", true);
           }}
-          className="px-3 py-1.5 rounded-[6px] bg-popover hover:bg-muted border border-border text-foreground text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+          className="game-skew px-3.5 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer"
         >
-          Replay Aqua Tour
+          <span className="game-unskew block">Replay Aqua Tour</span>
         </button>
       </div>
 

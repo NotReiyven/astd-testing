@@ -57,14 +57,14 @@ function CreditBadge({ name, color }: { name: string; color: string }) {
       onClick={() => void handleCopy()}
       title={`Copy ${name} to clipboard`}
       aria-label={`Copy ${name} to clipboard`}
-      className="bg-popover hover:bg-muted border border-border px-2.5 py-1.5 rounded-[4px] text-[12px] font-bold shadow-sm transition-[background-color,border-color,transform] active:scale-95 flex items-center justify-center min-w-[60px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="game-skew bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 px-3 py-1.5 text-[12px] font-black italic uppercase tracking-wide shadow-sm transition-[background-color,border-color,transform] active:scale-95 flex items-center justify-center min-w-[60px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       style={{
         color: copied ? "#000000" : "inherit",
         backgroundColor: copied ? color : undefined,
         borderColor: copied ? color : undefined,
       }}
     >
-      <span className="flex items-center gap-1.5">
+      <span className="game-unskew flex items-center gap-1.5">
         {copied && <Check className="w-3.5 h-3.5" />}
         {name}
       </span>
@@ -186,16 +186,16 @@ export function HomeChannel({
 
   return (
     <div className="flex-1 w-full h-full font-sans relative overflow-hidden flex flex-col bg-background">
-      <div className="flex flex-col md:flex-row gap-4 p-3 md:p-4 max-w-6xl mx-auto w-full h-full overflow-hidden">
+      <div className="flex flex-col lg:flex-row gap-6 p-4 md:p-6 max-w-6xl mx-auto w-full h-full overflow-hidden">
         {/* Inner Nav now hides on lg (1024px) screens to make room for calculator overlay */}
         <nav
           aria-label="Home sections"
-          className="hidden lg:flex flex-col w-56 shrink-0 sticky top-0 self-start pt-2 z-10"
+          className="hidden lg:flex flex-col w-56 shrink-0 sticky top-0 self-start z-10 game-chamfer border-2 border-border bg-card p-4 shadow-sm"
         >
-          <div className="flex items-center justify-between mb-6 text-foreground">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b-2 border-border text-foreground">
             <div className="flex items-center gap-2.5">
-              <GiCastle className="w-5 h-5" />
-              <h2 className="text-[15px] font-black uppercase tracking-wider">
+              <GiCastle className="w-5 h-5 text-primary" />
+              <h2 className="text-[14px] font-black italic uppercase tracking-wider">
                 Welcome
               </h2>
             </div>
@@ -203,61 +203,49 @@ export function HomeChannel({
               type="button"
               aria-label="Activate secret portal"
               onClick={handleSecretClick}
-              className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-1 cursor-pointer"
+              className="text-muted-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary p-1 cursor-pointer"
             >
               <GiMagicPortal className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex flex-col gap-1 border-l-2 border-border pl-4">
-            <button
-              type="button"
-              onClick={() => scrollTo("info")}
-              className={`text-left text-[13px] font-medium py-1.5 transition-colors focus-visible:outline-none flex items-center gap-2 cursor-pointer ${
-                activeSection === "info"
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              General Info
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("updates")}
-              className={`text-left text-[13px] font-medium py-1.5 transition-colors focus-visible:outline-none flex items-center gap-2 cursor-pointer ${
-                activeSection === "updates"
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Patch Notes
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("credits")}
-              className={`text-left text-[13px] font-medium py-1.5 transition-colors focus-visible:outline-none flex items-center gap-2 cursor-pointer ${
-                activeSection === "credits"
-                  ? "text-primary font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Credits
-            </button>
+          <div className="flex flex-col gap-2">
+            {[
+              { id: "info", label: "General Info" },
+              { id: "updates", label: "Patch Notes" },
+              { id: "credits", label: "Credits" },
+            ].map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollTo(item.id)}
+                  className={`game-skew ${active ? "game-sheen" : ""} text-left px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none flex items-center cursor-pointer ${
+                    active
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  <span className="game-unskew block">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {secretUnlocked && (
             <div
               role="status"
               aria-live="polite"
-              className="mt-8 bg-card border border-border p-3 rounded-[4px] text-[11px] font-mono shadow-sm"
+              className="mt-5 bg-popover/80 border-2 border-[#FAA61A]/60 game-chamfer-sm p-3 text-[11px] font-mono shadow-sm"
             >
-              <div className="text-[#FAA61A] mb-1">&gt; SYSTEM MESSAGE</div>
+              <div className="text-[#FAA61A] font-black mb-1">&gt; SYSTEM MESSAGE</div>
               <div className="text-muted-foreground">
                 {secretQuotes[secretQuoteIndex]}
               </div>
               <button
                 type="button"
                 onClick={() => setSecretUnlocked(false)}
-                className="mt-2 text-primary hover:underline cursor-pointer"
+                className="mt-2 text-primary font-bold hover:underline cursor-pointer"
               >
                 Close
               </button>
@@ -269,57 +257,61 @@ export function HomeChannel({
         <div
           id="home-content"
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto custom-scrollbar pr-2 pb-16 flex flex-col gap-12 z-10 min-w-0"
+          className="flex-1 overflow-y-auto custom-scrollbar pr-1 md:pr-2 pb-16 flex flex-col gap-8 z-10 min-w-0"
         >
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-md shrink-0">
+            <div className="game-header-bar relative overflow-hidden px-5 py-3.5 border-b-2 border-border flex flex-wrap items-center justify-between gap-3">
+              <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
               <h1
-                className={`${
+                className={`relative z-10 ${
                   globalCompactMode
-                    ? "text-[20px] md:text-[24px]"
-                    : "text-[28px] md:text-[32px]"
-                } font-black text-foreground tracking-tight`}
+                    ? "text-lg md:text-xl"
+                    : "text-xl md:text-2xl"
+                } font-black italic uppercase tracking-wider text-white game-text-outline`}
               >
                 ASTD Value List
               </h1>
-              <StatusPill
-                state={syncState}
-                lastUpdatedAt={lastUpdatedAt}
-                nextStepHint={"Auto-syncs every 5\u00A0min"}
-                onRetry={refetch}
-              />
+              <div className="relative z-10">
+                <StatusPill
+                  state={syncState}
+                  lastUpdatedAt={lastUpdatedAt}
+                  nextStepHint={"Auto-syncs every 5\u00A0min"}
+                  onRetry={refetch}
+                />
+              </div>
             </div>
-            <p className="text-[15px] text-muted-foreground leading-relaxed max-w-3xl font-medium">
-              Live market estimates based on actual trading data. Verify tags
-              and momentum before accepting offers.
-            </p>
+            <div className="px-5 py-3 bg-popover/40">
+              <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
+                Live market estimates from community trades. Check tags and momentum before accepting offers.
+              </p>
+            </div>
           </div>
 
-          <section id="section-info" className="flex flex-col gap-6 pt-2">
-            <div className="flex items-center gap-2 border-b border-border pb-3">
+          <section id="section-info" className="flex flex-col gap-5 pt-1">
+            <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
               <GiScrollUnfurled className="w-5 h-5 text-primary" />
-              <h2 className="text-[20px] font-black text-foreground">
+              <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
                 General Info
               </h2>
             </div>
 
             <div
-              className={`bg-card border border-border rounded-[8px] flex items-start shadow-sm ${
-                globalCompactMode ? "p-3 gap-3" : "p-5 gap-4"
+              className={`bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm flex items-start shadow-sm ${
+                globalCompactMode ? "p-3 gap-3" : "p-4 md:p-5 gap-4"
               }`}
             >
               <img
                 src={FIRE_ZIO_AVATAR}
                 className={`${
-                  globalCompactMode ? "w-7 h-7" : "w-10 h-10"
-                } rounded-full object-cover shrink-0 border border-border`}
+                  globalCompactMode ? "w-8 h-8" : "w-11 h-11"
+                } game-chamfer-sm object-cover shrink-0 border-2 border-border`}
                 alt="Fire Zio"
               />
               <div className="flex flex-col gap-1">
-                <span className="text-[12px] font-bold text-foreground uppercase tracking-widest">
+                <span className="text-[12px] font-black italic text-foreground uppercase tracking-widest">
                   Fire Zio’s Briefing
                 </span>
-                <p className="text-muted-foreground text-[14px] leading-relaxed italic">
+                <p className="text-muted-foreground text-[13.5px] leading-relaxed italic">
                   “Read the info before asking stupid questions in chat. Yes,
                   values are estimates based on community trades. No, we aren’t
                   psychic. Use your brain. Verify trades before wrongly assuming
@@ -329,15 +321,13 @@ export function HomeChannel({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="group bg-card border border-border rounded-[8px] p-5 flex flex-col h-full shadow-sm hover:shadow-md hover:border-border/80 transition-[box-shadow,border-color] duration-300">
-                <h3 className="flex items-center gap-2 text-[15px] font-bold text-foreground mb-3">
+              <div className="group bg-card border-2 border-border game-chamfer p-5 flex flex-col h-full shadow-sm hover:border-primary/50 transition-colors duration-200">
+                <h3 className="flex items-center gap-2 text-[14px] font-black italic uppercase tracking-wider text-foreground mb-2.5">
                   <GiScrollUnfurled className="w-4 h-4 text-primary group-hover:scale-110 transition-transform duration-300" />{" "}
                   Live Data Sync
                 </h3>
                 <p className="text-[13px] leading-relaxed text-muted-foreground flex-1 font-medium">
-                  This site pulls directly from the official ASTD spreadsheet
-                  and auto-refreshes every 5&nbsp;minutes. When the value list
-                  updates, this site updates automatically.
+                  Pulls directly from the official ASTD spreadsheet and refreshes every 5&nbsp;minutes automatically.
                 </p>
                 <button
                   type="button"
@@ -346,20 +336,21 @@ export function HomeChannel({
                       "https://docs.google.com/spreadsheets/d/1Z20NUscF9Id2Sss-osT-Xq06gz9ooikt6Kjtianeg0I/edit?gid=163005933#gid=163005933"
                     )
                   }
-                  className="mt-4 bg-muted hover:bg-primary hover:text-primary-foreground text-foreground px-4 py-2.5 rounded-[4px] text-[13px] font-bold transition-colors flex items-center justify-center gap-2 border border-border hover:border-primary cursor-pointer active:scale-[0.98]"
+                  className="game-skew game-sheen mt-4 bg-primary hover:brightness-110 text-primary-foreground px-4 py-2 text-[12px] font-black italic uppercase tracking-wider transition-[filter,transform] flex items-center justify-center gap-2 border-2 border-white/25 cursor-pointer active:scale-[0.98]"
                 >
-                  Open Official Spreadsheet <ExternalLink className="w-4 h-4" />
+                  <span className="game-unskew flex items-center gap-2">
+                    Open Official Spreadsheet <ExternalLink className="w-3.5 h-3.5" />
+                  </span>
                 </button>
               </div>
 
-              <div className="group bg-card border border-border rounded-[8px] p-5 flex flex-col h-full shadow-sm hover:shadow-md hover:border-border/80 transition-[box-shadow,border-color] duration-300">
-                <h3 className="flex items-center gap-2 text-[15px] font-bold text-foreground mb-3">
+              <div className="group bg-card border-2 border-border game-chamfer p-5 flex flex-col h-full shadow-sm hover:border-primary/50 transition-colors duration-200">
+                <h3 className="flex items-center gap-2 text-[14px] font-black italic uppercase tracking-wider text-foreground mb-2.5">
                   <GiChatBubble className="w-4 h-4 text-primary group-hover:scale-110 transition-transform duration-300" />{" "}
                   Community & Feedback
                 </h3>
                 <p className="text-[13px] leading-relaxed text-muted-foreground flex-1 font-medium">
-                  Spotted a bad value? Want to complain about a scam? Join the
-                  Discord and talk to the team directly, or submit a report.
+                  Spotted a bad value or scam? Join the Discord and talk to the team directly, or submit a report.
                 </p>
                 <div className="flex flex-col gap-2 mt-4">
                   <button
@@ -367,9 +358,11 @@ export function HomeChannel({
                     onClick={() =>
                       safeOpenExternal("https://discord.gg/Q7JTvPUEM")
                     }
-                    className="bg-muted hover:bg-primary hover:text-primary-foreground text-foreground border border-border hover:border-primary px-4 py-2.5 rounded-[4px] text-[13px] font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                    className="game-skew game-sheen bg-[#5865F2] hover:brightness-110 text-white border-2 border-white/25 px-4 py-2 text-[12px] font-black italic uppercase tracking-wider transition-[filter,transform] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                   >
-                    Join Discord Server <ExternalLink className="w-4 h-4" />
+                    <span className="game-unskew flex items-center gap-2">
+                      Join Discord Server <ExternalLink className="w-3.5 h-3.5" />
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -378,40 +371,37 @@ export function HomeChannel({
                         "https://docs.google.com/forms/d/e/1FAIpQLSeUAAvBHod23it13WYD8XK61K2C-BFCWJ8tGwJxA7c0sCCVvA/viewform"
                       )
                     }
-                    className="bg-muted hover:bg-primary hover:text-primary-foreground text-foreground border border-border hover:border-primary px-4 py-2.5 rounded-[4px] text-[13px] font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                    className="game-skew bg-popover/80 hover:bg-muted hover:border-primary/50 text-foreground border-2 border-border px-4 py-2 text-[12px] font-black italic uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                   >
-                    Submit Feedback Form <ExternalLink className="w-4 h-4" />
+                    <span className="game-unskew flex items-center gap-2">
+                      Submit Feedback Form <ExternalLink className="w-3.5 h-3.5" />
+                    </span>
                   </button>
                 </div>
               </div>
             </div>
           </section>
 
-          <section id="section-updates" className="flex flex-col gap-6 pt-2">
-            <div className="flex items-center gap-2 border-b border-border pb-3">
+          <section id="section-updates" className="flex flex-col gap-5 pt-1">
+            <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
               <GiClockwork className="w-5 h-5 text-primary" />
-              <h2 className="text-[20px] font-black text-foreground">
+              <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
                 Patch Notes
               </h2>
             </div>
-            <p className="text-[14px] text-muted-foreground leading-relaxed font-medium">
-              A detailed ledger of all recent modifications to the value list,
-              including unit additions, adjustments, and corrections. Check the
-              logs before complaining about shifting values.
-            </p>
 
             {showChangelogSkeleton ? (
               <div className="flex flex-col gap-4 animate-pulse">
                 {[0, 1].map((idx) => (
                   <div
                     key={idx}
-                    className="bg-card border border-border rounded-[6px] overflow-hidden shadow-sm"
+                    className="bg-card border-2 border-border game-chamfer-sm overflow-hidden shadow-sm"
                   >
-                    <div className="bg-muted px-4 py-3 border-b border-border h-11" />
+                    <div className="bg-muted px-4 py-3 border-b-2 border-border h-11" />
                     <div className="p-4 flex flex-col gap-2.5">
-                      <div className="h-4 bg-muted rounded w-3/4" />
-                      <div className="h-4 bg-muted rounded w-2/3" />
-                      <div className="h-4 bg-muted rounded w-1/2" />
+                      <div className="h-4 bg-muted w-3/4" />
+                      <div className="h-4 bg-muted w-2/3" />
+                      <div className="h-4 bg-muted w-1/2" />
                     </div>
                   </div>
                 ))}
@@ -439,26 +429,26 @@ export function HomeChannel({
                 {parsedChangelog.map((block, idx) => (
                   <div
                     key={idx}
-                    className="bg-card border border-border rounded-[6px] overflow-hidden shadow-sm"
+                    className="bg-card border-2 border-border game-chamfer-sm overflow-hidden shadow-sm"
                   >
-                    <div className="bg-muted px-4 py-3 border-b border-border flex items-center gap-2">
+                    <div className="bg-popover/70 px-4 py-2.5 border-b-2 border-border flex items-center gap-2">
                       {block.title.toLowerCase().includes("fix") ? (
-                        <GiSpanner className="w-4 h-4 text-muted-foreground" />
+                        <GiSpanner className="w-4 h-4 text-primary" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        <ChevronRight className="w-4 h-4 text-primary" />
                       )}
-                      <h3 className="font-bold text-foreground text-[14px]">
+                      <h3 className="font-black italic uppercase tracking-wide text-foreground text-[13.5px]">
                         {block.title}
                       </h3>
                     </div>
                     <div className="p-4">
-                      <ul className="flex flex-col gap-2.5">
+                      <ul className="flex flex-col gap-2">
                         {block.lines.map((line, lIdx) => (
                           <li
                             key={lIdx}
                             className="flex gap-3 items-start text-[13px]"
                           >
-                            <span className="text-primary font-bold">•</span>
+                            <span className="text-primary font-black">•</span>
                             <span className="text-muted-foreground leading-relaxed font-medium">
                               {line.replace(/^-*\s*/, "")}
                             </span>
@@ -472,44 +462,45 @@ export function HomeChannel({
             )}
           </section>
 
-          <section id="section-credits" className="flex flex-col gap-6 pt-2">
-            <div className="flex items-center gap-2 border-b border-border pb-3">
+          <section id="section-credits" className="flex flex-col gap-5 pt-1">
+            <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
               <GiTrophyCup className="w-5 h-5 text-primary" />
-              <h2 className="text-[20px] font-black text-foreground">Credits & Contributors</h2>
+              <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
+                Credits & Contributors
+              </h2>
             </div>
-            <p className="text-[14px] text-muted-foreground leading-relaxed font-medium">
-              The people dedicated to maintaining the list, balancing the game economy, and building the tools you use daily.
-            </p>
 
-            <div className={`bg-card border rounded-[8px] flex flex-col sm:flex-row items-center sm:items-start p-6 gap-6 shadow-sm transition-colors ${guideState?.type === "developer" ? "border-primary" : "border-border"}`}>
-              <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-border overflow-hidden shrink-0 bg-muted">
+            <div className={`bg-card border-2 game-chamfer flex flex-col sm:flex-row items-center sm:items-start p-5 md:p-6 gap-5 shadow-sm transition-colors ${guideState?.type === "developer" ? "border-primary" : "border-border"}`}>
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 game-chamfer-sm border-2 border-border overflow-hidden shrink-0 bg-muted">
                 <img src={getUnitAssetUrl("reiyven") || ""} alt="Reiyven" draggable={false} className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col items-center sm:items-start text-center sm:text-left flex-1">
-                <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2 mb-1.5">
-                  <h4 className="text-[20px] font-black text-foreground tracking-tight">Reiyven</h4>
-                  <span className="bg-[#5865F2] text-white text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[4px] border border-[#5865F2]/40 flex items-center gap-1.5 shadow-xs font-mono">
-                    <GiSpellBook className="w-3.5 h-3.5" /> Lead Web Developer
+                <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2.5 mb-1.5">
+                  <h4 className="text-[20px] font-black italic uppercase text-foreground tracking-tight">Reiyven</h4>
+                  <span className="game-skew game-sheen bg-[#5865F2] text-white text-[10.5px] font-black italic uppercase tracking-wider px-2.5 py-0.5 border-2 border-white/25 flex items-center gap-1.5 shadow-xs">
+                    <span className="game-unskew flex items-center gap-1.5 game-text-outline">
+                      <GiSpellBook className="w-3.5 h-3.5" /> Lead Web Developer
+                    </span>
                   </span>
                 </div>
-                <p className="text-[12px] font-bold text-muted-foreground mb-3 uppercase tracking-wide">Raven • 3rd Year BSCS @ PHILIPPINES</p>
-                <p className="text-[13px] text-muted-foreground font-medium leading-relaxed max-w-2xl bg-muted p-3 rounded-[6px] border border-border">
-                  Lead developer of the ASTD Value List web platform. Combined a background in computer science, web development, and game development to build the responsive layout, advanced parsing engine, and trading tools for the community.
+                <p className="text-[11.5px] font-bold text-muted-foreground mb-3 uppercase tracking-wide">Raven • 3rd Year BSCS @ PHILIPPINES</p>
+                <p className="text-[13px] text-muted-foreground font-medium leading-relaxed max-w-2xl bg-popover/60 p-3 game-chamfer-sm border-2 border-border">
+                  Lead developer of the ASTD Value List web platform. Built the layout, parsing engine, and trading tools for the community.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-              <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm">
-                <h3 className="text-[12px] font-bold text-muted-foreground uppercase tracking-wider mb-3">List Founded By</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
+                <h3 className="text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">List Founded By</h3>
                 <div className="flex flex-wrap gap-2">
                   {foundedBy.map((n) => (
                     <CreditBadge key={n} name={n} color="#ededed" />
                   ))}
                 </div>
               </div>
-              <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm">
-                <h3 className="text-[12px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Value List Team</h3>
+              <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
+                <h3 className="text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">Value List Team</h3>
                 <div className="flex flex-wrap gap-2">
                   {valueListTeam.map((n) => (
                     <CreditBadge key={n} name={n} color="#ededed" />
@@ -519,8 +510,8 @@ export function HomeChannel({
             </div>
 
             {qualityAssurance.length > 0 && (
-              <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm">
-                <h3 className="text-[12px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Quality Assurance</h3>
+              <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
+                <h3 className="text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">Quality Assurance</h3>
                 <div className="flex flex-wrap gap-2">
                   {qualityAssurance.map((n) => (
                     <CreditBadge key={n} name={n} color="#22c55e" />
@@ -529,11 +520,11 @@ export function HomeChannel({
               </div>
             )}
 
-            <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm">
-              <h3 className="flex items-center gap-2 text-[12px] font-bold text-muted-foreground uppercase tracking-wider mb-3">
+            <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
+              <h3 className="flex items-center gap-2 text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">
                 <GiMeepleGroup className="w-4 h-4" /> Ex-Staff Contributors
               </h3>
-              <div className="flex flex-wrap gap-2 opacity-80 hover:opacity-100 transition-opacity">
+              <div className="flex flex-wrap gap-2 opacity-85 hover:opacity-100 transition-opacity">
                 {exStaffList.map((n) => (
                   <CreditBadge key={n} name={n} color="#52525b" />
                 ))}
@@ -541,7 +532,7 @@ export function HomeChannel({
             </div>
 
             {!globalCompactMode && (
-              <div className="mt-4 rounded-[8px] border border-border bg-card overflow-hidden shadow-sm">
+              <div className="mt-2 game-chamfer border-2 border-border bg-card overflow-hidden shadow-sm">
                 <img
                   src={creditsBottomImage}
                   alt="ASTD Value List"

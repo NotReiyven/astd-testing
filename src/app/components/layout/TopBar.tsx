@@ -244,8 +244,9 @@ export function TopBar({
   return (
     <div className="flex flex-col w-full relative z-[99999]">
       <div
-        className={`flex-shrink-0 flex items-center justify-between px-3 md:px-4 py-2.5 min-h-[48px] relative border-b border-border bg-background ${calcHeaderZ}`}
+        className={`flex-shrink-0 flex items-center justify-between px-3 md:px-4 h-[52px] relative border-b border-border game-header-bar overflow-hidden ${calcHeaderZ}`}
       >
+        <div className="absolute inset-0 game-halftone pointer-events-none opacity-20" />
         {mobileSearchOpen && (
           <div className="absolute inset-0 z-[100] bg-background px-3 flex items-center gap-2 border-b border-border">
             <Search className="w-4 h-4 text-muted-foreground ml-1 shrink-0" />
@@ -273,22 +274,22 @@ export function TopBar({
           </div>
         )}
 
-        <div className="flex items-center gap-3 pr-2 flex-1 min-w-0">
+        <div className="relative z-10 flex items-center gap-3 pr-2 flex-1 min-w-0">
           <button
             onClick={() => setIsRosterOpen(!isRosterOpen)} aria-label="Toggle sidebar"
-            className={`p-2 transition-colors flex-shrink-0 focus-visible:outline-none rounded-[4px] border border-transparent hover:bg-muted min-h-[44px] min-w-[44px] flex items-center justify-center ${
+            className={`transition-colors flex-shrink-0 focus-visible:outline-none rounded-[4px] border h-8 w-8 flex items-center justify-center cursor-pointer shadow-xs ${
               isRosterOpen
-                ? "text-foreground border-border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary/15 text-primary border-primary/40 hover:bg-primary/25"
+                : "bg-input text-foreground border-border hover:bg-muted"
             }`}
           >
-            <PanelLeft className="w-5 h-5 md:w-[18px] md:h-[18px]" />
+            <PanelLeft className="w-4 h-4" />
           </button>
 
           <div className="flex flex-col md:flex-row md:items-center min-w-0 overflow-hidden w-full gap-2">
             <div className="flex items-center gap-1.5 shrink-0">
-              <Hash className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-              <span className="text-base font-bold text-foreground whitespace-nowrap">
+              <Hash className="w-4 h-4 flex-shrink-0 text-primary" />
+              <span className="text-[15px] font-black italic uppercase tracking-wide text-foreground whitespace-nowrap">
                 {currentChannelInfo.title}
               </span>
             </div>
@@ -296,8 +297,8 @@ export function TopBar({
             <div className="hidden md:flex items-center min-w-0 flex-1 overflow-hidden">
               {currentChannelInfo.subtitle && (
                 <>
-                  <span className="text-muted-foreground px-1.5 shrink-0">/</span>
-                  <span className="text-[13px] font-medium text-muted-foreground truncate">
+                  <span className="text-border px-1.5 shrink-0">/</span>
+                  <span className="text-[12px] font-medium text-muted-foreground truncate">
                     {currentChannelInfo.subtitle}
                   </span>
                 </>
@@ -306,7 +307,7 @@ export function TopBar({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 md:gap-3 shrink min-w-0">
+        <div className="relative z-10 flex items-center justify-end gap-2 md:gap-2.5 shrink min-w-0">
           {pendingChangesCount > 0 && (
             <div 
               className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-[#d97706]/15 border border-[#d97706]/30 text-[#d97706] rounded-[4px] text-[11px] font-bold font-mono shrink-0 animate-pulse cursor-default"
@@ -328,13 +329,13 @@ export function TopBar({
                   triggerHaptic("light");
                   setIsNotifMenuOpen(!isNotifMenuOpen);
                 }}
-                className="flex items-center justify-center p-1 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground rounded-[4px] transition-[transform,background-color,color] duration-150 active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none min-h-[44px] min-w-[44px] relative"
+                className="flex items-center justify-center w-8 h-8 bg-input hover:bg-muted text-foreground rounded-[4px] border border-border transition-[transform,background-color,color] duration-150 active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none relative"
                 data-tooltip="Notifications"
                 data-tooltip-side="bottom"
               >
-                <GiRingingBell className={`w-5 h-5 transition-colors ${unreadCount > 0 ? "text-primary" : ""}`} />
+                <GiRingingBell className={`w-4 h-4 transition-colors ${unreadCount > 0 ? "text-primary" : "text-foreground"}`} />
                 {unreadCount > 0 && (
-                  <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-background animate-badge-pulse" />
+                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-background animate-badge-pulse" />
                 )}
               </button>
 
@@ -649,10 +650,12 @@ export function TopBar({
                 onClick={async () => {
                   await loginWithDiscord();
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-primary-foreground rounded-[4px] text-[12px] font-bold border border-transparent shrink-0 min-h-[44px]"
+                className="game-skew flex items-center gap-1.5 px-3.5 h-8 text-primary-foreground rounded-[3px] text-[11px] font-black italic uppercase tracking-wider border border-transparent shrink-0"
               >
-                <LogIn className="w-4 h-4" />
-                <span className="hidden sm:inline">Login</span>
+                <span className="game-unskew flex items-center gap-1.5">
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Login</span>
+                </span>
               </AsyncButton>
             ))}
 
@@ -678,19 +681,21 @@ export function TopBar({
               triggerHaptic("light");
               setCommandPaletteOpen(true);
             }}
-            className="flex items-center justify-center gap-2 px-3 py-2 md:px-2.5 rounded-[4px] bg-input border border-border hover:border-muted-foreground text-muted-foreground hover:text-foreground transition-[transform,background-color,border-color,color] duration-150 active:scale-95 text-[12px] font-bold focus-visible:outline-none shrink-0 cursor-pointer min-h-[44px]"
+            className="game-skew flex items-center justify-center gap-2 px-3 h-8 rounded-[3px] bg-input border border-border hover:border-muted-foreground text-muted-foreground hover:text-foreground transition-[transform,background-color,border-color,color] duration-150 active:scale-95 text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none shrink-0 cursor-pointer"
             data-tooltip="Quick Search & Actions"
             data-tooltip-shortcut="⌘K"
             data-tooltip-side="bottom"
           >
-            <GiMagicPortal className="w-4 h-4 sm:hidden flex-shrink-0" />
-            <span className="hidden sm:flex items-center gap-1.5 text-[12px] font-mono tracking-wider">
-              <span className="hidden xl:inline">Search…</span>
-              <span
-                translate="no"
-                className="bg-popover border border-border rounded px-1 text-[10px]"
-              >
-                ⌘K
+            <span className="game-unskew flex items-center gap-1.5">
+              <GiMagicPortal className="w-4 h-4 sm:hidden flex-shrink-0" />
+              <span className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono tracking-wider">
+                <span className="hidden xl:inline">Search…</span>
+                <span
+                  translate="no"
+                  className="bg-popover border border-border rounded px-1 text-[10px] not-italic"
+                >
+                  ⌘K
+                </span>
               </span>
             </span>
           </button>
@@ -699,13 +704,13 @@ export function TopBar({
             type="button"
             aria-label="Search units"
             onClick={() => setMobileSearchOpen(true)}
-            className="md:hidden flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-[4px] border border-border bg-input text-muted-foreground hover:text-foreground transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer"
+            className="md:hidden flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-[4px] border border-border bg-input text-muted-foreground hover:text-foreground transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
 
           <div
-            className="hidden lg:flex items-center bg-input rounded-[4px] px-2.5 h-[28px] w-[160px] xl:w-64 shrink min-w-[80px] border border-border cursor-text focus-within:border-primary transition-colors"
+            className="hidden lg:flex items-center bg-input rounded-[4px] px-2.5 h-8 w-[160px] xl:w-64 shrink min-w-[80px] border border-border cursor-text focus-within:border-primary transition-colors"
             onClick={() => desktopSearchRef.current?.focus()}
           >
             <Search className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground mr-2" />
@@ -739,9 +744,9 @@ export function TopBar({
             type="button"
             aria-label="Toggle Trade Analyzer"
             onClick={handleToggleAnalyzer}
-            className={`hidden md:flex relative items-center gap-2 px-3 py-1.5 rounded-[4px] transition-[transform,background-color,border-color,color] duration-150 active:scale-95 font-bold text-[12px] focus-visible:outline-none cursor-pointer border shrink-0 ${
+            className={`game-skew hidden md:flex relative items-center px-3.5 h-8 rounded-[3px] transition-[transform,background-color,border-color,color] duration-150 active:scale-95 font-black italic uppercase tracking-wider text-[11px] focus-visible:outline-none cursor-pointer border shrink-0 ${
               isAnalyzerOpen
-                ? "bg-popover text-foreground border-border shadow-inner"
+                ? "bg-input text-foreground border-border shadow-inner"
                 : "bg-primary text-primary-foreground border-primary hover:bg-primary/90 shadow-sm"
             } ${
               isMainStep3 || showCalcPulse
@@ -752,13 +757,15 @@ export function TopBar({
             data-tooltip-shortcut="⌘J"
             data-tooltip-side="bottom"
           >
-            <Calculator className="w-4 h-4 flex-shrink-0" />
-            <span>Analyzer</span>
+            <span className="game-unskew flex items-center gap-1.5">
+              <Calculator className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Analyzer</span>
+            </span>
             {activeItemsCount > 0 && (
               <span
-                className="absolute -top-1.5 -right-1.5 bg-foreground text-background font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center tabular-nums"
+                className="game-unskew absolute -top-1.5 -right-1.5 bg-foreground text-background font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center tabular-nums not-italic"
                 style={{
-                  transform: badgeBump ? "scale(1.28)" : "scale(1)",
+                  transform: badgeBump ? "skewX(12deg) scale(1.28)" : "skewX(12deg) scale(1)",
                   transition: MOTION_TRANSITION.buttonPress,
                 }}
               >

@@ -517,27 +517,58 @@ export function AdComposerModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ type: "spring", bounce: 0, duration: 0.25 }}
-            className="bg-card border border-border rounded-[10px] shadow-2xl flex flex-col relative w-full max-w-[500px] max-h-[90vh] overflow-hidden"
+            className="bg-card border border-border rounded-[10px] shadow-[0_24px_80px_rgba(0,0,0,0.85)] flex flex-col relative w-full max-w-3xl max-h-[90vh] overflow-hidden"
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-popover shrink-0">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-[15px] font-bold text-foreground tracking-tight">
+            {/* Blended Halftone Header */}
+            <div
+              className="relative flex items-center justify-between gap-3 px-5 py-3.5 shrink-0 overflow-hidden border-b border-border/60"
+              style={{
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--primary) 22%, transparent) 0%, color-mix(in srgb, var(--primary) 6%, transparent) 70%, transparent 100%)",
+              }}
+            >
+              <div
+                className="absolute inset-0 game-halftone pointer-events-none opacity-40"
+                style={{
+                  maskImage:
+                    "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
+                }}
+              />
+
+              <div className="relative z-10 flex items-center gap-3 min-w-0">
+                <h2 className="text-[16px] sm:text-[18px] font-black italic uppercase tracking-tight text-foreground truncate">
                   Publish Trade Ad
                 </h2>
+
+                {isStaff ? (
+                  <span className="game-skew hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-[3px] bg-primary/15 border border-primary/50 text-primary text-[10px] font-black italic font-mono uppercase tracking-wider shrink-0">
+                    <span className="game-unskew flex items-center gap-1">
+                      <GiShieldEchoes className="w-3 h-3" /> Staff Bypass
+                    </span>
+                  </span>
+                ) : (
+                  <span className="game-skew hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-[3px] bg-muted border border-border text-muted-foreground text-[10px] font-black italic font-mono uppercase tracking-wider shrink-0">
+                    <span className="game-unskew">
+                      {activeAdsCount}/{MAX_ACTIVE_ADS_REGULAR_DISPLAY} Active
+                    </span>
+                  </span>
+                )}
               </div>
 
               <button
                 type="button"
                 onClick={handleClose}
                 aria-label="Close Publish Trade Ad modal"
-                className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-[5px] hover:bg-muted focus-visible:outline-none cursor-pointer"
+                className="relative z-10 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-destructive text-destructive-foreground border-2 border-white/75 hover:brightness-110 active:scale-95 transition-[transform,filter] shrink-0 cursor-pointer game-diamond shadow-sm focus-visible:outline-none"
               >
                 <svg
                   viewBox="0 0 16 16"
                   fill="none"
-                  className="w-3.5 h-3.5"
+                  className="w-4 h-4 game-undiamond"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                 >
                   <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" />
@@ -545,7 +576,7 @@ export function AdComposerModal() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5">
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-4">
               {showDiscardConfirm && (
                 <div
                   role="alert"
@@ -645,263 +676,242 @@ export function AdComposerModal() {
                 </div>
               )}
 
-              {isStaff ? (
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-[4px] bg-[#5865F2] text-white border border-[#5865F2]/40 text-[11px] font-bold shadow-xs">
-                  <span className="flex items-center gap-1.5 uppercase font-mono tracking-wider">
-                    <GiShieldEchoes className="w-3.5 h-3.5 shrink-0" />
-                    <span>Staff Bypass Enabled</span>
-                  </span>
-                  <span className="opacity-95 font-medium normal-case font-sans">Unlimited listings · Zero cooldown</span>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-[4px] bg-muted border border-border text-foreground text-[11px]">
-                  <span>
-                    Active Listings:{" "}
-                    <strong className="text-white font-mono">
-                      {activeAdsCount}/{MAX_ACTIVE_ADS_REGULAR_DISPLAY}
-                    </strong>
-                    {pendingQueueCount > 0 && (
-                      <span className="text-[#FAA61A] font-mono">
-                        {" "}
-                        (+{pendingQueueCount} queued)
-                      </span>
-                    )}
-                  </span>
-                  <span>
-                    Cooldown:{" "}
-                    <strong className="text-white">15 min</strong>
-                  </span>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Listing Type
-                </span>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {FORMAT_OPTIONS.map((fmt, idx) => {
-                    const Icon = fmt.icon;
-                    const isSelected = adType === fmt.id;
-                    return (
-                      <button
-                        key={fmt.id}
-                        ref={idx === 0 ? firstFormatBtnRef : undefined}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic("light");
-                          setAdType(fmt.id);
-                        }}
-                        className={`flex flex-col items-start p-3 rounded-[8px] border text-left transition-[background-color,border-color,color] duration-150 cursor-pointer focus-visible:outline-none ${
-                          isSelected
-                            ? fmt.activeBorder
-                            : "bg-[#2b2d31] hover:bg-[#35373c] border-[#3f4147] text-white/80 hover:text-white shadow-xs"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between w-full mb-2.5">
-                          <Icon
-                            className={`w-5 h-5 ${
-                              isSelected
-                                ? fmt.iconColor
-                                : "text-white/70"
-                            }`}
-                          />
-                          <span
-                            className={`w-2 h-2 rounded-full transition-[background-color,border-color] duration-150 ${
-                              isSelected
-                                ? fmt.dotColor
-                                : "border border-white/30 bg-transparent"
-                            }`}
-                          />
-                        </div>
-                        <span className={`text-[12.5px] font-bold leading-tight ${isSelected ? "text-white" : "text-white"}`}>
-                          {fmt.label}
-                        </span>
-                        <span className={`text-[10.5px] font-medium mt-0.5 ${isSelected ? "text-white/90" : "text-white/60"}`}>
-                          {fmt.sub}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <div
-                  className={`bg-popover border rounded-[8px] p-3 flex flex-col gap-2.5 ${
-                    itemsError ? "border-destructive" : "border-border"
-                  }`}
-                >
-                  {adType === "inventory" ? (
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Vault Units
-                      </span>
-                      <span className="text-[12px] font-mono font-bold text-foreground tabular-nums">
-                        {hasUnpinnedInventory
-                          ? `Top ${Math.min(10, unpinnedInventory.length)} unlocked units ready`
-                          : "No unlocked units in Vault"}
-                      </span>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#FAA61A] tabular-nums">
-                            Offering ({giveItems.reduce((s, i) => s + i.qty, 0)})
-                          </span>
-                        </div>
-                        {renderItemPills(
-                          giveItems,
-                          "No units in Give column — add units in calculator"
-                        )}
-                      </div>
-
-                      {adType === "standard" && (
-                        <div className="flex flex-col gap-1.5 pt-2 border-t border-border">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-primary tabular-nums">
-                              Requesting ({getItems.reduce((s, i) => s + i.qty, 0)})
-                            </span>
-                          </div>
-                          {renderItemPills(
-                            getItems,
-                            "No units in Get column — add units in calculator"
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                {itemsError && (
-                  <p
-                    role="alert"
-                    aria-live="polite"
-                    className="text-[11.5px] font-semibold text-destructive leading-snug"
-                  >
-                    {itemsError}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="ad-composer-note"
-                    className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-                  >
-                    Trade Note{" "}
-                    <span className="text-muted-foreground/60 font-normal normal-case">
-                      (optional)
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                {/* Left Column: Listing Type + Trade Loadout */}
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+                      Listing Type
                     </span>
-                  </label>
-                  <span
-                    className={`text-[10px] font-mono tabular-nums ${
-                      isNoteOverLimit
-                        ? "text-destructive font-bold"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {note.length}/{MAX_NOTE_LENGTH}
-                  </span>
-                </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_NOTES.map((preset) => {
-                    const isActive = note === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic("light");
-                          setNote(isActive ? "" : preset);
-                        }}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-[5px] border transition-colors cursor-pointer shadow-xs ${
-                          isActive
-                            ? "bg-[#5865F2] border-[#5865F2] text-white"
-                            : "border-[#3f4147] bg-[#2b2d31] hover:bg-[#35373c] text-white/90 hover:text-white"
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    );
-                  })}
-                </div>
+                    <div className="grid grid-cols-1 gap-2">
+                      {FORMAT_OPTIONS.map((fmt, idx) => {
+                        const Icon = fmt.icon;
+                        const isSelected = adType === fmt.id;
+                        return (
+                          <button
+                            key={fmt.id}
+                            ref={idx === 0 ? firstFormatBtnRef : undefined}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("light");
+                              setAdType(fmt.id);
+                            }}
+                            className={`flex items-center justify-between px-3.5 py-2.5 rounded-[6px] border text-left transition-[background-color,border-color,color] duration-150 cursor-pointer focus-visible:outline-none ${
+                              isSelected
+                                ? "bg-primary/15 border-primary text-foreground ring-1 ring-primary/40"
+                                : "bg-popover hover:bg-muted border-border text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 border ${
+                                  isSelected
+                                    ? "bg-primary text-primary-foreground border-primary"
+                                    : "bg-card text-muted-foreground border-border"
+                                }`}
+                              >
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-[12.5px] font-black italic uppercase tracking-wide text-foreground leading-tight truncate">
+                                  {fmt.label}
+                                </span>
+                                <span className="text-[11px] font-medium text-muted-foreground truncate">
+                                  {fmt.sub}
+                                </span>
+                              </div>
+                            </div>
+                            <span
+                              className={`w-2.5 h-2.5 rounded-full shrink-0 ml-2 ${
+                                isSelected
+                                  ? "bg-primary shadow-[0_0_8px_var(--primary)]"
+                                  : "border border-border bg-transparent"
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                <textarea
-                  ref={noteTextareaRef}
-                  id="ad-composer-note"
-                  name="ad_note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                      e.preventDefault();
-                      void handlePublish();
-                    }
-                  }}
-                  autoFocus
-                  placeholder="Add context or specific conditions…"
-                  aria-invalid={Boolean(noteError || isNoteOverLimit)}
-                  aria-describedby={noteError ? "ad-composer-note-error" : undefined}
-                  rows={2}
-                  className={`w-full min-h-[68px] max-h-[140px] resize-y rounded-[6px] border bg-input px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground outline-none transition-colors ${
-                    noteError || isNoteOverLimit
-                      ? "border-destructive focus-visible:border-destructive"
-                      : "border-border focus-visible:border-primary"
-                  }`}
-                />
-
-                {noteError && (
-                  <p
-                    id="ad-composer-note-error"
-                    role="alert"
-                    aria-live="polite"
-                    className="text-[11.5px] font-semibold text-destructive leading-snug"
-                  >
-                    {noteError}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 shrink-0">
-                  <GiHourglass className="w-3.5 h-3.5 text-muted-foreground" />{" "}
-                  Expires In
-                </span>
-
-                <div className="grid grid-cols-4 gap-1.5 bg-[#1e1f22] p-1 rounded-[6px] border border-[#35373c] w-[220px]">
-                  {TTL_OPTIONS.map((option) => (
-                    <button
-                      key={option.hours}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic("light");
-                        setTtl(option.hours);
-                      }}
-                      className={`py-1 rounded-[4px] text-[11px] font-bold font-mono transition-colors cursor-pointer tabular-nums shadow-xs ${
-                        ttl === option.hours
-                          ? "bg-[#5865F2] text-white border border-[#5865F2]"
-                          : "text-muted-foreground hover:text-white"
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      className={`bg-popover/60 border rounded-[6px] p-3.5 flex flex-col gap-3 ${
+                        itemsError ? "border-destructive" : "border-border"
                       }`}
                     >
-                      {option.label}
-                    </button>
-                  ))}
+                      {adType === "inventory" ? (
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+                            Vault Units
+                          </span>
+                          <span className="text-[12px] font-mono font-bold text-foreground tabular-nums">
+                            {hasUnpinnedInventory
+                              ? `Top ${Math.min(10, unpinnedInventory.length)} unlocked units ready`
+                              : "No unlocked units in Vault"}
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex flex-col gap-1.5">
+                            <span className="text-[10.5px] font-black italic uppercase tracking-wider text-[#FAA61A] tabular-nums">
+                              Offering ({giveItems.reduce((s, i) => s + i.qty, 0)})
+                            </span>
+                            {renderItemPills(
+                              giveItems,
+                              "No units in Give column — add units in calculator"
+                            )}
+                          </div>
+
+                          {adType === "standard" && (
+                            <div className="flex flex-col gap-1.5 pt-2.5 border-t border-border/70">
+                              <span className="text-[10.5px] font-black italic uppercase tracking-wider text-primary tabular-nums">
+                                Requesting ({getItems.reduce((s, i) => s + i.qty, 0)})
+                              </span>
+                              {renderItemPills(
+                                getItems,
+                                "No units in Get column — add units in calculator"
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    {itemsError && (
+                      <p
+                        role="alert"
+                        aria-live="polite"
+                        className="text-[11.5px] font-semibold text-destructive leading-snug"
+                      >
+                        {itemsError}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Column: Trade Note + Expiration */}
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="ad-composer-note"
+                        className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground"
+                      >
+                        Trade Note{" "}
+                        <span className="text-muted-foreground/60 font-normal normal-case">
+                          (optional)
+                        </span>
+                      </label>
+                      <span
+                        className={`text-[10px] font-mono tabular-nums ${
+                          isNoteOverLimit
+                            ? "text-destructive font-bold"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {note.length}/{MAX_NOTE_LENGTH}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESET_NOTES.map((preset) => {
+                        const isActive = note === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("light");
+                              setNote(isActive ? "" : preset);
+                            }}
+                            className={`game-skew px-2.5 py-1 text-[10.5px] font-bold rounded-[3px] border transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-primary border-primary text-primary-foreground"
+                                : "border-border bg-popover hover:bg-muted text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <span className="game-unskew block">{preset}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <textarea
+                      ref={noteTextareaRef}
+                      id="ad-composer-note"
+                      name="ad_note"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      onKeyDown={(e) => {
+                        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                          e.preventDefault();
+                          void handlePublish();
+                        }
+                      }}
+                      autoFocus
+                      placeholder="Add context or specific conditions…"
+                      aria-invalid={Boolean(noteError || isNoteOverLimit)}
+                      aria-describedby={noteError ? "ad-composer-note-error" : undefined}
+                      rows={4}
+                      className={`w-full min-h-[96px] max-h-[160px] resize-y rounded-[6px] border bg-input px-3 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground outline-none transition-colors ${
+                        noteError || isNoteOverLimit
+                          ? "border-destructive focus-visible:border-destructive"
+                          : "border-border focus-visible:border-primary"
+                      }`}
+                    />
+
+                    {noteError && (
+                      <p
+                        id="ad-composer-note-error"
+                        role="alert"
+                        aria-live="polite"
+                        className="text-[11.5px] font-semibold text-destructive leading-snug"
+                      >
+                        {noteError}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/60">
+                    <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 shrink-0">
+                      <GiHourglass className="w-3.5 h-3.5 text-muted-foreground" />{" "}
+                      Expires In
+                    </span>
+
+                    <div className="grid grid-cols-4 gap-1.5 w-[220px]">
+                      {TTL_OPTIONS.map((option) => (
+                        <button
+                          key={option.hours}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("light");
+                            setTtl(option.hours);
+                          }}
+                          className={`game-skew py-1.5 rounded-[3px] text-[11px] font-black italic font-mono transition-colors cursor-pointer tabular-nums border ${
+                            ttl === option.hours
+                              ? "bg-foreground text-background border-foreground shadow-xs"
+                              : "bg-popover border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                          }`}
+                        >
+                          <span className="game-unskew block">{option.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-popover border-t border-border flex items-center justify-end gap-2.5 shrink-0">
+            <div className="px-5 py-3.5 bg-popover/60 border-t border-border flex items-center justify-end gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={handleClose}
                 disabled={isPublishing}
-                className="px-4 h-9 text-[12px] font-bold text-white bg-[#475569] hover:bg-[#334155] border border-white/20 rounded-[6px] focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
+                className="game-skew px-4 h-9 text-[12px] font-black italic uppercase tracking-wider text-foreground bg-card hover:bg-muted border border-border rounded-[3px] focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-50"
               >
-                Cancel
+                <span className="game-unskew block">Cancel</span>
               </button>
 
               <AsyncButton
@@ -912,15 +922,17 @@ export function AdComposerModal() {
                 disabled={
                   isPublishing || (!isStaff && (isOnCooldown || isAtMaxActiveAds))
                 }
-                className="px-4 h-9 bg-[#5865F2] hover:bg-[#4752c4] text-white text-[12px] font-bold rounded-[6px] transition-[background-color,border-color,opacity] duration-150 flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5865F2] cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="game-skew px-5 h-9 bg-[#23a559] hover:bg-[#1f934f] text-white text-[12px] font-black italic uppercase tracking-wider rounded-[3px] transition-[background-color,border-color,opacity] duration-150 flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#23a559] cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed border border-white/25"
               >
-                {isOnCooldown
-                  ? `Cooldown (${formattedCooldown})`
-                  : isAtMaxActiveAds && !isStaff
-                  ? `Limit Reached (${activeAdsCount}/${MAX_ACTIVE_ADS_REGULAR_DISPLAY})`
-                  : isOffline
-                  ? "Queue Listing (Offline)"
-                  : "Publish Listing"}
+                <span className="game-unskew block">
+                  {isOnCooldown
+                    ? `Cooldown (${formattedCooldown})`
+                    : isAtMaxActiveAds && !isStaff
+                    ? `Limit Reached (${activeAdsCount}/${MAX_ACTIVE_ADS_REGULAR_DISPLAY})`
+                    : isOffline
+                    ? "Queue Listing (Offline)"
+                    : "Publish Listing"}
+                </span>
               </AsyncButton>
             </div>
           </motion.div>

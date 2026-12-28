@@ -193,14 +193,16 @@ export function HistoricalChart({
           <span>{point.fullDate}</span>
           {snapStatusCfg && (
             <span
-              className="text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-[1px] rounded-[3px] shrink-0 border shadow-xs"
+              className="game-skew text-[9.5px] font-mono font-bold uppercase tracking-wider px-2 py-[1px] rounded-[2px] shrink-0 border shadow-xs"
               style={{
                 backgroundColor: snapStatusCfg.bg,
-                color: snapStatusCfg.color,
+                color: "#ffffff",
                 borderColor: snapStatusCfg.border,
               }}
             >
-              {snapStatusCfg.label}
+              <span className="game-unskew block game-text-outline">
+                {snapStatusCfg.label}
+              </span>
             </span>
           )}
         </div>
@@ -253,7 +255,7 @@ export function HistoricalChart({
       aria-label="Historical chart"
       className="lg:col-span-8 flex flex-col gap-3 min-w-0 w-full overflow-hidden"
     >
-      <div className="flex items-center justify-between flex-wrap gap-4 bg-card p-4 rounded-[8px] border border-border shadow-sm w-full min-w-0">
+      <div className="game-chamfer-sm flex items-center justify-between flex-wrap gap-4 bg-card p-4 border-2 border-border shadow-sm w-full min-w-0">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <span
@@ -351,7 +353,7 @@ export function HistoricalChart({
         </div>
       </div>
 
-      <div className="rounded-[8px] border border-border bg-card overflow-hidden flex flex-col shadow-sm w-full min-w-0 max-w-full">
+      <div className="game-chamfer-sm border-2 border-border bg-card overflow-hidden flex flex-col shadow-sm w-full min-w-0 max-w-full">
         {showChartSkeleton ? (
           <div className="h-[320px] p-6 flex flex-col justify-between animate-pulse w-full">
             <div className="h-full w-full flex flex-col justify-evenly">

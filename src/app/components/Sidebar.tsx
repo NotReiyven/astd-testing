@@ -16,7 +16,6 @@ import {
   GiShieldEchoes,
   GiCharacter,
   GiRingingBell,
-  GiPadlock,
 } from "react-icons/gi";
 import { Link } from "react-router-dom";
 import { FilterKey } from "../../types";
@@ -27,6 +26,7 @@ import { useProfileStore } from "../../store/useProfileStore";
 import { useInventoryStore } from "../../store/useInventoryStore";
 import { triggerHaptic } from "../../data/helpers";
 import { useNotificationStore } from "../../store/useNotificationStore";
+import { BrandLogo } from "./shared/BrandLogo";
 
 type ChannelConfig = {
   id: string;
@@ -205,43 +205,50 @@ export function Sidebar({
 
   return (
     <div className="flex flex-col h-screen select-none border-r border-border md:border-r-0 bg-card w-full">
-      {/* Locked explicit height h-[57px] to perfectly align with top navigation bar */}
-      <div className="h-[57px] flex-shrink-0 px-4 flex items-center border-b border-border bg-card">
+      {/* Locked explicit height h-[52px] to perfectly align with TopBar and TradeAnalyzer */}
+      <div className="relative h-[52px] flex-shrink-0 px-3.5 flex items-center border-b border-border game-header-bar overflow-hidden">
+        <div className="absolute inset-0 game-halftone pointer-events-none opacity-20" />
         <Link
           to="/"
           title="Visit the public ASTD Value List landing page"
           aria-label="Visit the public ASTD Value List landing page"
-          className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-[4px] text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="relative z-10 flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-[4px] text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <span className="font-black text-[14px] truncate">
-            ASTD Value List
-          </span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-[4px] bg-primary/15 border border-primary/40 flex items-center justify-center shrink-0 shadow-xs">
+              <BrandLogo className="w-4 h-4 text-primary" />
+            </div>
+            <span className="font-black italic uppercase tracking-wide text-[13.5px] truncate">
+              ASTD Value List
+            </span>
+          </div>
           <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pt-3">
-        <div className="flex flex-col px-2 pb-[100px] md:pb-6">
+      <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pt-2">
+        <div className="flex flex-col px-2.5 pb-[100px] md:pb-6">
           {CATEGORIES.map((cat) => {
             const isCollapsed = collapsedCategories[cat.id];
 
             return (
-              <div key={cat.id} className="mt-4 flex flex-col">
+              <div key={cat.id} className="mt-3.5 flex flex-col">
                 <div
-                  className="flex items-center justify-between px-1 py-1 mb-1 group cursor-pointer text-muted-foreground hover:text-foreground"
+                  className="flex items-center justify-between px-1.5 py-1 mb-1.5 group cursor-pointer text-muted-foreground hover:text-foreground"
                   onClick={() => toggleCategory(cat.id)}
                 >
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <ChevronDown
-                      className={`w-3 h-3 transition-transform ${
+                      className={`w-3 h-3 shrink-0 transition-transform ${
                         isCollapsed ? "-rotate-90" : ""
                       }`}
                     />
-                    <span className="text-[11px] font-bold uppercase tracking-wider">
+                    <span className="text-[10px] font-black italic uppercase tracking-widest truncate">
                       {cat.label}
                     </span>
+                    <div className="flex-1 h-px bg-border/60 ml-1" />
                   </div>
-                  <Plus className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100" />
+                  <Plus className="w-3 h-3 ml-1.5 opacity-0 group-hover:opacity-100 shrink-0" />
                 </div>
 
                 <div
@@ -249,7 +256,7 @@ export function Sidebar({
                     isCollapsed ? "hidden" : "block"
                   }`}
                 >
-                  <div className="flex flex-col">
+                  <div className="flex flex-col gap-1">
                     {cat.channels.map((channel) => {
                       const isActive =
                         activeChannel === channel.id ||
@@ -269,33 +276,38 @@ export function Sidebar({
                         >
                           <button
                             onClick={() => handleChannelClick(channel.id)}
-                            className={`group w-full flex items-center justify-between px-2.5 py-1.5 mb-[2px] rounded-[4px] focus-visible:outline-none cursor-pointer ${
+                            className={`group relative w-full flex items-center justify-between px-2.5 py-1.5 rounded-[5px] border transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none cursor-pointer active:scale-[0.98] ${
                               isTarget
-                                ? "bg-primary text-primary-foreground border border-primary z-50 relative animate-pulse"
+                                ? "bg-primary text-primary-foreground border-primary z-50 relative animate-pulse shadow-sm"
                                 : isActive
-                                ? "bg-muted text-foreground font-bold border border-border"
-                                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground border border-transparent"
+                                ? "bg-primary/15 text-foreground font-black italic border-primary/50 shadow-xs"
+                                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground border-transparent hover:border-border/60"
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              {channel.isLocked ? (
-                                <div className="relative flex items-center justify-center w-4 h-4 flex-shrink-0">
-                                  <Icon className="w-4 h-4" />
-                                  <GiPadlock
-                                    className={`w-2.5 h-2.5 absolute -bottom-1 -right-1 rounded-full p-[1px] ${
-                                      isTarget ? "bg-primary" : "bg-card"
-                                    }`}
-                                  />
-                                </div>
-                              ) : (
-                                <Icon className="w-4 h-4 flex-shrink-0" />
-                              )}
-                              <span className="text-[13px] leading-none pb-[1px] truncate">
+                            {isActive && !isTarget && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-primary"
+                              />
+                            )}
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <div
+                                className={`relative flex items-center justify-center w-6 h-6 rounded-[4px] border shrink-0 transition-colors ${
+                                  isTarget
+                                    ? "bg-white/20 border-white/40 text-white"
+                                    : isActive
+                                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                    : "bg-popover border-border text-muted-foreground group-hover:text-foreground group-hover:border-muted-foreground/50"
+                                }`}
+                              >
+                                <Icon className="w-3.5 h-3.5" />
+                              </div>
+                              <span className="text-[12.5px] uppercase tracking-wide leading-none truncate">
                                 {channel.label}
                               </span>
                               {channel.id === "notifications" && unreadCount > 0 && (
                                 <span
-                                  className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-black leading-[18px] text-center"
+                                  className="ml-auto min-w-[18px] h-[18px] px-1 rounded-[3px] bg-destructive text-destructive-foreground text-[10px] font-black leading-[18px] text-center tabular-nums"
                                   aria-label={`${unreadCount} unread notifications`}
                                 >
                                   {unreadCount > 99 ? "99+" : unreadCount}

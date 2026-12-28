@@ -105,17 +105,17 @@ export function ExtraNoticesChannel() {
         .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
       `}</style>
 
-      <div className="flex flex-col md:flex-row gap-8 max-w-6xl mx-auto w-full h-full p-6 md:p-8 overflow-hidden">
+      <div className="flex flex-col lg:flex-row gap-6 max-w-6xl mx-auto w-full h-full p-4 md:p-6 overflow-hidden">
         {/* Sidebar Navigation now hides on lg (1024px) to make room for calculator overlay */}
-        <nav className="hidden lg:flex flex-col w-64 shrink-0 sticky top-0 self-start pt-2 z-10">
-          <div className="flex items-center gap-2.5 mb-6 text-foreground">
+        <nav className="hidden lg:flex flex-col w-64 shrink-0 sticky top-0 self-start z-10 game-chamfer border-2 border-border bg-card p-4 shadow-sm">
+          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b-2 border-border text-foreground">
             <IconMegaphone className="w-5 h-5 text-primary" />
-            <h2 className="text-[15px] font-black uppercase tracking-wider">
+            <h2 className="text-[14px] font-black italic uppercase tracking-wider">
               Intelligence
             </h2>
           </div>
 
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             <div className="relative w-full">
               <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
@@ -126,35 +126,41 @@ export function ExtraNoticesChannel() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search notices…"
                 aria-label="Search notices"
-                className="w-full bg-input border border-border rounded-[4px] pl-9 pr-4 py-2 text-base sm:text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus:border-primary transition-colors shadow-inner"
+                className="w-full bg-input border-2 border-border game-chamfer-sm pl-9 pr-4 py-2 text-base sm:text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus:border-primary transition-colors shadow-inner"
               />
             </div>
 
-            <div className="flex flex-col gap-1 border-l-2 border-border pl-4">
+            <div className="flex flex-col gap-2">
               <button
+                type="button"
                 onClick={() => setActiveFilter("all")}
-                className={`text-left text-[13px] font-bold py-1.5 transition-colors focus-visible:outline-none flex items-center justify-between cursor-pointer ${
+                className={`game-skew ${activeFilter === "all" ? "game-sheen" : ""} px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none flex items-center justify-between cursor-pointer ${
                   activeFilter === "all"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
                 }`}
               >
-                All Notices
-                <span className="text-[10px] bg-muted px-2 py-0.5 rounded-[2px] font-mono border border-border">
-                  {notices?.length || 0}
+                <span className="game-unskew flex items-center justify-between w-full">
+                  <span>All Notices</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 font-mono ${activeFilter === "all" ? "bg-black/25 text-white" : "bg-muted text-muted-foreground"}`}>
+                    {notices?.length || 0}
+                  </span>
                 </span>
               </button>
               <button
+                type="button"
                 onClick={() => setActiveFilter("pinned")}
-                className={`text-left text-[13px] font-bold py-1.5 transition-colors focus-visible:outline-none flex items-center justify-between cursor-pointer ${
+                className={`game-skew ${activeFilter === "pinned" ? "game-sheen" : ""} px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none flex items-center justify-between cursor-pointer ${
                   activeFilter === "pinned"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
                 }`}
               >
-                Pinned Highlights
-                <span className="text-[10px] bg-muted px-2 py-0.5 rounded-[2px] font-mono border border-border">
-                  {Object.values(pinnedTitles).filter(Boolean).length}
+                <span className="game-unskew flex items-center justify-between w-full">
+                  <span>Pinned</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 font-mono ${activeFilter === "pinned" ? "bg-black/25 text-white" : "bg-muted text-muted-foreground"}`}>
+                    {Object.values(pinnedTitles).filter(Boolean).length}
+                  </span>
                 </span>
               </button>
             </div>
@@ -162,30 +168,80 @@ export function ExtraNoticesChannel() {
         </nav>
 
         {/* Added min-w-0 to prevent flexbox crushing */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 pb-16 flex flex-col gap-8 z-10 min-w-0">
-          {/* Intro */}
-          <div className="flex flex-col gap-3">
-            <h1 className="text-[28px] md:text-[32px] font-black text-foreground tracking-tight">
-              Extra Notices
-            </h1>
-            <p className="text-[15px] text-muted-foreground leading-relaxed max-w-3xl font-medium">
-              Official market updates, manipulation warnings, and trading
-              guidelines directly from the Value List Team.
-            </p>
+        <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 md:pr-2 pb-16 flex flex-col gap-6 z-10 min-w-0">
+          {/* Header Banner */}
+          <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-md shrink-0">
+            <div className="game-header-bar relative overflow-hidden px-5 py-3.5 border-b-2 border-border flex items-center justify-between gap-3">
+              <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
+              <div className="relative z-10 flex items-center gap-2.5">
+                <IconMegaphone className="w-5 h-5 text-white shrink-0" />
+                <h1 className="text-xl md:text-2xl font-black italic uppercase tracking-wider text-white game-text-outline">
+                  Extra Notices
+                </h1>
+              </div>
+              <span className="relative z-10 game-skew px-2.5 py-0.5 bg-black/40 border-2 border-white/25 text-[11px] font-black italic uppercase text-white tabular-nums">
+                <span className="game-unskew block">{processedNotices.length} Shown</span>
+              </span>
+            </div>
+            <div className="px-5 py-3 bg-popover/40 flex flex-col gap-3">
+              <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
+                Official market updates, manipulation warnings, and trading rules.
+              </p>
+              {/* Mobile/Tablet Search + Filter */}
+              <div className="flex lg:hidden flex-col sm:flex-row gap-2">
+                <div className="relative flex-1">
+                  <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search notices…"
+                    aria-label="Search notices"
+                    className="w-full bg-input border-2 border-border game-chamfer-sm pl-9 pr-3 py-1.5 text-[13px] text-foreground outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFilter("all")}
+                    className={`game-skew px-3 py-1.5 border-2 text-[11px] font-black italic uppercase cursor-pointer ${
+                      activeFilter === "all"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-card border-border text-muted-foreground"
+                    }`}
+                  >
+                    <span className="game-unskew block">All ({notices?.length || 0})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveFilter("pinned")}
+                    className={`game-skew px-3 py-1.5 border-2 text-[11px] font-black italic uppercase cursor-pointer ${
+                      activeFilter === "pinned"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-card border-border text-muted-foreground"
+                    }`}
+                  >
+                    <span className="game-unskew block">
+                      Pinned ({Object.values(pinnedTitles).filter(Boolean).length})
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Fire Zio's Briefing */}
-          <div className="bg-card border border-border rounded-[6px] p-5 flex items-start gap-4 shadow-sm">
+          <div className="bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm p-4 md:p-5 flex items-start gap-4 shadow-sm shrink-0">
             <img
               src={FIRE_ZIO_AVATAR}
-              className="w-12 h-12 rounded-[4px] object-cover shrink-0 border border-border"
+              className="w-12 h-12 game-chamfer-sm object-cover shrink-0 border-2 border-border"
               alt="Fire Zio"
             />
             <div className="flex flex-col gap-1">
-              <span className="text-[12px] font-bold text-foreground uppercase tracking-widest">
+              <span className="text-[12px] font-black italic text-foreground uppercase tracking-widest">
                 Fire Zio's Briefing
               </span>
-              <p className="text-muted-foreground text-[14px] leading-relaxed italic">
+              <p className="text-muted-foreground text-[13.5px] leading-relaxed italic">
                 "Read these notices before you open your mouth in the trading
                 channels. If you ask a question that is already answered here,
                 don't expect me to be nice about it."
@@ -195,11 +251,11 @@ export function ExtraNoticesChannel() {
 
           {/* Notices Feed */}
           {processedNotices.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 border border-border rounded-[6px] bg-card text-center px-4">
-              <div className="w-12 h-12 bg-muted rounded-[6px] border border-border flex items-center justify-center mb-3">
+            <div className="flex flex-col items-center justify-center py-14 border-2 border-border game-chamfer bg-card text-center px-4">
+              <div className="w-12 h-12 bg-muted game-chamfer-sm border-2 border-border flex items-center justify-center mb-3">
                 <IconInbox className="w-6 h-6 text-muted-foreground" />
               </div>
-              <p className="text-foreground text-[15px] font-bold tracking-tight">
+              <p className="text-foreground text-[15px] font-black italic uppercase tracking-wide">
                 {notices.length === 0
                   ? "No Active Notices"
                   : "No Matches Found"}
@@ -216,14 +272,14 @@ export function ExtraNoticesChannel() {
                     setSearchQuery("");
                     setActiveFilter("all");
                   }}
-                  className="mt-4 px-3.5 py-1.5 rounded-[5px] bg-secondary hover:bg-accent text-foreground text-[12px] font-bold border border-border transition-colors cursor-pointer"
+                  className="game-skew game-sheen mt-4 px-4 py-1.5 bg-primary text-primary-foreground text-[12px] font-black italic uppercase tracking-wider border-2 border-white/25 transition-colors cursor-pointer"
                 >
-                  Reset Filters
+                  <span className="game-unskew block">Reset Filters</span>
                 </button>
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
               {processedNotices.map((notice, idx) => {
                 const { icon: Icon, color } = getStyleForNotice(notice.title);
                 const isPinned = pinnedTitles[notice.title];
@@ -232,41 +288,37 @@ export function ExtraNoticesChannel() {
                 return (
                   <article
                     key={idx}
-                    className="group relative bg-card border border-border rounded-[6px] overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:border-primary/50 hover:shadow-md hover:-translate-y-[2px]"
+                    className="group relative bg-card border-2 border-border game-chamfer overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:border-primary/60 hover:shadow-md hover:-translate-y-[2px]"
+                    style={{ borderLeft: `4px solid ${activeColor}` }}
                   >
-                    {/* Semantic left border indicator */}
-                    <div
-                      className="absolute left-0 top-0 bottom-0 w-[4px]"
-                      style={{ backgroundColor: activeColor }}
-                    />
-
-                    <div className="p-5 pl-6 flex flex-col gap-3">
-                      <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
+                    <div className="p-4 md:p-5 flex flex-col gap-3">
+                      <div className="flex items-start justify-between gap-4 border-b-2 border-border pb-3">
                         <div className="flex items-center gap-3">
-                          <div className="p-1.5 rounded-[4px] bg-muted border border-border overflow-hidden">
+                          <div className="p-1.5 game-chamfer-sm bg-muted border-2 border-border overflow-hidden">
                             <Icon
                               className="w-4 h-4 group-hover:scale-110 transition-transform duration-300"
                               style={{ color: activeColor }}
                             />
                           </div>
-                          <h3 className="text-[15px] font-bold text-foreground tracking-tight">
+                          <h3 className="text-[15px] font-black italic uppercase tracking-tight text-foreground">
                             {notice.title}
                           </h3>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex items-center gap-2.5 shrink-0">
                           {notice.date && (
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider font-mono">
                               {notice.date}
                             </span>
                           )}
                           <button
+                            type="button"
                             onClick={(e) => togglePin(notice.title, e)}
                             title={isPinned ? "Unpin notice" : "Pin notice"}
-                            className={`p-1.5 rounded-[4px] transition-colors focus-visible:outline-none cursor-pointer border ${
+                            className={`p-1.5 game-chamfer-sm transition-colors focus-visible:outline-none cursor-pointer border-2 ${
                               isPinned
-                                ? "bg-muted text-[#FAA61A] border-[#FAA61A]/30"
-                                : "bg-transparent border-transparent text-muted-foreground hover:bg-muted hover:text-foreground hover:border-border"
+                                ? "bg-[#FAA61A]/15 text-[#FAA61A] border-[#FAA61A]/60"
+                                : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
                             }`}
                           >
                             <IconPin
@@ -277,7 +329,7 @@ export function ExtraNoticesChannel() {
                         </div>
                       </div>
 
-                      <div className="text-[14px] text-muted-foreground leading-relaxed whitespace-pre-wrap font-medium">
+                      <div className="text-[13.5px] text-muted-foreground leading-relaxed whitespace-pre-wrap font-medium">
                         {notice.content}
                       </div>
                     </div>

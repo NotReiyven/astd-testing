@@ -4,9 +4,10 @@ import { InventoryItem } from "../../../store/useInventoryStore";
 import { MasterUnit } from "../../../types";
 import { TIER_CONFIG, getTier, GRID_STATUS_CFG, getObtainability } from "../../../data";
 import { getUnitConservativeValue } from "./inventoryUtils";
-import { StatusIcon, JargonWrap } from "../shared/Formatters";
+import { JargonWrap } from "../shared/Formatters";
 import { UnitAvatar } from "../shared/UnitAvatar";
 import { useTradeStore } from "../../../store/useTradeStore";
+import { BrandLogo } from "../shared/BrandLogo";
 
 const IconPlus = ({ className }: { className?: string }) => (
   <svg
@@ -180,18 +181,20 @@ export const TradingCardSlot = memo(
           !isWishlist
         }
         onDragStart={handleDragStart}
-        className={`group relative flex flex-col h-full bg-card rounded-[8px] transition-[border-color,box-shadow,transform,opacity] duration-200 cursor-pointer overflow-hidden will-change-transform specular-card ${
+        className={`group relative flex flex-col h-full bg-card game-chamfer border-[3px] transition-[border-color,box-shadow,transform,opacity] duration-200 cursor-pointer overflow-hidden will-change-transform ${
           isSelected
             ? "border-primary ring-2 ring-primary scale-[0.98]"
             : isFullyStaged && !isWishlist
             ? "border-border opacity-50 hover:border-muted-foreground"
-            : "border-border hover:border-muted-foreground"
+            : "hover:-translate-y-1 hover:shadow-xl"
         }`}
-        style={{ "--hover-glow": tierColor } as React.CSSProperties}
+        style={{
+          borderColor: !isSelected && !(isFullyStaged && !isWishlist) ? `${tierColor}45` : undefined,
+        }}
       >
         {!isSelectMode && !isReadOnly && !isWishlist && (
           <div
-            className="absolute top-0 bottom-[35%] left-0 w-8 bg-card border-r border-border flex flex-col justify-center items-center py-2 gap-2 -translate-x-full group-hover:translate-x-0 transition-transform duration-200 z-50 rounded-br-[8px]"
+            className="absolute top-0 bottom-[35%] left-0 w-8 bg-card/95 border-r border-border flex flex-col justify-center items-center py-2 gap-2 [transform:translate3d(-100%,0,0)] group-hover:[transform:translate3d(0,0,0)] opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform z-50 rounded-br-[8px]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -221,40 +224,67 @@ export const TradingCardSlot = memo(
         )}
 
         <div
-          className="relative w-full overflow-hidden flex-shrink-0 border-b border-border bg-muted"
+          className="relative w-full overflow-hidden flex-shrink-0 bg-[#0b0c0e]"
           style={{ aspectRatio: "1/1", transform: "translateZ(0)" }}
         >
-          {dropCfg && !isSelected && (
-            <div className="absolute top-2 left-2 z-50">
-              <div
-                className="inline-flex items-center px-2 py-0.5 rounded-[4px] gap-1.5 shadow-xs font-mono font-bold tracking-wider uppercase text-[10.5px] select-none"
-                style={{
-                  background: dropCfg.bg,
-                  border: `1px solid ${dropCfg.border}`,
-                  color: dropCfg.color,
-                }}
-              >
-                <StatusIcon status={master.status} />
-                <span className="leading-none">
-                  {dropCfg.label}
-                </span>
-              </div>
-            </div>
-          )}
+          {/* Bottom vignette blending portrait into the nameplate */}
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none z-20" />
 
-          <div className="absolute top-2 right-2 z-50 flex items-center gap-1">
+          {/* Top-left hexagonal tier crest */}
+          <div
+            className="absolute top-2 left-2.5 z-30 inline-flex items-center gap-1.5 px-3 py-1 bg-[#0b0d17]/85 shadow-md pointer-events-none select-none"
+            style={{
+              clipPath: "polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%)",
+            }}
+          >
+            <span
+              className="w-2 h-2 rotate-45 shrink-0"
+              style={{ backgroundColor: tierColor }}
+            />
+            <span className="text-[10.5px] font-black italic uppercase tracking-wider text-white game-text-outline leading-none">
+              {tierKey}
+            </span>
+          </div>
+
+          {/* Top-right skewed badges (Obtainability + Lock + Qty) */}
+          <div className="absolute top-2 right-2.5 z-50 flex items-center gap-1.5">
+            <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0b0d17]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+              <span className="game-unskew flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    obtainability === "UNOB" ? "bg-[#ef4444]" : "bg-[#22c55e]"
+                  }`}
+                />
+                <span className="game-text-outline">{obtainability}</span>
+              </span>
+            </span>
+
             {item.is_pinned && !isReadOnly && !isWishlist && (
               <div
-                className="bg-popover text-foreground p-1 rounded-[4px] border border-border shadow-sm flex items-center justify-center"
+                className="text-[#FAA61A] game-text-outline flex items-center justify-center"
                 title="Locked"
               >
-                <GiPadlock className="w-3 h-3 fill-current" />
+                <GiPadlock className="w-3.5 h-3.5 fill-current" />
               </div>
             )}
             {!isWishlist && (
-              <div className="bg-popover text-foreground font-mono font-bold text-[11px] px-2 py-0.5 rounded-[4px] border border-border shadow-sm">
-                x{item.quantity}
+              <div className="game-skew bg-[#0b0d17]/85 text-white font-mono font-black text-[10px] px-2 py-1 rounded-[2px] shadow-sm leading-none">
+                <span className="game-unskew block game-text-outline">
+                  x{item.quantity}
+                </span>
               </div>
+            )}
+          </div>
+
+          {/* Overlaid Nameplate at portrait bottom edge */}
+          <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2 z-30 pointer-events-none">
+            <h3 className="text-[13px] md:text-[13.5px] font-black italic uppercase tracking-tight leading-tight text-white game-text-outline line-clamp-2">
+              {master.name}
+            </h3>
+            {master.subtitle && (
+              <p className="text-[10px] font-semibold truncate text-white/80 game-text-outline mt-0.5">
+                {master.subtitle}
+              </p>
             )}
           </div>
 
@@ -265,9 +295,6 @@ export const TradingCardSlot = memo(
             fallbackClassName="absolute inset-0 flex items-center justify-center text-white font-black text-4xl z-0"
             imageClassName="absolute inset-0 w-full h-full object-cover z-10 bg-transparent"
           />
-
-          <div className="absolute inset-0 pointer-events-none z-20 shadow-[inset_0_0_24px_rgba(0,0,0,0.4)]" />
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card via-card/50 to-transparent pointer-events-none z-20" />
 
           {isInTrade && !isSelectMode && (
             <div className="absolute inset-0 bg-background/75 z-[25] flex flex-col items-center justify-center pointer-events-none">
@@ -296,35 +323,38 @@ export const TradingCardSlot = memo(
           )}
         </div>
 
-        <div className="flex flex-col flex-1 p-[var(--card-p)] relative z-10 bg-card">
-          <div className="flex flex-col">
-            <div className="flex items-start gap-2">
-              <h3 className="text-[14px] font-extrabold tracking-tight leading-snug flex-1 min-w-0 line-clamp-2 text-foreground">
-                {master.name}
-              </h3>
-            </div>
-            <p className="text-[10px] font-bold uppercase tracking-wider leading-none mt-1 truncate text-muted-foreground">
-              {master.subtitle || "Official Unit"}
-            </p>
-            <div className="flex mt-2">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-muted border border-border text-foreground font-mono text-[9.5px] font-bold uppercase tracking-wider leading-none shadow-xs select-none">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    obtainability === "UNOB" ? "bg-[#ef4444]" : "bg-[#23a559]"
-                  }`}
-                />
-                <span>{obtainability}</span>
-              </span>
-            </div>
+        <div className="flex flex-col flex-1 px-2.5 pt-1.5 pb-2.5 gap-2 relative z-10 bg-card overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute -right-4 -bottom-4 opacity-[0.11] -rotate-12 z-0"
+            style={{ color: tierColor }}
+          >
+            <BrandLogo className="w-28 h-28" />
           </div>
 
-          <div className="flex flex-col mt-auto pt-3 w-full">
+          {dropCfg && !isSelected && (
+            <div className="relative z-10 flex items-center">
+              <div
+                className="game-skew game-sheen inline-flex items-center px-2 py-0.5 rounded-[2px] font-mono font-bold tracking-wider uppercase text-[9.5px] select-none transition-transform duration-150 hover:scale-105"
+                style={{
+                  background: dropCfg.bg,
+                  border: `1px solid ${dropCfg.border}`,
+                  color: "#ffffff",
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${dropCfg.bg} 35%, transparent)`,
+                }}
+              >
+                <span className="game-unskew leading-none game-text-outline">{dropCfg.label}</span>
+              </div>
+            </div>
+          )}
+
+          <div className="relative z-10 mt-auto flex flex-col gap-2 pt-1 w-full">
             <div
-              className="pl-2 border-l-[3px] w-full min-w-0 mb-1"
+              className="pl-2.5 border-l-[4px] w-full min-w-0"
               style={{ borderColor: tierColor }}
             >
               {displayVal === "Owner's Choice" ? (
-                <span className="text-[13px] md:text-[16px] font-black tracking-tight truncate block w-fit bg-foreground text-background px-1.5 py-0.5 rounded-[2px] uppercase">
+                <span className="text-[13px] md:text-[15px] font-black tracking-tight truncate block w-fit bg-foreground text-background px-1.5 py-0.5 rounded-[2px] uppercase">
                   <JargonWrap
                     title="Owner's Choice (O/C)"
                     tip="This unit is so rare the owner dictates the price. Value depends entirely on what they want."
@@ -333,23 +363,23 @@ export const TradingCardSlot = memo(
                   </JargonWrap>
                 </span>
               ) : (
-                <span className="text-[14px] md:text-[18px] font-black tracking-tighter tabular-nums text-foreground font-mono block w-full truncate">
+                <span className="text-[14px] md:text-[17px] font-black tracking-tighter tabular-nums text-foreground font-mono block w-full truncate">
                   {displayVal}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2 pt-3 mt-3 border-t border-border w-full font-mono min-w-0">
-              <div className="flex flex-col bg-muted border border-transparent rounded-[4px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 transition-colors min-w-0 overflow-hidden">
-                <span className="text-[10px] sm:text-[11px] font-medium text-muted-foreground mb-0.5 truncate">
+            <div className="grid grid-cols-2 gap-2 border-t-[3px] border-border/75 pt-2 font-mono min-w-0">
+              <div className="flex flex-col pr-2 min-w-0 overflow-hidden">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                   Rarity
                 </span>
                 <span className="text-[10.5px] sm:text-[11px] font-black text-foreground truncate">
                   {rarityDisplay}
                 </span>
               </div>
-              <div className="flex flex-col bg-muted border border-transparent rounded-[4px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 transition-colors min-w-0 overflow-hidden">
-                <span className="text-[10px] sm:text-[11px] font-medium text-muted-foreground mb-0.5 truncate">
+              <div className="flex flex-col pl-2 min-w-0 overflow-hidden">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                   Liquidity
                 </span>
                 <span className="text-[10.5px] sm:text-[11px] font-black text-foreground truncate">
