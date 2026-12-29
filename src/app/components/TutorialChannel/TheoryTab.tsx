@@ -13,6 +13,7 @@ import {
   GRID_STATUS_CFG,
 } from "../../../data";
 import { useUnits } from "../../../context/UnitContext";
+import { BrandLogo } from "../shared/BrandLogo";
 
 const AQUA_AVATAR_URL =
   "https://static.wikia.nocookie.net/allstartd/images/c/c7/Water_Goddess.png";
@@ -42,73 +43,140 @@ export function TheoryTab() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-6 max-w-6xl mx-auto h-full font-sans">
-      {/* Sidebar Navigation */}
-      <nav className="hidden lg:flex flex-col w-56 shrink-0 sticky top-0 self-start game-chamfer border-2 border-border bg-card p-4 shadow-sm">
-        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b-2 border-border text-foreground">
-          <GiOpenBook className="w-5 h-5 text-primary" />
-          <h2 className="text-[14px] font-black italic uppercase tracking-wider">
-            Market Guide
-          </h2>
-        </div>
-        <div className="flex flex-col gap-2">
-          {[
-            { id: "tags", label: "Market Tags" },
-            { id: "rarity", label: "Rarity Scale" },
-            { id: "liquidity", label: "Liquidity" },
-          ].map((item) => {
-            const active = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => scrollTo(item.id)}
-                className={`game-skew ${active ? "game-sheen" : ""} text-left px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none cursor-pointer ${
-                  active
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
-                }`}
-              >
-                <span className="game-unskew block">{item.label}</span>
-              </button>
-            );
-          })}
+    <div className="flex flex-col lg:flex-row gap-5 lg:gap-7 max-w-6xl mx-auto h-full font-sans">
+      {/* Mobile Quick Jump Strip */}
+      <div className="lg:hidden flex gap-2 overflow-x-auto hide-scrollbar py-1 px-1.5 shrink-0">
+        {[
+          { id: "tags", idx: "01", label: "Market Tags" },
+          { id: "rarity", idx: "02", label: "Rarity Scale" },
+          { id: "liquidity", idx: "03", label: "Liquidity" },
+        ].map((item) => {
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollTo(item.id)}
+              className={`p-skew p-hard-press px-3 py-1.5 border text-[10.5px] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer ${
+                active
+                  ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                  : "bg-card text-muted-foreground border-border-strong hover:text-foreground"
+              }`}
+            >
+              <span className="p-unskew flex items-center gap-1.5">
+                <span className="font-mono text-[9.5px] opacity-70">{item.idx}</span>
+                <span>{item.label}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Desktop Sidebar Navigation */}
+      <nav className="hidden lg:flex flex-col w-56 shrink-0 sticky top-0 self-start md:-rotate-[0.7deg]">
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/14 border border-foreground/28 p-cut-sm pointer-events-none"
+          />
+          <div className="relative z-10 p-cut-sm border border-border-strong bg-card overflow-hidden">
+            <div className="flex items-center gap-2.5 px-4 py-3.5 bg-background p-halftone border-b border-border-strong text-foreground">
+              <GiOpenBook className="w-4 h-4 shrink-0" />
+              <h2 className="text-[12px] font-black italic uppercase tracking-widest">
+                Market Guide
+              </h2>
+            </div>
+            <div className="flex flex-col gap-2.5 p-3.5">
+              {[
+                { id: "tags", idx: "01", label: "Market Tags" },
+                { id: "rarity", idx: "02", label: "Rarity Scale" },
+                { id: "liquidity", idx: "03", label: "Liquidity" },
+              ].map((item, idx) => {
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => scrollTo(item.id)}
+                    className={`p-skew p-hard-press text-left px-3 py-2 border text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer ${
+                      idx % 2 === 0 ? "-rotate-[0.6deg]" : "rotate-[0.6deg]"
+                    } ${
+                      active
+                        ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                        : "bg-popover/60 border-border-strong/60 text-muted-foreground hover:text-foreground hover:border-foreground"
+                    }`}
+                  >
+                    <span className="p-unskew flex items-center gap-2">
+                      <span className="font-mono text-[9.5px] opacity-70">{item.idx}</span>
+                      <span>{item.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </nav>
 
       <div
         id="theory-content"
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto custom-scrollbar pr-1 md:pr-2 pb-16 flex flex-col gap-8 min-w-0"
+        className="flex-1 overflow-y-auto custom-scrollbar pr-0.5 md:pr-2 pb-16 flex flex-col gap-8 min-w-0"
       >
         {/* Intro */}
         <div className="flex flex-col gap-4">
-          <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-md">
-            <div className="game-header-bar relative overflow-hidden px-5 py-3.5 border-b-2 border-border flex items-center gap-2.5">
-              <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
-              <GiOpenBook className="relative z-10 w-5 h-5 text-white shrink-0" />
-              <h1 className="relative z-10 text-xl md:text-2xl font-black italic uppercase tracking-wider text-white game-text-outline">
-                How Market Values Work
-              </h1>
-            </div>
-            <div className="px-5 py-3 bg-popover/40">
-              <p className="text-[13.5px] text-muted-foreground leading-relaxed max-w-3xl font-medium">
-                Raw value is only part of a trade. Check a unit&apos;s Status Tag, Rarity, and Liquidity before accepting an offer.
-              </p>
+          <div className="relative md:rotate-[0.25deg]">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/14 border border-foreground/28 p-panel pointer-events-none"
+            />
+            <div className="relative z-10 p-cut-sm sm:p-panel border border-border-strong bg-card overflow-hidden p-zine-hover">
+              <div className="relative overflow-hidden bg-background p-halftone px-4 sm:px-6 py-4 border-b border-border-strong flex items-center justify-between gap-3">
+                <BrandLogo className="pointer-events-none absolute -right-8 -top-10 w-40 h-40 text-foreground/[0.045] -rotate-[12deg]" />
+                <div className="relative z-10 flex flex-col gap-0.5">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                    ◆ Academy / Reference
+                  </span>
+                  <h1 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-foreground leading-none">
+                    How Market Values Work
+                  </h1>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:block absolute right-4 -bottom-5 text-[72px] font-black italic leading-none p-ghost-num opacity-45"
+                >
+                  03
+                </span>
+              </div>
+              <div className="px-4 sm:px-6 py-3 bg-card">
+                <p className="text-[13px] text-muted-foreground leading-relaxed max-w-3xl font-medium">
+                  Raw value is only part of a trade. Check a unit&apos;s Status Tag, Rarity, and Liquidity before accepting an offer.
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="bg-card border border-border rounded-[8px] p-4 flex items-start gap-4 shadow-sm">
-            <img
-              src={AQUA_AVATAR_URL}
-              alt="Goddess Aqua"
-              referrerPolicy="no-referrer"
-              className="w-12 h-12 rounded-[6px] border border-border object-cover object-top shrink-0 bg-muted"
-            />
-            <div className="flex flex-col gap-1">
-              <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
-                Goddess Aqua&apos;s Advice
-              </span>
+          <div className="relative bg-card border border-border-strong p-cut-sm p-4 flex items-start gap-3.5 sm:gap-4 p-zine-hover md:-rotate-[0.35deg] overflow-hidden">
+            <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 text-foreground/[0.035] -rotate-[12deg]" />
+            <div className="relative shrink-0 -rotate-[2.5deg]">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px]"
+              />
+              <img
+                src={AQUA_AVATAR_URL}
+                alt="Goddess Aqua"
+                referrerPolicy="no-referrer"
+                className="relative z-10 w-12 h-12 rounded-[2px] border border-border-strong object-cover object-top bg-muted"
+              />
+            </div>
+            <div className="relative z-10 flex flex-col gap-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                <span className="text-[11px] font-black uppercase tracking-widest text-foreground">
+                  Goddess Aqua&apos;s Advice
+                </span>
+              </div>
               <p className="text-[13px] text-muted-foreground leading-relaxed">
                 &ldquo;Listen up! Even if two units have the exact same value
                 number, a Rising unit with High Liquidity will get you rich,
@@ -120,26 +188,27 @@ export function TheoryTab() {
         </div>
 
         {/* Status Tags */}
-        <section id="section-tags" className="flex flex-col gap-4">
-          <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
-            <GiPriceTag className="w-5 h-5 text-primary" />
-            <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
+        <section id="section-tags" className="flex flex-col gap-3.5">
+          <div className="flex items-center gap-2.5 border-b border-border-strong pb-2.5">
+            <span className="font-mono text-[11px] font-bold text-muted-foreground">01</span>
+            <GiPriceTag className="w-4 h-4 text-foreground shrink-0" />
+            <h2 className="text-[17px] font-black italic uppercase tracking-tight text-foreground">
               Market Tags
             </h2>
           </div>
-          <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
+          <p className="text-[13px] text-muted-foreground leading-relaxed font-medium">
             Market tags show where a unit&apos;s price is heading based on
             recent trades. Taking a fair paper trade for a Dropping unit usually
             turns into a loss within a few days.
           </p>
 
-          <div className="bg-card border-2 border-border game-chamfer overflow-hidden shadow-sm">
+          <div className="bg-card border border-border-strong p-cut-sm overflow-hidden p-hard-shadow-sm">
             <div className="w-full overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-popover/70 text-muted-foreground text-[10px] uppercase tracking-widest border-b-2 border-border">
-                    <th className="px-5 py-3.5 font-black w-[150px]">Tag</th>
-                    <th className="px-5 py-3.5 font-black">What It Means</th>
+                  <tr className="bg-background p-halftone text-muted-foreground text-[10px] font-mono uppercase tracking-widest border-b border-border-strong">
+                    <th className="px-4 sm:px-5 py-3 font-bold w-[145px]">Tag</th>
+                    <th className="px-4 sm:px-5 py-3 font-bold">What It Means</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -151,9 +220,9 @@ export function TheoryTab() {
                       return (
                         <tr
                           key={t.slug}
-                          className="border-b-2 border-border last:border-0 hover:bg-muted/40 transition-colors"
+                          className="border-b border-border last:border-0 hover:bg-popover/40 transition-colors"
                         >
-                          <td className="px-5 py-3.5 align-middle">
+                          <td className="px-4 sm:px-5 py-3.5 align-middle">
                             <span
                               className="game-skew game-sheen text-xs font-black italic tracking-wider uppercase px-2.5 py-1 border-2 block text-center w-full shadow-xs select-none text-white"
                               style={{
@@ -164,7 +233,7 @@ export function TheoryTab() {
                               <span className="game-unskew block game-text-outline">{t.tag}</span>
                             </span>
                           </td>
-                          <td className="px-5 py-3.5 text-foreground text-[13px] leading-relaxed font-medium">
+                          <td className="px-4 sm:px-5 py-3.5 text-foreground/90 text-[13px] leading-relaxed font-medium">
                             {t.def}
                           </td>
                         </tr>
@@ -175,9 +244,9 @@ export function TheoryTab() {
                       {THEORY_STATUS_TAGS.map((t) => (
                         <tr
                           key={t.tag}
-                          className="border-b-2 border-border last:border-0 hover:bg-muted/40 transition-colors"
+                          className="border-b border-border last:border-0 hover:bg-popover/40 transition-colors"
                         >
-                          <td className="px-5 py-3.5 align-middle">
+                          <td className="px-4 sm:px-5 py-3.5 align-middle">
                             <span
                               className="game-skew game-sheen text-xs font-black italic tracking-wider uppercase px-2.5 py-1 border-2 block text-center w-full shadow-xs select-none text-white"
                               style={{
@@ -188,14 +257,14 @@ export function TheoryTab() {
                               <span className="game-unskew block game-text-outline">{t.tag}</span>
                             </span>
                           </td>
-                          <td className="px-5 py-3.5 text-foreground text-[13px] leading-relaxed font-medium">
+                          <td className="px-4 sm:px-5 py-3.5 text-foreground/90 text-[13px] leading-relaxed font-medium">
                             {t.def}
                           </td>
                         </tr>
                       ))}
 
-                      <tr className="bg-popover/70 text-muted-foreground text-[10px] uppercase tracking-widest border-y-2 border-border">
-                        <td colSpan={2} className="px-5 py-3 font-black">
+                      <tr className="bg-background p-halftone text-muted-foreground text-[10px] font-mono uppercase tracking-widest border-y border-border-strong">
+                        <td colSpan={2} className="px-4 sm:px-5 py-2.5 font-bold">
                           Secondary Multipliers
                         </td>
                       </tr>
@@ -203,9 +272,9 @@ export function TheoryTab() {
                       {THEORY_SECONDARY_TAGS.map((t) => (
                         <tr
                           key={t.tag}
-                          className="border-b-2 border-border last:border-0 hover:bg-muted/40 transition-colors"
+                          className="border-b border-border last:border-0 hover:bg-popover/40 transition-colors"
                         >
-                          <td className="px-5 py-3.5 align-middle">
+                          <td className="px-4 sm:px-5 py-3.5 align-middle">
                             <span
                               className="game-skew game-sheen text-xs font-black italic tracking-wider uppercase px-2.5 py-1 border-2 block text-center w-full shadow-xs select-none text-white"
                               style={{
@@ -216,7 +285,7 @@ export function TheoryTab() {
                               <span className="game-unskew block game-text-outline">{t.tag}</span>
                             </span>
                           </td>
-                          <td className="px-5 py-3.5 text-foreground text-[13px] leading-relaxed font-medium">
+                          <td className="px-4 sm:px-5 py-3.5 text-foreground/90 text-[13px] leading-relaxed font-medium">
                             {t.def}
                           </td>
                         </tr>
@@ -230,48 +299,49 @@ export function TheoryTab() {
         </section>
 
         {/* Rarity */}
-        <section id="section-rarity" className="flex flex-col gap-4">
-          <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
-            <GiFlame className="w-5 h-5 text-[#FAA61A]" />
-            <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
+        <section id="section-rarity" className="flex flex-col gap-3.5">
+          <div className="flex items-center gap-2.5 border-b border-border-strong pb-2.5">
+            <span className="font-mono text-[11px] font-bold text-muted-foreground">02</span>
+            <GiFlame className="w-4 h-4 text-foreground shrink-0" />
+            <h2 className="text-[17px] font-black italic uppercase tracking-tight text-foreground">
               Rarity Scale (0 to 20)
             </h2>
           </div>
-          <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
+          <p className="text-[13px] text-muted-foreground leading-relaxed font-medium">
             Rarity measures how few copies of a unit exist across the game.
             Scarce units hold their value much better over time than common
             units with temporary update hype.
           </p>
 
-          <div className="bg-card border-2 border-border game-chamfer overflow-hidden shadow-sm">
+          <div className="bg-card border border-border-strong p-cut-sm overflow-hidden p-hard-shadow-sm">
             <div className="w-full overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-popover/70 text-muted-foreground text-[10px] uppercase tracking-widest border-b-2 border-border">
-                    <th className="px-5 py-3.5 font-black w-[100px] text-center">
+                  <tr className="bg-background p-halftone text-muted-foreground text-[10px] font-mono uppercase tracking-widest border-b border-border-strong">
+                    <th className="px-4 sm:px-5 py-3 font-bold w-[100px] text-center">
                       Rarity
                     </th>
-                    <th className="px-5 py-3.5 font-black">Supply Level</th>
+                    <th className="px-4 sm:px-5 py-3 font-bold">Supply Level</th>
                   </tr>
                 </thead>
                 <tbody>
                   {THEORY_RARITY_SCALE.map((r) => (
                     <tr
                       key={r.val}
-                      className="border-b-2 border-border last:border-0 hover:bg-muted/40 transition-colors"
+                      className="border-b border-border last:border-0 hover:bg-popover/40 transition-colors"
                     >
-                      <td className="px-5 py-3 align-middle text-center bg-popover/50 border-r-2 border-border">
+                      <td className="px-4 sm:px-5 py-3 align-middle text-center bg-popover/30 border-r border-border">
                         <span
-                          className="game-skew inline-block text-[12px] font-black font-mono px-2.5 py-0.5 border border-white/20"
+                          className="p-skew inline-block text-[11.5px] font-black font-mono px-2.5 py-0.5 border border-black/20"
                           style={{
                             backgroundColor: r.color,
                             color: r.textColor,
                           }}
                         >
-                          <span className="game-unskew block">{r.val}</span>
+                          <span className="p-unskew block">{r.val}</span>
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-foreground text-[13px] leading-relaxed font-medium">
+                      <td className="px-4 sm:px-5 py-3 text-foreground/90 text-[13px] leading-relaxed font-medium">
                         {r.def}
                       </td>
                     </tr>
@@ -283,51 +353,54 @@ export function TheoryTab() {
         </section>
 
         {/* Liquidity */}
-        <section id="section-liquidity" className="flex flex-col gap-4">
-          <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
-            <GiWaterDrop className="w-5 h-5 text-[#23a559]" />
-            <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
+        <section id="section-liquidity" className="flex flex-col gap-3.5">
+          <div className="flex items-center gap-2.5 border-b border-border-strong pb-2.5">
+            <span className="font-mono text-[11px] font-bold text-muted-foreground">03</span>
+            <GiWaterDrop className="w-4 h-4 text-foreground shrink-0" />
+            <h2 className="text-[17px] font-black italic uppercase tracking-tight text-foreground">
               Liquidity
             </h2>
           </div>
-          <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
+          <p className="text-[13px] text-muted-foreground leading-relaxed font-medium">
             Liquidity tells you how fast you can trade a unit away at its listed
             value.{" "}
             <strong className="text-foreground">Paper value does not matter without liquidity.</strong> A
             high-value unit with Low liquidity can take weeks to find a buyer.
           </p>
 
-          <div className="bg-card border-2 border-border game-chamfer overflow-hidden shadow-sm">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-popover/70 text-muted-foreground text-[10px] uppercase tracking-widest border-b-2 border-border">
-                  <th className="px-5 py-3.5 font-black w-[120px] text-center">
-                    Score
-                  </th>
-                  <th className="px-5 py-3.5 font-black">What to Expect</th>
-                </tr>
-              </thead>
-              <tbody>
-                {THEORY_LIQUIDITY_SCALE.map((s) => (
-                  <tr
-                    key={s.val}
-                    className="border-b-2 border-border last:border-0 hover:bg-muted/40 transition-colors"
-                  >
-                    <td className="px-5 py-3 align-middle text-center bg-popover/50 border-r-2 border-border">
-                      <span
-                        className="text-[12px] font-black italic uppercase font-mono px-2 py-1"
-                        style={{ color: s.color }}
-                      >
-                        {s.val}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-foreground text-[13px] font-medium">
-                      {s.def}
-                    </td>
+          <div className="bg-card border border-border-strong p-cut-sm overflow-hidden p-hard-shadow-sm">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-background p-halftone text-muted-foreground text-[10px] font-mono uppercase tracking-widest border-b border-border-strong">
+                    <th className="px-4 sm:px-5 py-3 font-bold w-[120px] text-center">
+                      Score
+                    </th>
+                    <th className="px-4 sm:px-5 py-3 font-bold">What to Expect</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {THEORY_LIQUIDITY_SCALE.map((s) => (
+                    <tr
+                      key={s.val}
+                      className="border-b border-border last:border-0 hover:bg-popover/40 transition-colors"
+                    >
+                      <td className="px-4 sm:px-5 py-3 align-middle text-center bg-popover/30 border-r border-border">
+                        <span
+                          className="text-[11.5px] font-black uppercase font-mono px-2 py-1"
+                          style={{ color: s.color }}
+                        >
+                          {s.val}
+                        </span>
+                      </td>
+                      <td className="px-4 sm:px-5 py-3 text-foreground/90 text-[13px] font-medium">
+                        {s.def}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>

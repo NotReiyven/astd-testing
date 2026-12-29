@@ -36,7 +36,7 @@ function formatRelativeTime(timestamp: number): string {
 }
 
 const DEFAULT_LABELS: Record<StatusPillState, string> = {
-  syncing: "Syncing\u2026",
+  syncing: "Updating...",
   synced: "Live",
   offline: "Offline \u00B7 Local cache",
   warning: "Degraded",

@@ -152,18 +152,23 @@ export function TradeNotices({
     if (data.details.length === 0) return null;
 
     const isGive = type === "give";
-    const accentColor = isGive ? "#FAA61A" : "var(--primary)";
     const title = isGive ? "You Give" : "You Get";
 
     return (
-      <div className="flex flex-col gap-2.5 mt-3 p-3 rounded-[6px] bg-popover/40 border border-border">
+      <div className="flex flex-col gap-2.5 mt-3 p-3 rounded-[2px] bg-background border border-border-strong">
         <div className="flex items-center gap-2">
-          <h4
-            className="text-[11px] font-extrabold uppercase tracking-widest"
-            style={{ color: accentColor }}
+          <span
+            className={`p-skew inline-flex items-center gap-1.5 px-2 py-[1px] border text-[10px] font-mono font-black uppercase tracking-wider ${
+              isGive
+                ? "bg-foreground text-background border-foreground"
+                : "bg-card text-foreground border-foreground/55"
+            }`}
           >
-            {title}
-          </h4>
+            <span className="p-unskew flex items-center gap-1">
+              {isGive && <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block" />}
+              {title}
+            </span>
+          </span>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -210,18 +215,18 @@ export function TradeNotices({
   };
 
   return (
-    <div className="mx-3 md:mx-4 mt-2 mb-6 bg-card border-2 border-border game-chamfer-sm flex flex-col shrink-0 shadow-sm overflow-hidden">
+    <div className="mx-3 md:mx-4 mt-2 mb-6 bg-card border border-border-strong p-cut-sm p-hard-shadow-sm flex flex-col shrink-0 overflow-hidden">
       <button
         type="button"
         onClick={() => {
           triggerHaptic("light");
           setIsBodyCollapsed((prev) => !prev);
         }}
-        className="flex items-center justify-between w-full bg-popover hover:bg-muted/60 px-4 py-3 border-b border-border transition-colors cursor-pointer focus-visible:outline-none"
+        className="flex items-center justify-between w-full bg-background p-halftone hover:bg-muted/40 px-4 py-3 border-b border-border-strong transition-colors cursor-pointer focus-visible:outline-none"
       >
         <div className="flex items-center gap-2">
-          <GiScrollUnfurled className="w-4 h-4 text-[#FAA61A]" />
-          <h3 className="text-[12px] font-extrabold text-foreground uppercase tracking-wider">
+          <GiScrollUnfurled className="w-4 h-4 text-foreground" />
+          <h3 className="text-[11.5px] font-black italic text-foreground uppercase tracking-[0.1em]">
             Trade Notices
           </h3>
         </div>
@@ -243,10 +248,10 @@ export function TradeNotices({
       {!isBodyCollapsed && (
         <div className="p-4 flex flex-col gap-1">
           {hasVisibleMomentum && (
-            <div className="flex flex-col gap-2.5 bg-black/20 p-3 rounded-[6px] border border-border mb-1 shadow-inner">
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
+            <div className="flex flex-col gap-2.5 bg-background bg-canvas-dots p-3 rounded-[2px] border border-border-strong mb-1">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-[0.16em]">
                   Status Momentum Summary
                 </span>
               </div>

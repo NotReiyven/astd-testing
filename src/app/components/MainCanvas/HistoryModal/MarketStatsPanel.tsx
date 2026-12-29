@@ -4,12 +4,14 @@
 
 import { useMemo, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
 import { FiClock, FiBell, FiTrendingUp, FiTrendingDown } from "react-icons/fi";
 import { HistorySnapshot } from "../../../../hooks/useUnitHistory";
 import { MasterUnit } from "../../../../types";
 import { triggerHaptic } from "../../../../data/helpers";
 import { SnapshotDiffList } from "./SnapshotDiffList";
 import { Sparkline } from "../../InventoryChannel/Sparkline";
+import { BrandLogo } from "../../shared/BrandLogo";
 import {
   ChangedField,
   TimelineEvent,
@@ -84,16 +86,16 @@ function formatSinceLastVisit(timestamp?: number | null): string | null {
   const diffSec = Math.floor(diffMs / 1000);
   if (diffSec < 60) return "just now";
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} minute${diffMin === 1 ? "" : "s"} ago`;
+  if (diffMin < 60) return `${diffMin}m ago`;
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr} hour${diffHr === 1 ? "" : "s"} ago`;
+  if (diffHr < 24) return `${diffHr}h ago`;
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay === 1) return "yesterday";
-  if (diffDay < 30) return `${diffDay} days ago`;
+  if (diffDay < 30) return `${diffDay}d ago`;
   const diffMo = Math.floor(diffDay / 30);
-  if (diffMo < 12) return `${diffMo} month${diffMo === 1 ? "" : "s"} ago`;
+  if (diffMo < 12) return `${diffMo}mo ago`;
   const diffYr = Math.floor(diffDay / 365);
-  return `${diffYr} year${diffYr === 1 ? "" : "s"} ago`;
+  return `${diffYr}y ago`;
 }
 
 function InfoTooltip({
@@ -138,18 +140,14 @@ function InfoTooltip({
 
   const toggleTip = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse") return;
-    
-    if (tipPos) {
-      setTipPos(null);
-    } else {
-      openTip();
-    }
+    if (tipPos) setTipPos(null);
+    else openTip();
   };
 
   return (
     <div
       ref={wrapperRef}
-      className="w-full h-full flex flex-col cursor-help relative"
+      className="relative inline-flex"
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         hoverTimer.current = setTimeout(openTip, 200);
@@ -173,18 +171,16 @@ function InfoTooltip({
               }}
             />
             <div
-              className="px-3 py-2.5 rounded-[6px] pointer-events-none fixed z-[99999] -translate-x-1/2 -translate-y-full animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.8)] w-[220px]"
+              className="px-3 py-2 p-cut-sm pointer-events-none fixed z-[99999] -translate-x-1/2 -translate-y-full animate-fade-in p-hard-shadow-sm w-[220px] bg-popover border border-border-strong"
               style={{
                 top: tipPos.y,
                 left: tipPos.x,
-                background: "var(--popover)",
-                border: "1px solid var(--border)",
               }}
             >
-              <p className="text-[12px] font-bold text-foreground mb-1">
+              <p className="text-[11px] font-black uppercase tracking-wider text-foreground mb-0.5">
                 {title}
               </p>
-              <p className="text-[11.5px] font-medium leading-relaxed text-muted-foreground">
+              <p className="text-[11px] font-medium leading-snug text-muted-foreground">
                 {tip}
               </p>
             </div>
@@ -242,7 +238,6 @@ export function MarketStatsPanel({
   const fetchUserVotes = useUnitSentimentStore((s) => s.fetchUserVotes);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
 
-  // Re-sync sentiment when profile changes (e.g. guest logs in)
   useEffect(() => {
     void fetchAggregates([currentUnitId]);
     if (profile) {
@@ -254,12 +249,11 @@ export function MarketStatsPanel({
     (a) => a.unitId === currentUnitId
   );
 
+  const totalVotes = (sentiment?.upvotes ?? 0) + (sentiment?.downvotes ?? 0);
   const bullishPct = useMemo(() => {
-    if (!sentiment) return null;
-    const total = sentiment.upvotes + sentiment.downvotes;
-    if (total === 0) return null;
-    return Math.round((sentiment.upvotes / total) * 100);
-  }, [sentiment]);
+    if (!sentiment || totalVotes === 0) return null;
+    return Math.round((sentiment.upvotes / totalVotes) * 100);
+  }, [sentiment, totalVotes]);
 
   const handleSetAlert = (condition: "above" | "below") => {
     if (!profile) return;
@@ -281,27 +275,41 @@ export function MarketStatsPanel({
   };
 
   const sinceLabel = formatSinceLastVisit(diffSinceLastVisit?.timestamp);
+  const isOwnerChoice = currentValFormatted === "Owner's Choice";
 
   return (
-    <div className="lg:col-span-4 flex flex-col gap-5 min-w-0">
-      <section
-        aria-label="Current market statistics"
-        className="flex flex-col gap-2"
+    <aside
+      aria-label="Unit stats and actions"
+      className="relative flex flex-col gap-5 min-w-0 bg-background/70 p-halftone p-4 sm:p-5 lg:border-r border-border-strong overflow-hidden"
+    >
+      {/* Subtle ASTD Star watermark anchoring lower rail */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -left-14 bottom-4 opacity-[0.04] rotate-6 text-foreground"
       >
-        <div className="flex items-baseline justify-between gap-2 px-1">
-          <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
-            Market Statistics
-          </h3>
-          <span className="text-[11px] text-muted-foreground font-medium">
-            Select to switch chart
+        <BrandLogo className="w-56 h-56" />
+      </div>
+
+      {/* Persona Slanted Command Menu: Switch Chart Metric */}
+      <section className="relative z-10 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+            <h3 className="font-mono text-[10px] font-black text-foreground uppercase tracking-[0.2em]">
+              Select Metric
+            </h3>
+          </div>
+          <span className="font-mono text-[9.5px] text-muted-foreground uppercase tracking-wider">
+            Chart View
           </span>
         </div>
 
         <div
           role="tablist"
           aria-label="Select historical metric to chart"
-          className="game-chamfer-sm border border-border bg-card overflow-visible divide-y divide-border shadow-sm"
+          className="flex flex-col gap-2 px-2"
         >
+          {/* 01 VALUE */}
           <button
             type="button"
             role="tab"
@@ -310,187 +318,286 @@ export function MarketStatsPanel({
               triggerHaptic("light");
               setActiveMetric("value");
             }}
-            className={`w-full px-4 py-4 text-left transition-colors relative flex flex-col gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary rounded-t-[8px] ${
+            className={`relative p-skew text-left w-full border transition-[transform,color,border-color,box-shadow] cursor-pointer focus-visible:outline-none md:-rotate-[0.5deg] hover:rotate-0 ${
               activeMetric === "value"
-                ? "bg-muted/70"
-                : "hover:bg-muted/40"
+                ? "text-background border-foreground p-hard-shadow-sm"
+                : "bg-card/90 text-foreground border-border-strong hover:border-foreground"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-muted-foreground flex items-center gap-1.5">
-                Current Value
-                {activeMetric === "value" && (
-                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-primary text-primary-foreground font-bold leading-none">
-                    Active
+            {activeMetric === "value" && (
+              <>
+                <motion.span
+                  layoutId="history-metric-plate"
+                  transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  className="absolute inset-0 bg-foreground"
+                />
+                {/* Persona right-pointing chevron leading eye into chart stage */}
+                <span
+                  aria-hidden="true"
+                  className="hidden lg:block absolute -right-2.5 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[7px] border-y-transparent border-l-[9px] border-l-foreground z-20"
+                />
+              </>
+            )}
+            <div className="p-unskew relative z-10 px-3.5 pt-2.5 pb-2 flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`font-mono text-[10px] font-black ${
+                      activeMetric === "value"
+                        ? "text-background/65"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    01
+                  </span>
+                  <span className="text-[10.5px] font-black uppercase tracking-[0.16em]">
+                    Current Value
+                  </span>
+                </div>
+                {rangeSummary.valuePct !== null && (
+                  <span
+                    className={`font-mono text-[10px] font-black tabular-nums ${
+                      activeMetric === "value"
+                        ? "px-1.5 py-0.5 bg-background/15 text-background"
+                        : rangeSummary.valuePct >= 0
+                        ? "text-emerald-500"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {rangeSummary.valuePct >= 0 ? "+" : "-"}
+                    {Math.abs(rangeSummary.valuePct).toFixed(1)}%
                   </span>
                 )}
-              </span>
-              {rangeSummary.valuePct !== null && (
-                <span
-                  className={`text-[12px] font-bold font-mono px-1.5 py-0.5 rounded-[4px] border ${
-                    rangeSummary.valuePct >= 0
-                      ? "bg-[#23a559]/10 text-[#23a559] border-[#23a559]/20"
-                      : "bg-destructive/10 text-destructive border-destructive/20"
-                  }`}
-                >
-                  {rangeSummary.valuePct >= 0 ? "+" : "-"}
-                  {Math.abs(rangeSummary.valuePct).toFixed(1)}%
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[22px] sm:text-[26px] font-black italic font-mono tracking-tight truncate leading-none py-0.5 tabular-nums">
+                  {isOwnerChoice ? (
+                    <span
+                      className={
+                        activeMetric === "value"
+                          ? "bg-gradient-to-r from-[#7e22ce] via-[#be185d] to-[#b45309] bg-clip-text text-transparent"
+                          : "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent"
+                      }
+                    >
+                      Owner&apos;s Choice
+                    </span>
+                  ) : (
+                    currentValFormatted
+                  )}
                 </span>
+                {rangeSummary.valueDelta !== null &&
+                  rangeSummary.valueDelta !== 0 && (
+                    <span
+                      className={`font-mono text-[10px] font-bold shrink-0 tabular-nums ${
+                        activeMetric === "value"
+                          ? "text-background/70"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {rangeSummary.valueDelta > 0 ? "+" : "-"}
+                      {Math.abs(rangeSummary.valueDelta).toLocaleString()}
+                    </span>
+                  )}
+              </div>
+
+              {sparklineValues.length > 1 && (
+                <div className="mt-0.5 opacity-85">
+                  <Sparkline
+                    data={sparklineValues}
+                    baseline={sparklineBaseline ?? undefined}
+                    band={sparklineBand ?? undefined}
+                    color={
+                      activeMetric === "value"
+                        ? "var(--background)"
+                        : "var(--foreground)"
+                    }
+                    height={22}
+                    ariaLabel={`${currentUnit.name} value trend`}
+                  />
+                </div>
               )}
             </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[26px] font-black font-mono text-foreground tracking-tight truncate">
-                {currentValFormatted}
-              </span>
-              {rangeSummary.valueDelta !== null &&
-                rangeSummary.valueDelta !== 0 && (
-                  <span className="text-[12px] font-mono text-muted-foreground font-semibold">
-                    {rangeSummary.valueDelta > 0 ? "+" : "-"}
-                    {Math.abs(rangeSummary.valueDelta).toLocaleString()} (
-                    {rangeFilter})
-                  </span>
-                )}
-            </div>
-
-            {sparklineValues.length > 1 && (
-              <div className="mt-1.5 -mx-1">
-                <Sparkline
-                  data={sparklineValues}
-                  baseline={sparklineBaseline ?? undefined}
-                  band={sparklineBand ?? undefined}
-                  color="var(--primary)"
-                  height={48}
-                  ariaLabel={`${currentUnit.name} value trend`}
-                />
-              </div>
-            )}
           </button>
 
-          <div className="grid grid-cols-2 divide-x divide-border rounded-b-[8px]">
-            <div
-              className={`transition-colors relative flex flex-col cursor-pointer ${
-                activeMetric === "rarity"
-                  ? "bg-muted/70"
-                  : "hover:bg-muted/40"
-              }`}
+          {/* 02 RARITY & 03 LIQUIDITY */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMetric === "rarity"}
               onClick={() => {
                 triggerHaptic("light");
                 setActiveMetric("rarity");
               }}
-              role="tab"
-              aria-selected={activeMetric === "rarity"}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  triggerHaptic("light");
-                  setActiveMetric("rarity");
-                }
-              }}
-            >
-              <InfoTooltip
-                title="Rarity (0–20)"
-                tip="Determines absolute scarcity. Higher is better."
-              >
-                <div className="px-4 py-3.5 flex flex-col gap-1.5 w-full text-left">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[12px] font-semibold text-muted-foreground">
-                      Rarity
-                    </span>
-                    {activeMetric === "rarity" ? (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-[#4DB6AC]/20 text-[#4DB6AC] border border-[#4DB6AC]/40 font-bold leading-none">
-                        Active
-                      </span>
-                    ) : (
-                      rangeSummary.rarityDelta !== null &&
-                      rangeSummary.rarityDelta !== 0 && (
-                        <span className="text-[11px] font-mono font-bold text-[#4DB6AC]">
-                          {rangeSummary.rarityDelta > 0 ? "+" : "-"}
-                          {Math.abs(rangeSummary.rarityDelta)}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  <div className="flex items-baseline gap-1 font-mono">
-                    <span className="text-[20px] font-black text-[#4DB6AC]">
-                      {currentRarityVal}
-                    </span>
-                    <span className="text-[13px] text-muted-foreground font-semibold">
-                      / 20
-                    </span>
-                  </div>
-                </div>
-              </InfoTooltip>
-            </div>
-
-            <div
-              className={`transition-colors relative flex flex-col cursor-pointer ${
-                activeMetric === "liquidity"
-                  ? "bg-muted/70"
-                  : "hover:bg-muted/40"
+              className={`relative p-skew text-left border transition-[transform,color,border-color,box-shadow] cursor-pointer focus-visible:outline-none md:rotate-[0.65deg] hover:rotate-0 ${
+                activeMetric === "rarity"
+                  ? "text-background border-foreground p-hard-shadow-sm"
+                  : "bg-card/90 text-foreground border-border-strong hover:border-foreground"
               }`}
+            >
+              {activeMetric === "rarity" && (
+                <motion.span
+                  layoutId="history-metric-plate"
+                  transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  className="absolute inset-0 bg-foreground"
+                />
+              )}
+              <div className="p-unskew relative z-10 px-3 py-2.5 flex flex-col gap-0.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`font-mono text-[9.5px] font-black uppercase tracking-wider ${
+                      activeMetric === "rarity"
+                        ? "text-background/70"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    02 Rarity
+                  </span>
+                  {rangeSummary.rarityDelta !== null &&
+                    rangeSummary.rarityDelta !== 0 && (
+                      <span className="font-mono text-[9.5px] font-black tabular-nums">
+                        {rangeSummary.rarityDelta > 0 ? "+" : "-"}
+                        {Math.abs(rangeSummary.rarityDelta)}
+                      </span>
+                    )}
+                </div>
+                <div className="flex items-baseline gap-1 font-mono tabular-nums">
+                  <span className="text-[20px] font-black italic leading-none">
+                    {currentRarityVal}
+                  </span>
+                  <span
+                    className={`text-[11px] font-bold ${
+                      activeMetric === "rarity"
+                        ? "text-background/60"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    /20
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMetric === "liquidity"}
               onClick={() => {
                 triggerHaptic("light");
                 setActiveMetric("liquidity");
               }}
-              role="tab"
-              aria-selected={activeMetric === "liquidity"}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  triggerHaptic("light");
-                  setActiveMetric("liquidity");
-                }
-              }}
+              className={`relative p-skew text-left border transition-[transform,color,border-color,box-shadow] cursor-pointer focus-visible:outline-none md:-rotate-[0.5deg] hover:rotate-0 ${
+                activeMetric === "liquidity"
+                  ? "text-background border-foreground p-hard-shadow-sm"
+                  : "bg-card/90 text-foreground border-border-strong hover:border-foreground"
+              }`}
             >
-              <InfoTooltip
-                title="Liquidity"
-                tip="How fast you can find a buyer. High is better."
-              >
-                <div className="px-4 py-3.5 flex flex-col gap-1.5 w-full text-left">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[12px] font-semibold text-muted-foreground">
-                      Liquidity
-                    </span>
-                    {activeMetric === "liquidity" && (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-[#81C784]/20 text-[#81C784] border border-[#81C784]/40 font-bold leading-none">
-                        Active
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[18px] font-black font-mono text-[#81C784] truncate">
-                    {currentLiqVal}
-                  </span>
-                </div>
-              </InfoTooltip>
-            </div>
+              {activeMetric === "liquidity" && (
+                <motion.span
+                  layoutId="history-metric-plate"
+                  transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  className="absolute inset-0 bg-foreground"
+                />
+              )}
+              <div className="p-unskew relative z-10 px-3 py-2.5 flex flex-col gap-0.5 min-w-0">
+                <span
+                  className={`font-mono text-[9.5px] font-black uppercase tracking-wider ${
+                    activeMetric === "liquidity"
+                      ? "text-background/70"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  03 Liquidity
+                </span>
+                <span className="text-[16px] font-black italic uppercase font-mono truncate leading-tight">
+                  {currentLiqVal}
+                </span>
+              </div>
+            </button>
           </div>
         </div>
+      </section>
 
-        <div className="game-chamfer-sm border-2 border-border bg-card p-3 flex items-center justify-between gap-2 shadow-sm">
-          <div className="flex flex-col min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Community Sentiment
+      {/* Since Last Visit Strip */}
+      {diffSinceLastVisit &&
+        (diffSinceLastVisit.value ||
+          diffSinceLastVisit.status ||
+          diffSinceLastVisit.rarity) && (
+          <div className="relative z-10 border-t border-border-strong pt-4 flex flex-col gap-2">
+            <span className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-foreground flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rotate-45 bg-emerald-500" />
+              <FiClock className="w-3 h-3 text-muted-foreground" />
+              Since Last Visit
+              {sinceLabel && (
+                <span className="text-muted-foreground font-normal normal-case tracking-normal">
+                  ({sinceLabel})
+                </span>
+              )}
             </span>
-            <span className="text-[12px] font-medium text-foreground">
+            <div className="flex flex-col gap-1 text-[11.5px] font-mono bg-card border border-border-strong p-cut-sm p-2.5 md:-rotate-[0.35deg] p-zine-hover">
+              {diffSinceLastVisit.value && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">VAL</span>
+                  <span className="text-foreground tabular-nums">
+                    {typeof diffSinceLastVisit.value.old === "number"
+                      ? diffSinceLastVisit.value.old.toLocaleString()
+                      : String(diffSinceLastVisit.value.old)}{" "}
+                    →{" "}
+                    <strong>
+                      {typeof diffSinceLastVisit.value.new === "number"
+                        ? diffSinceLastVisit.value.new.toLocaleString()
+                        : String(diffSinceLastVisit.value.new)}
+                    </strong>
+                  </span>
+                </div>
+              )}
+              {diffSinceLastVisit.status && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">STS</span>
+                  <span className="text-foreground capitalize">
+                    {diffSinceLastVisit.status.old} →{" "}
+                    <strong>{diffSinceLastVisit.status.new}</strong>
+                  </span>
+                </div>
+              )}
+              {diffSinceLastVisit.rarity && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">RAR</span>
+                  <span className="text-foreground tabular-nums">
+                    {diffSinceLastVisit.rarity.old} →{" "}
+                    <strong>{diffSinceLastVisit.rarity.new}</strong>
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+      {/* Community Sentiment — Clean Hairline Block */}
+      <section className="relative z-10 border-t border-border-strong pt-4 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+              Sentiment
+            </span>
+            <span className="text-[12px] font-bold text-foreground mt-0.5 tabular-nums">
               {bullishPct !== null ? (
                 <>
-                  <strong className="font-bold">{bullishPct}%</strong> bullish
-                  {" · "}
-                  <span className="text-muted-foreground font-mono">
-                    {(sentiment?.upvotes ?? 0) + (sentiment?.downvotes ?? 0)}{" "}
-                    votes
+                  {bullishPct}% bullish{" "}
+                  <span className="text-muted-foreground font-mono text-[10.5px]">
+                    ({totalVotes})
                   </span>
                 </>
               ) : (
-                <span className="text-muted-foreground">
-                  No votes yet. Be the first.
+                <span className="text-muted-foreground font-medium">
+                  No votes yet
                 </span>
               )}
             </span>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
+
+          <div className="flex items-center gap-1.5 shrink-0 px-0.5">
             <InfoTooltip
               title="Vote Higher"
               tip="Predict this unit will rise in value next week."
@@ -500,14 +607,15 @@ export function MarketStatsPanel({
                 onClick={() => handleVote(1)}
                 aria-pressed={myVote === 1}
                 aria-label="Vote higher next week"
-                className={`flex items-center gap-1 px-2 py-1 rounded-[5px] border text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`p-skew p-hard-press px-2.5 py-1.5 border text-[10px] font-black uppercase tracking-wider cursor-pointer ${
                   myVote === 1
-                    ? "bg-[#23a559] text-white border-[#23a559]"
-                    : "bg-popover border-border text-muted-foreground hover:text-foreground"
+                    ? "bg-emerald-600 text-white border-emerald-400"
+                    : "bg-card border-border-strong text-muted-foreground hover:text-foreground hover:border-foreground"
                 }`}
               >
-                <FiTrendingUp className="w-3.5 h-3.5" />
-                Higher
+                <span className="p-unskew flex items-center gap-1 leading-none">
+                  <FiTrendingUp className="w-3 h-3" /> Up
+                </span>
               </button>
             </InfoTooltip>
             <InfoTooltip
@@ -519,174 +627,134 @@ export function MarketStatsPanel({
                 onClick={() => handleVote(-1)}
                 aria-pressed={myVote === -1}
                 aria-label="Vote lower next week"
-                className={`flex items-center gap-1 px-2 py-1 rounded-[5px] border text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`p-skew p-hard-press px-2.5 py-1.5 border text-[10px] font-black uppercase tracking-wider cursor-pointer ${
                   myVote === -1
-                    ? "bg-destructive text-white border-destructive"
-                    : "bg-popover border-border text-muted-foreground hover:text-foreground"
+                    ? "bg-[#b91c1c] text-white border-[#f87171]/60"
+                    : "bg-card border-border-strong text-muted-foreground hover:text-foreground hover:border-foreground"
                 }`}
               >
-                <FiTrendingDown className="w-3.5 h-3.5" />
-                Lower
+                <span className="p-unskew flex items-center gap-1 leading-none">
+                  <FiTrendingDown className="w-3 h-3" /> Dn
+                </span>
               </button>
             </InfoTooltip>
           </div>
         </div>
+
+        {/* Crisp Sentiment Ratio Bar */}
+        <div className="h-1.5 w-full bg-card border border-border-strong overflow-hidden">
+          {bullishPct !== null && (
+            <div
+              className="h-full bg-foreground transition-[width] duration-300"
+              style={{ width: `${bullishPct}%` }}
+            />
+          )}
+        </div>
       </section>
 
-      {diffSinceLastVisit &&
-        (diffSinceLastVisit.value ||
-          diffSinceLastVisit.status ||
-          diffSinceLastVisit.rarity) && (
-          <div className="bg-[#23a559]/10 border border-[#23a559]/30 rounded-[8px] p-4 flex flex-col gap-1.5 shadow-sm">
-            <span className="text-[12px] font-bold text-[#23a559] uppercase tracking-wider flex items-center gap-1.5">
-              <FiClock className="w-3.5 h-3.5" />
-              Since your last visit
-              {sinceLabel && (
-                <span className="text-[11px] font-mono font-medium text-[#23a559]/85 normal-case tracking-normal">
-                  ({sinceLabel})
-                </span>
-              )}
-            </span>
-            <div className="flex flex-col gap-1 text-[12.5px] font-mono">
-              {diffSinceLastVisit.value && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Value:</span>
-                  <span className="text-foreground">
-                    {typeof diffSinceLastVisit.value.old === "number"
-                      ? diffSinceLastVisit.value.old.toLocaleString()
-                      : String(diffSinceLastVisit.value.old)}{" "}
-                    →{" "}
-                    <strong className="font-bold">
-                      {typeof diffSinceLastVisit.value.new === "number"
-                        ? diffSinceLastVisit.value.new.toLocaleString()
-                        : String(diffSinceLastVisit.value.new)}
-                    </strong>
-                  </span>
-                </div>
-              )}
-              {diffSinceLastVisit.status && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Status:</span>
-                  <span className="text-foreground capitalize">
-                    {diffSinceLastVisit.status.old} →{" "}
-                    <strong className="font-bold">
-                      {diffSinceLastVisit.status.new}
-                    </strong>
-                  </span>
-                </div>
-              )}
-              {diffSinceLastVisit.rarity && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Rarity:</span>
-                  <span className="text-foreground">
-                    {diffSinceLastVisit.rarity.old} →{" "}
-                    <strong className="font-bold">
-                      {diffSinceLastVisit.rarity.new}
-                    </strong>
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-      <section className="game-chamfer-sm border-2 border-border bg-card p-4 flex flex-col gap-3 shadow-sm">
+      {/* Price Alerts */}
+      <section className="relative z-10 border-t border-border-strong pt-4 flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
-          <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
+          <h3 className="font-mono text-[10px] font-black text-foreground uppercase tracking-[0.2em]">
             Price Alerts
           </h3>
-          <FiBell className="w-4 h-4 text-muted-foreground" />
+          <FiBell className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
 
         {!profile ? (
-          <span className="text-[12.5px] text-muted-foreground">
-            Sign in with Discord to configure price alerts.
+          <span className="text-[11.5px] text-muted-foreground">
+            Sign in with Discord to set price alerts.
           </span>
         ) : (
           <>
-            <div className="flex items-center gap-1.5 w-full">
+            <div className="flex items-center gap-1.5 w-full pr-1">
               <input
                 type="number"
-                placeholder="Set target value..."
+                placeholder="Target value..."
                 value={alertValue}
                 onChange={(e) => setAlertValue(e.target.value)}
-                className="flex-1 min-w-0 bg-input border border-border rounded-[4px] px-2 py-1.5 text-[12px] text-foreground focus:outline-none focus:border-primary placeholder:text-[11px] placeholder:truncate"
+                className="flex-1 min-w-0 bg-card border border-border-strong rounded-[2px] px-2.5 py-1.5 text-[12px] font-mono text-foreground focus:outline-none focus:border-foreground placeholder:text-muted-foreground"
               />
               <button
+                type="button"
                 onClick={() => handleSetAlert("above")}
-                className="shrink-0 px-2 py-1.5 bg-muted hover:bg-[#23a559] hover:text-white rounded-[4px] text-[11px] font-bold transition-colors cursor-pointer"
+                className="p-skew p-hard-press shrink-0 px-2.5 py-1.5 bg-card hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground text-foreground text-[10px] font-black uppercase tracking-wider cursor-pointer"
               >
-                Above
+                <span className="p-unskew block leading-none">Above</span>
               </button>
               <button
+                type="button"
                 onClick={() => handleSetAlert("below")}
-                className="shrink-0 px-2 py-1.5 bg-muted hover:bg-rose-500 hover:text-white rounded-[4px] text-[11px] font-bold transition-colors cursor-pointer"
+                className="p-skew p-hard-press shrink-0 px-2.5 py-1.5 bg-card hover:bg-[#b91c1c] hover:text-white border border-border-strong hover:border-[#f87171]/60 text-foreground text-[10px] font-black uppercase tracking-wider cursor-pointer"
               >
-                Below
+                <span className="p-unskew block leading-none">Below</span>
               </button>
             </div>
 
             {currentUnitAlerts.map((alert, i) => (
               <div
                 key={i}
-                className="flex items-center justify-between bg-popover p-2.5 rounded-[4px] border border-border text-[12px]"
+                className="flex items-center justify-between bg-card px-2.5 py-2 rounded-[2px] border border-border-strong text-[11px] font-mono gap-2"
               >
-                <span className="text-muted-foreground">
-                  Alert when value is{" "}
-                  <strong className="text-foreground">{alert.condition}</strong>{" "}
+                <span className="text-muted-foreground truncate">
+                  <strong className="text-foreground uppercase">
+                    {alert.condition}
+                  </strong>{" "}
                   {alert.value?.toLocaleString()}
                   {alert.weeklyDigest && (
-                    <span className="ml-1 text-[10.5px] font-mono text-primary">
+                    <span className="ml-1 text-[9.5px] opacity-75">
                       (weekly)
                     </span>
                   )}
                 </span>
                 <button
+                  type="button"
                   onClick={() =>
                     removeAlert(profile.id, currentUnitId, alert.condition)
                   }
-                  className="text-destructive hover:underline text-[11px] cursor-pointer font-bold"
+                  className="text-red-400 hover:underline text-[10px] font-black uppercase cursor-pointer shrink-0"
                 >
-                  Remove
+                  Del
                 </button>
               </div>
             ))}
             {currentUnitAlerts.length === 0 && (
-              <span className="text-[11.5px] text-muted-foreground italic">
-                No active alerts for this unit.
+              <span className="text-[11px] text-muted-foreground font-mono">
+                No active alerts.
               </span>
             )}
           </>
         )}
       </section>
 
+      {/* Latest Shift / Snapshot Compare */}
       <section
         aria-label="Latest market shift and comparison"
-        className="game-chamfer-sm border-2 border-border bg-card p-4 flex flex-col gap-3 shadow-sm"
+        className="relative z-10 border-t border-border-strong pt-4 flex flex-col gap-2.5"
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <div className="flex items-center gap-2">
-              <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
-                {selectedPoint ? "Selected Snapshot" : "Latest Shift"}
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-mono text-[10px] font-black text-foreground uppercase tracking-[0.2em]">
+                {selectedPoint ? "Selected Snap" : "Latest Shift"}
               </h3>
               {selectedPoint && (
                 <button
                   type="button"
                   onClick={onResetSelection}
-                  className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                  className="font-mono text-[10px] font-bold text-foreground underline underline-offset-2 cursor-pointer"
                 >
-                  Reset to latest
+                  Reset
                 </button>
               )}
             </div>
             {activeShiftEvent ? (
-              <span className="text-[11.5px] font-mono text-muted-foreground font-medium">
+              <span className="text-[10.5px] font-mono text-muted-foreground truncate">
                 {activeShiftEvent.dateFormatted} ·{" "}
                 {activeShiftEvent.relativeTime}
               </span>
             ) : selectedPoint ? (
-              <span className="text-[11.5px] font-mono text-muted-foreground font-medium">
+              <span className="text-[10.5px] font-mono text-muted-foreground truncate">
                 {selectedPoint.fullDate} · {selectedPoint.relativeTime}
               </span>
             ) : null}
@@ -700,19 +768,21 @@ export function MarketStatsPanel({
                 setIsCompareOpen(!isCompareOpen);
               }}
               aria-expanded={isCompareOpen}
-              className={`px-2.5 py-1 rounded-[5px] text-[11.5px] font-bold border transition-colors cursor-pointer shrink-0 ${
+              className={`p-skew p-hard-press px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wider border cursor-pointer shrink-0 mr-0.5 ${
                 isCompareOpen
-                  ? "bg-primary/15 border-primary/40 text-primary"
-                  : "bg-popover border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                  ? "bg-foreground text-background border-foreground"
+                  : "bg-card border-border-strong text-muted-foreground hover:text-foreground hover:border-foreground"
               }`}
             >
-              {isCompareOpen ? "Hide Compare" : "Compare"}
+              <span className="p-unskew block leading-none">
+                {isCompareOpen ? "Close" : "Compare"}
+              </span>
             </button>
           )}
         </div>
 
         {activeShiftEvent ? (
-          <div className="pt-3 border-t border-border/60">
+          <div className="bg-card border border-border-strong p-cut-sm p-3 md:rotate-[0.3deg] p-zine-hover">
             <SnapshotDiffList
               curr={activeShiftEvent.snap}
               prev={activeShiftEvent.prev}
@@ -721,66 +791,63 @@ export function MarketStatsPanel({
             />
           </div>
         ) : selectedPoint ? (
-          <p className="text-[12.5px] text-muted-foreground pt-3 border-t border-border/60 leading-relaxed">
-            Initial baseline snapshot in this sequence (
+          <p className="text-[11.5px] text-muted-foreground bg-card border border-border-strong p-cut-sm p-3 leading-relaxed">
+            First recorded price (
             <span className="font-mono text-foreground font-bold">
               {selectedPoint.displayLabel}
             </span>
-            ). No prior snapshot to diff against.
+            ). No earlier entry to compare yet.
           </p>
         ) : (
-          <p className="text-[12.5px] text-muted-foreground leading-relaxed">
-            No recorded field changes in the {rangeFilter} window.
+          <p className="text-[11.5px] text-muted-foreground font-mono">
+            No field changes in {rangeFilter}.
           </p>
         )}
 
         {isCompareOpen && compareTargetCurr && compareTargetPrev && (
-          <div className="pt-4 border-t border-border flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-bold text-foreground uppercase tracking-wider">
-                  Snapshot Comparison
-                </span>
-                <div
-                  className="inline-flex items-center bg-card rounded-[5px] border border-border p-0.5"
-                  role="group"
-                  aria-label="Comparison baseline"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setCompareMode("previous")}
-                    className={`px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition-colors cursor-pointer ${
-                      compareMode === "previous"
-                        ? "bg-muted text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Prev Snapshot
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCompareMode("baseline")}
-                    className={`px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition-colors cursor-pointer ${
-                      compareMode === "baseline"
-                        ? "bg-muted text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Range Start
-                  </button>
-                </div>
+          <div className="bg-card border border-border-strong p-cut-sm p-3 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div
+                className="p-skew bg-background border border-border-strong p-0.5 inline-flex items-center gap-0.5"
+                role="group"
+                aria-label="Comparison baseline"
+              >
+                {(
+                  [
+                    { id: "previous", label: "Prev" },
+                    { id: "baseline", label: "Start" },
+                  ] as const
+                ).map((mode) => {
+                  const active = compareMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setCompareMode(mode.id)}
+                      className={`px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                        active
+                          ? "bg-foreground text-background"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span className="p-unskew block leading-none">
+                        {mode.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <span className="text-[11.5px] font-mono text-muted-foreground">
-                Comparing {formatShortDate(compareTargetPrev.recorded_at)} →{" "}
-                <strong className="text-foreground font-bold">
+              <span className="text-[10px] font-mono text-muted-foreground">
+                {formatShortDate(compareTargetPrev.recorded_at)} →{" "}
+                <strong className="text-foreground">
                   {compareTargetCurr.id === "live-now"
-                    ? "Current"
+                    ? "Now"
                     : formatShortDate(compareTargetCurr.recorded_at)}
                 </strong>
               </span>
             </div>
 
-            <div className="rounded-[6px] bg-background border border-border px-3 py-2 divide-y divide-border text-[12.5px]">
+            <div className="divide-y divide-border text-[11.5px] font-mono">
               {(
                 [
                   {
@@ -795,14 +862,12 @@ export function MarketStatsPanel({
                   },
                   {
                     label: "Rarity",
-                    before: `${compareTargetPrev.rarity ?? 0} / 20`,
-                    after: `${compareTargetCurr.rarity ?? 0} / 20`,
+                    before: `${compareTargetPrev.rarity ?? 0}/20`,
+                    after: `${compareTargetCurr.rarity ?? 0}/20`,
                   },
                   {
-                    label: "Liquidity",
-                    before: formatLiquidityLabel(
-                      compareTargetPrev.liquidity
-                    ),
+                    label: "Liq",
+                    before: formatLiquidityLabel(compareTargetPrev.liquidity),
                     after: formatLiquidityLabel(compareTargetCurr.liquidity),
                   },
                 ] as const
@@ -812,21 +877,18 @@ export function MarketStatsPanel({
                 return (
                   <div
                     key={row.label}
-                    className="py-2 flex items-center justify-between gap-2"
+                    className="py-1.5 flex items-center justify-between gap-2"
                   >
-                    <span className="text-[12px] font-medium text-muted-foreground">
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                       {row.label}
                     </span>
                     {isSame ? (
-                      <span className="font-mono text-[12px] text-muted-foreground capitalize">
-                        {row.after}{" "}
-                        <span className="text-[11px] opacity-60 font-sans">
-                          (unchanged)
-                        </span>
+                      <span className="text-muted-foreground capitalize">
+                        {row.after}
                       </span>
                     ) : (
-                      <span className="font-mono font-bold text-foreground capitalize">
-                        <span className="text-muted-foreground font-normal line-through decoration-muted-foreground/50">
+                      <span className="font-bold text-foreground capitalize tabular-nums">
+                        <span className="text-muted-foreground font-normal line-through opacity-60">
                           {row.before}
                         </span>{" "}
                         → {row.after}
@@ -840,34 +902,35 @@ export function MarketStatsPanel({
         )}
       </section>
 
+      {/* Unit Notes */}
       {hasUnitContext && (
         <section
           aria-label="Unit notice and market tags"
-          className="game-chamfer-sm border-2 border-border bg-card p-4 flex flex-col gap-3 shadow-sm"
+          className="relative z-10 border-t border-border-strong pt-4 flex flex-col gap-2"
         >
-          <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
+          <h3 className="font-mono text-[10px] font-black text-foreground uppercase tracking-[0.2em]">
             Unit Notes
           </h3>
           {currentUnit.notice && (
-            <p className="text-[13px] text-foreground/90 leading-relaxed font-medium bg-muted/50 p-3 rounded-[6px] border border-border">
+            <p className="text-[12.5px] text-foreground/90 leading-relaxed font-medium">
               {currentUnit.notice}
             </p>
           )}
           {currentUnit.secondaryTags &&
             currentUnit.secondaryTags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5 pt-1 px-0.5">
                 {currentUnit.secondaryTags.map((tag) => (
                   <span
                     key={tag}
-                    className="text-[11.5px] font-bold px-2.5 py-1 rounded-[4px] bg-muted text-muted-foreground border border-border"
+                    className="p-skew px-2.5 py-0.5 bg-card border border-border-strong text-[10px] font-black uppercase tracking-wider text-foreground"
                   >
-                    {tag}
+                    <span className="p-unskew block leading-none">{tag}</span>
                   </span>
                 ))}
               </div>
             )}
         </section>
       )}
-    </div>
+    </aside>
   );
 }

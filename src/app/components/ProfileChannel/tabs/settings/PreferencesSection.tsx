@@ -132,7 +132,7 @@ export function PreferencesSection({
               Danger Zone
             </span>
             <span className="text-[12px] text-muted-foreground">
-              Irreversible actions for your account. Once deleted, your ads,
+              Permanent account actions. Once deleted, your ads,
               inventory vault, and profile data cannot be recovered.
             </span>
           </div>

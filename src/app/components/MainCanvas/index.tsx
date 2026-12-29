@@ -12,7 +12,7 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowUp } from "lucide-react";
 import { useVirtualizer, defaultRangeExtractor } from "@tanstack/react-virtual";
 import { FilterKey, MasterUnit } from "../../../types";
-import { TIER_CONFIG, FILTERS, getTier } from "../../../data";
+import { FILTERS, getTier } from "../../../data";
 import { useUnits } from "../../../context/UnitContext";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useToastStore } from "../../../store/useToastStore";
@@ -31,6 +31,7 @@ import { useCanvasScroll } from "../../../hooks/useCanvasScroll";
 import { triggerHaptic } from "../../../data/helpers";
 import { EmptyState } from "../ui/EmptyState";
 import { UnitAvatar } from "../shared/UnitAvatar";
+import { BrandLogo } from "../shared/BrandLogo";
 
 export const MainCanvas = memo(function MainCanvas({
   activeTierFilter,
@@ -177,6 +178,7 @@ export const MainCanvas = memo(function MainCanvas({
 
   const [headerHeight, setHeaderHeight] = useState(80);
   const [cols, setCols] = useState(1);
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
 
   useEffect(() => {
     const container = document.getElementById("main-scroll-container");
@@ -184,6 +186,7 @@ export const MainCanvas = memo(function MainCanvas({
 
     const updateCols = (entry?: ResizeObserverEntry) => {
       let w = entry ? entry.contentRect.width : container.clientWidth;
+      setScrollbarWidth(Math.max(0, container.offsetWidth - container.clientWidth));
 
       let padding = 0;
       const styles = window.getComputedStyle(container);
@@ -373,7 +376,6 @@ export const MainCanvas = memo(function MainCanvas({
         case "welcome": return 150;
         case "search-stats": return 48;
         case "no-results": return 250;
-        case "tier-banner": return 90;
         case "sub-header": return 60;
         case "grid-row": return 300;
         case "list-row": return viewMode === "compact" ? 40 : 70;
@@ -410,10 +412,14 @@ export const MainCanvas = memo(function MainCanvas({
   }, [scrollToSection, flattenedItems, virtualizer]);
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-transparent relative z-10">
+    <div className="flex-1 flex flex-col overflow-hidden bg-canvas-dots relative z-10">
+      {/* Ambient BrandLogo star watermarks */}
+      <BrandLogo className="pointer-events-none absolute -bottom-24 -right-20 w-[520px] h-[520px] text-foreground/[0.03] -rotate-[14deg] z-0" />
+      <BrandLogo className="pointer-events-none hidden lg:block absolute top-32 -left-16 w-[250px] h-[250px] text-foreground/[0.02] rotate-[12deg] z-0" />
+
       <div
         ref={headerRef}
-        className="flex flex-col absolute top-0 left-0 right-0 w-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] z-30 shadow-sm translate-y-0 bg-card"
+        className="flex flex-col absolute top-0 left-0 right-0 w-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] z-30 translate-y-0 bg-card/95 backdrop-blur-sm"
       >
         <CanvasControls
           activeTierFilter={activeTierFilter}
@@ -435,12 +441,17 @@ export const MainCanvas = memo(function MainCanvas({
         />
 
         {(viewMode === "list" || viewMode === "compact") && !showSkeleton && (
-          <div className="w-full border-b border-border bg-popover px-[var(--panel-p)] py-2">
-            <ListHeaderRow
-              sortMode={sortMode}
-              setSortMode={setSortMode}
-              viewMode={viewMode}
-            />
+          <div
+            className="w-full border-b-2 border-foreground bg-background/95"
+            style={{ paddingRight: scrollbarWidth }}
+          >
+            <div className="w-full px-[var(--page-p)]">
+              <ListHeaderRow
+                sortMode={sortMode}
+                setSortMode={setSortMode}
+                viewMode={viewMode}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -480,19 +491,32 @@ export const MainCanvas = memo(function MainCanvas({
                   {item.type === "space-top" && (
                     <div className="pt-2">
                       {recentUnits.length > 0 && (
-                        <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar mb-2 py-1">
-                          <span className="text-[10px] font-black italic uppercase tracking-wider text-muted-foreground shrink-0">
-                            Recently Viewed
+                        <div className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar mb-2 py-1 px-0.5">
+                          <span className="p-skew bg-background border border-border-strong px-2 py-0.5 text-[9.5px] font-mono font-black uppercase tracking-wider text-muted-foreground shrink-0">
+                            <span className="p-unskew block leading-none">
+                              Recent
+                            </span>
                           </span>
-                          <div className="flex items-center gap-1.5">
-                            {recentUnits.map((u) => (
+                          <div className="flex items-center gap-2">
+                            {recentUnits.map((u, rIdx) => (
                               <button
                                 key={`recent-${u.id}`}
-                                onClick={() => useHistoryModalStore.getState().openModal(u.id)}
-                                className="game-chamfer-sm w-7 h-7 overflow-hidden border border-border hover:border-primary hover:scale-105 transition-all shrink-0 bg-muted relative cursor-pointer"
+                                type="button"
+                                onClick={() =>
+                                  useHistoryModalStore.getState().openModal(u.id)
+                                }
+                                className={`w-7 h-7 rounded-[2px] overflow-hidden border border-border-strong p-zine-hover shrink-0 bg-muted relative cursor-pointer ${
+                                  rIdx % 2 === 0
+                                    ? "md:-rotate-[2deg]"
+                                    : "md:rotate-[2deg]"
+                                }`}
                                 title={u.name}
                               >
-                                <UnitAvatar unitId={u.id} unitName={u.name} imageUrl={u.imageUrl} />
+                                <UnitAvatar
+                                  unitId={u.id}
+                                  unitName={u.name}
+                                  imageUrl={u.imageUrl}
+                                />
                               </button>
                             ))}
                           </div>
@@ -525,7 +549,7 @@ export const MainCanvas = memo(function MainCanvas({
                   )}
 
                   {item.type === "sub-header" && (
-                    <div className="pt-2 pb-2 sticky top-0 bg-background z-10 border-b border-border/50 -mx-[var(--page-p)] px-[var(--page-p)]">
+                    <div className="pt-2 pb-1.5 sticky top-0 bg-background/95 backdrop-blur-sm z-10 border-b border-border-strong/70 -mx-[var(--page-p)] px-[var(--page-p)]">
                       <TierSubHeader
                         label={item.label}
                         valueRange={item.range}
@@ -543,9 +567,10 @@ export const MainCanvas = memo(function MainCanvas({
                       }`}
                     >
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-[var(--gap-md)] w-full">
-                        {item.units.map((u) => (
+                        {item.units.map((u, uIdx) => (
                           <TierGridCard
                             key={u.id}
+                            index={virtualRow.index * 6 + uIdx}
                             unit={u}
                             searchQuery={item.searchQuery}
                             isSelectMode={isSelectMode}
@@ -558,9 +583,10 @@ export const MainCanvas = memo(function MainCanvas({
                   )}
 
                   {item.type === "list-row" && (
-                    <div className="py-[1px]">
+                    <div className="w-full">
                       <UnitListRow
                         unit={item.unit}
+                        index={virtualRow.index}
                         isLast={item.isLast}
                         searchQuery={item.searchQuery}
                         viewMode={viewMode}
@@ -591,9 +617,9 @@ export const MainCanvas = memo(function MainCanvas({
         type="button"
         aria-label="Scroll to top"
         onClick={scrollToTop}
-        className="absolute bottom-[90px] right-6 md:bottom-8 md:right-8 w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center shadow-lg transition-[transform,opacity] duration-300 ease-out hover:bg-primary/80 hover:-translate-y-1 z-50 opacity-0 translate-y-8 pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute bottom-[90px] right-6 md:bottom-8 md:right-8 w-11 h-11 bg-foreground text-background game-diamond border border-background/40 flex items-center justify-center drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] transition-[transform,opacity] duration-300 ease-out hover:-translate-y-1 z-50 opacity-0 translate-y-8 pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ArrowUp className="w-5 h-5" />
+        <ArrowUp className="w-5 h-5 game-undiamond" />
       </button>
     </div>
   );

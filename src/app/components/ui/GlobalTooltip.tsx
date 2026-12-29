@@ -207,18 +207,22 @@ export function GlobalTooltip() {
         left: pos.left,
       }}
     >
-      <div className="bg-popover text-popover-foreground border border-border-strong shadow-lg px-2.5 py-1.5 rounded-[6px] flex items-center gap-2 max-w-[min(20rem,calc(100vw-20px))] text-[12px] font-medium">
-        <span className="leading-snug break-words">{text}</span>
-        {shortcut && (
-          <kbd
-            translate="no"
-            className="bg-muted px-1.5 py-0.5 rounded-[4px] text-[10.5px] font-mono font-medium text-muted-foreground border border-border shrink-0"
-          >
-            {shortcut}
-          </kbd>
-        )}
+      <div className="bg-popover text-popover-foreground border border-border-strong shadow-lg px-2.5 py-2 rounded-[6px] flex flex-col gap-0.5 max-w-[min(18rem,calc(100vw-24px))] text-[12px] font-medium">
+        <div className="flex items-center justify-between gap-2">
+          <span className="leading-snug font-semibold text-foreground break-words">
+            {text}
+          </span>
+          {shortcut && (
+            <kbd
+              translate="no"
+              className="bg-muted px-1.5 py-0.5 rounded-[4px] text-[10.5px] font-mono font-medium text-muted-foreground border border-border shrink-0"
+            >
+              {shortcut}
+            </kbd>
+          )}
+        </div>
         {subtext && (
-          <span className="text-[11px] text-muted-foreground shrink-0">
+          <span className="text-[11px] text-muted-foreground leading-snug break-words">
             {subtext}
           </span>
         )}

@@ -36,7 +36,7 @@ export function GridValueDisplay({ unit }: { unit: GridUnit }) {
     !unit.valueDisplay.toLowerCase().startsWith("obtained")
   ) {
     return (
-      <span className="text-[14px] md:text-[22px] font-black tracking-tighter truncate text-foreground font-mono block w-full">
+      <span className="text-[14px] md:text-[21px] font-black tracking-tight truncate text-foreground font-mono block w-full leading-none py-0.5">
         {unit.valueDisplay}
       </span>
     );
@@ -51,7 +51,7 @@ export function GridValueDisplay({ unit }: { unit: GridUnit }) {
 
   if (displayNum !== null) {
     return (
-      <span className="text-[16px] md:text-[22px] font-black tracking-tighter tabular-nums text-foreground font-mono block w-full truncate">
+      <span className="text-[16px] md:text-[21px] font-black tracking-tight tabular-nums text-foreground font-mono block w-full truncate leading-none py-0.5">
         {displayNum.toLocaleString()}
       </span>
     );

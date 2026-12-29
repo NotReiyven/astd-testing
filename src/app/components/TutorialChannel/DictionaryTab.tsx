@@ -12,6 +12,14 @@ import {
   handleImageError,
 } from "../../../data";
 import { getAvatarStyle, getInitials } from "../TradeAnalyzer/summaryUtils";
+import { BrandLogo } from "../shared/BrandLogo";
+
+const SLANG_CHAOS = [
+  "md:-rotate-[0.6deg]",
+  "md:rotate-[0.5deg]",
+  "md:-rotate-[0.35deg]",
+  "md:rotate-[0.65deg]",
+];
 
 const FIRE_ZIO_AVATAR = getUnitAssetUrl("firezio") || "";
 
@@ -121,186 +129,216 @@ export function DictionaryTab() {
   const savedEntries = Object.entries(slangDict);
 
   return (
-    <div className="animate-fade-in pb-8 max-w-4xl mx-auto flex flex-col h-full gap-6 font-sans select-none">
-      <div className="bg-card border border-border rounded-[8px] p-4 md:p-5 shadow-sm flex items-start gap-4">
-        <img
-          src={FIRE_ZIO_AVATAR}
-          className="w-12 h-12 rounded-[6px] border border-border object-cover shrink-0"
-          alt="Fire Zio"
-        />
-        <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-            Fire Zio
-          </span>
+    <div className="animate-fade-in pb-10 max-w-4xl mx-auto flex flex-col h-full gap-5 sm:gap-6 font-sans select-none">
+      <div className="relative bg-card border border-border-strong p-cut-sm p-4 sm:p-5 p-zine-hover md:-rotate-[0.35deg] flex items-start gap-3.5 sm:gap-4 overflow-hidden">
+        <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 text-foreground/[0.035] -rotate-[12deg]" />
+        <div className="relative shrink-0 -rotate-[2.5deg]">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px]"
+          />
+          <img
+            src={FIRE_ZIO_AVATAR}
+            className="relative z-10 w-12 h-12 rounded-[2px] border border-border-strong object-cover bg-muted"
+            alt="Fire Zio"
+          />
+        </div>
+        <div className="relative z-10 flex flex-col gap-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+            <span className="text-[11px] font-black uppercase tracking-widest text-foreground">
+              Fire Zio
+            </span>
+          </div>
           <p className="text-muted-foreground text-[13px] italic font-medium leading-relaxed">
-            &ldquo;The Smart Parser uses this local dictionary to recognize your
+            &ldquo;The Smart Parser uses this dictionary to recognize your
             custom unit nicknames when you paste Discord trades. Saved
-            abbreviations stay in your browser.&rdquo;
+            abbreviations sync to your account when signed in, or stay in your
+            browser as a guest.&rdquo;
           </p>
         </div>
       </div>
 
-      <div className="bg-card border-2 border-border game-chamfer p-5 md:p-6 shadow-sm">
-        <div className="flex flex-col gap-1 mb-4 pb-2.5 border-b-2 border-border">
-          <h3 className="text-sm font-black italic text-foreground uppercase tracking-wider">
-            Add New Slang
-          </h3>
-          <p className="text-muted-foreground text-[12px]">
-            Link a short nickname or abbreviation to an official unit.
-          </p>
+      <div className="relative bg-card border border-border-strong p-hard-shadow overflow-visible md:rotate-[0.25deg]">
+        <div className="relative overflow-hidden bg-background p-halftone px-4 sm:px-6 py-4 border-b border-border-strong flex items-center justify-between gap-3">
+          <div className="relative z-10 flex flex-col gap-0.5">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+              Academy / Custom Slang
+            </span>
+            <h3 className="text-lg sm:text-xl font-black italic text-foreground uppercase tracking-tight leading-none">
+              Add New Slang
+            </h3>
+          </div>
+          <span
+            aria-hidden="true"
+            className="hidden sm:block absolute right-4 -bottom-4 text-[60px] font-black italic leading-none p-ghost-num opacity-45"
+          >
+            {String(savedEntries.length).padStart(2, "0")}
+          </span>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-4 relative">
-          <div className="flex-1 flex flex-col gap-2">
-            <label
-              htmlFor="custom-slang-key-input"
-              className="text-[10.5px] font-black italic text-muted-foreground uppercase tracking-wider pl-1 cursor-pointer"
-            >
-              Your Custom Slang
-            </label>
-            <input
-              id="custom-slang-key-input"
-              name="custom_slang_key"
-              value={newSlangKey}
-              onChange={(e) => setNewSlangKey(e.target.value)}
-              placeholder="e.g., 'fbg', 'flaw', 'udbz'…"
-              className="w-full bg-input border-2 border-border game-chamfer-sm px-4 py-2.5 text-base md:text-sm text-foreground outline-none placeholder-muted-foreground focus:border-primary transition-colors shadow-inner"
-            />
-          </div>
+        {/* Corner registration ticks matching editorial panels */}
+        <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2 border-foreground/70" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 w-2.5 h-2.5 border-b-2 border-r-2 border-foreground/70" />
 
-          <div
-            className="flex-1 flex flex-col gap-2 relative"
-            ref={dropdownRef}
-          >
-            <label
-              htmlFor="custom-slang-target-search"
-              className="text-[10.5px] font-black italic text-muted-foreground uppercase tracking-wider pl-1 cursor-pointer"
-            >
-              Target Official Unit
-            </label>
-            <div
-              className={`flex items-center bg-input game-chamfer-sm px-3 py-2.5 transition-colors border-2 shadow-inner ${
-                isDropdownOpen
-                  ? "border-primary"
-                  : "border-border"
-              }`}
-            >
-              <IconSearch className="w-4 h-4 text-muted-foreground mr-3 shrink-0" />
+        <div className="p-4 sm:p-6">
+          <p className="text-muted-foreground text-[12.5px] mb-4">
+            Link a short nickname or abbreviation to an official unit.
+          </p>
+
+          <div className="flex flex-col lg:flex-row gap-4 relative">
+            <div className="flex-1 flex flex-col gap-1.5">
+              <label
+                htmlFor="custom-slang-key-input"
+                className="text-[10px] font-black text-muted-foreground uppercase tracking-widest cursor-pointer"
+              >
+                Your Custom Slang
+              </label>
               <input
-                id="custom-slang-target-search"
-                name="custom_slang_target"
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setIsDropdownOpen(true);
-                  if (newSlangTargetId) setNewSlangTargetId("");
-                }}
-                onFocus={() => setIsDropdownOpen(true)}
-                placeholder="Search official database…"
-                className="bg-transparent text-base md:text-sm text-foreground w-full outline-none placeholder-muted-foreground"
+                id="custom-slang-key-input"
+                name="custom_slang_key"
+                value={newSlangKey}
+                onChange={(e) => setNewSlangKey(e.target.value)}
+                placeholder="e.g., 'fbg', 'flaw', 'udbz'..."
+                className="w-full bg-input border border-border-strong rounded-[2px] px-3.5 py-2.5 text-base md:text-sm text-foreground outline-none placeholder-muted-foreground focus:border-foreground transition-colors"
               />
-              {newSlangTargetId && (
-                <IconCheck className="w-4 h-4 text-[#23a559] ml-2 shrink-0" />
+            </div>
+
+            <div
+              className="flex-1 flex flex-col gap-1.5 relative"
+              ref={dropdownRef}
+            >
+              <label
+                htmlFor="custom-slang-target-search"
+                className="text-[10px] font-black text-muted-foreground uppercase tracking-widest cursor-pointer"
+              >
+                Target Official Unit
+              </label>
+              <div
+                className={`flex items-center bg-input rounded-[2px] px-3 py-2.5 transition-colors border ${
+                  isDropdownOpen
+                    ? "border-foreground"
+                    : "border-border-strong"
+                }`}
+              >
+                <IconSearch className="w-4 h-4 text-muted-foreground mr-2.5 shrink-0" />
+                <input
+                  id="custom-slang-target-search"
+                  name="custom_slang_target"
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setIsDropdownOpen(true);
+                    if (newSlangTargetId) setNewSlangTargetId("");
+                  }}
+                  onFocus={() => setIsDropdownOpen(true)}
+                  placeholder="Search official database..."
+                  className="bg-transparent text-base md:text-sm text-foreground w-full outline-none placeholder-muted-foreground"
+                />
+                {newSlangTargetId && (
+                  <IconCheck className="w-4 h-4 text-emerald-500 ml-2 shrink-0" />
+                )}
+              </div>
+
+              {isDropdownOpen && (
+                <div className="absolute top-[105%] left-0 right-0 max-h-[300px] overflow-y-auto custom-scrollbar bg-card border border-border-strong p-cut-sm p-hard-shadow-strong z-50 flex flex-col p-1.5 gap-1">
+                  {filteredUnits.length === 0 ? (
+                    <div className="p-4 text-center text-[12.5px] text-muted-foreground">
+                      No units found matching that search.
+                    </div>
+                  ) : (
+                    filteredUnits.map((u) => {
+                      const proxyUrl = getProxyImage(u.id, u.imageUrl);
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => {
+                            setNewSlangTargetId(u.id);
+                            setSearchQuery(u.name);
+                            setIsDropdownOpen(false);
+                          }}
+                          className="flex items-center gap-3 w-full p-2 hover:bg-popover rounded-[2px] border border-transparent hover:border-border-strong transition-colors text-left group focus-visible:outline-none cursor-pointer"
+                        >
+                          <div className="w-9 h-9 rounded-[2px] bg-popover overflow-hidden shrink-0 flex items-center justify-center border border-border-strong">
+                            {proxyUrl ? (
+                              <img
+                                src={proxyUrl}
+                                alt={u.name}
+                                className="w-full h-full object-cover"
+                                onError={(e) => handleImageError(e, u.id)}
+                              />
+                            ) : (
+                              <span
+                                className="text-white font-bold text-[11px]"
+                                style={getAvatarStyle(u.name)}
+                              >
+                                {getInitials(u.name)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <span className="text-sm font-black italic uppercase text-foreground truncate">
+                              {u.name}
+                            </span>
+                            {u.subtitle && (
+                              <span className="text-[11px] font-medium text-muted-foreground truncate">
+                                {u.subtitle}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               )}
             </div>
 
-            {isDropdownOpen && (
-              <div className="absolute top-[105%] left-0 right-0 max-h-[300px] overflow-y-auto custom-scrollbar bg-card border-2 border-border game-chamfer-sm shadow-2xl z-50 flex flex-col p-2 gap-1">
-                {filteredUnits.length === 0 ? (
-                  <div className="p-4 text-center text-[13px] text-muted-foreground">
-                    No units found matching that search.
-                  </div>
-                ) : (
-                  filteredUnits.map((u) => {
-                    const proxyUrl = getProxyImage(u.id, u.imageUrl);
-                    return (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => {
-                          setNewSlangTargetId(u.id);
-                          setSearchQuery(u.name);
-                          setIsDropdownOpen(false);
-                        }}
-                        className="flex items-center gap-3 w-full p-2.5 hover:bg-popover game-chamfer-sm transition-colors text-left group focus-visible:outline-none cursor-pointer"
-                      >
-                        <div className="w-10 h-10 game-chamfer-sm bg-popover overflow-hidden shrink-0 flex items-center justify-center border-2 border-border">
-                          {proxyUrl ? (
-                            <img
-                              src={proxyUrl}
-                              alt={u.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => handleImageError(e, u.id)}
-                            />
-                          ) : (
-                            <span
-                              className="text-white font-bold text-[12px]"
-                              style={getAvatarStyle(u.name)}
-                            >
-                              {getInitials(u.name)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex flex-col min-w-0 flex-1">
-                          <span className="text-base md:text-sm font-black italic uppercase text-foreground truncate group-hover:text-primary transition-colors">
-                            {u.name}
-                          </span>
-                          {u.subtitle && (
-                            <span className="text-[11px] font-medium text-muted-foreground truncate">
-                              {u.subtitle}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col justify-end">
-            <button
-              type="button"
-              onClick={handleAddSlang}
-              className={`game-skew ${newSlangKey.trim() && newSlangTargetId ? "game-sheen" : ""} shrink-0 px-5 py-2.5 text-[12px] font-black italic uppercase tracking-wider border-2 transition-[filter,transform] focus-visible:outline-none ${
-                newSlangKey.trim() && newSlangTargetId
-                  ? "bg-[#23a559] hover:brightness-110 text-white border-white/25 active:scale-95 shadow-sm cursor-pointer"
-                  : "bg-popover text-muted-foreground border-border cursor-not-allowed"
-              }`}
-              disabled={!newSlangKey.trim() || !newSlangTargetId}
-            >
-              <span className="game-unskew block">Save Link</span>
-            </button>
+            <div className="flex flex-col justify-end px-1">
+              <button
+                type="button"
+                onClick={handleAddSlang}
+                className={`p-skew p-hard-press shrink-0 px-5 py-2.5 text-[11.5px] font-black uppercase tracking-wider border focus-visible:outline-none ${
+                  newSlangKey.trim() && newSlangTargetId
+                    ? "bg-foreground text-background border-foreground p-hard-shadow-sm cursor-pointer"
+                    : "bg-popover text-muted-foreground border-border cursor-not-allowed"
+                }`}
+                disabled={!newSlangKey.trim() || !newSlangTargetId}
+              >
+                <span className="p-unskew block">Save Link</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between border-b-2 border-border pb-2.5">
-          <h3 className="text-sm font-black italic text-foreground uppercase tracking-wider">
+      <div className="flex flex-col gap-3.5">
+        <div className="flex items-center justify-between border-b border-border-strong pb-2.5 px-1">
+          <h3 className="text-[13px] font-black text-foreground uppercase tracking-widest">
             Your Dictionary
           </h3>
-          <span className="game-skew text-[11px] font-black italic uppercase bg-popover border-2 border-border text-foreground px-3 py-0.5">
-            <span className="game-unskew block">{savedEntries.length} Saved</span>
+          <span className="p-skew text-[10.5px] font-mono font-bold uppercase bg-card border border-border-strong text-foreground px-3 py-0.5">
+            <span className="p-unskew block">{savedEntries.length} Saved</span>
           </span>
         </div>
 
         {savedEntries.length === 0 ? (
-          <div className="bg-card border-2 border-border game-chamfer p-10 flex flex-col items-center justify-center text-center opacity-75 shadow-inner">
-            <GiOpenBook className="w-10 h-10 text-muted-foreground mb-3" />
-            <p className="text-[15px] font-black italic uppercase text-foreground">
+          <div className="relative bg-card border border-border-strong p-cut-sm p-10 flex flex-col items-center justify-center text-center p-hard-shadow-sm overflow-hidden">
+            <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-44 h-44 text-foreground/[0.04] -rotate-[12deg]" />
+            <GiOpenBook className="relative z-10 w-9 h-9 text-muted-foreground mb-3" />
+            <p className="relative z-10 text-[14px] font-black italic uppercase text-foreground">
               Your dictionary is empty
             </p>
-            <p className="text-[13px] text-muted-foreground mt-1 max-w-sm leading-relaxed">
+            <p className="relative z-10 text-[12.5px] text-muted-foreground mt-1 max-w-sm leading-relaxed">
               Add your most commonly used abbreviations above so the Calculator
               can parse your trades automatically.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {savedEntries.map(([key, targetId]) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {savedEntries.map(([key, targetId], idx) => {
               const targetUnit = ALL_UNITS.find((u) => u.id === targetId);
               const targetName = targetUnit?.name || targetId;
               const proxyUrl = targetUnit
@@ -310,24 +348,26 @@ export function DictionaryTab() {
               return (
                 <div
                   key={key}
-                  className="flex items-center bg-card p-3 game-chamfer-sm border-2 border-border hover:border-primary transition-colors group"
+                  className={`flex items-center bg-card p-3 p-cut-sm border border-border-strong p-zine-hover group ${
+                    SLANG_CHAOS[idx % SLANG_CHAOS.length]
+                  }`}
                 >
-                  <div className="flex-1 flex items-center gap-3 overflow-hidden">
-                    <div className="flex flex-col min-w-0 pr-2">
-                      <span className="text-[10px] font-black italic text-muted-foreground uppercase tracking-widest mb-0.5">
+                  <div className="flex-1 flex items-center gap-2.5 overflow-hidden min-w-0">
+                    <div className="flex flex-col min-w-0 pr-1 max-w-[44%]">
+                      <span className="font-mono text-[9.5px] font-bold text-muted-foreground uppercase tracking-widest mb-0.5">
                         Slang
                       </span>
-                      <span className="text-base md:text-sm font-black italic text-foreground truncate">
+                      <span className="text-sm font-black italic text-foreground truncate">
                         &ldquo;{key}&rdquo;
                       </span>
                     </div>
 
-                    <span className="text-muted-foreground text-[12px] font-bold">
+                    <span className="text-muted-foreground text-[12px] font-mono shrink-0">
                       →
                     </span>
 
-                    <div className="flex items-center gap-2 min-w-0 flex-1 pl-1">
-                      <div className="w-8 h-8 game-chamfer-sm bg-popover overflow-hidden shrink-0 border-2 border-border">
+                    <div className="flex items-center gap-2 min-w-0 flex-1 pl-0.5">
+                      <div className="w-8 h-8 rounded-[2px] bg-popover overflow-hidden shrink-0 border border-border-strong">
                         {proxyUrl ? (
                           <img
                             src={proxyUrl}
@@ -344,7 +384,7 @@ export function DictionaryTab() {
                           </span>
                         )}
                       </div>
-                      <span className="text-[13px] font-bold text-foreground truncate">
+                      <span className="text-[12.5px] font-bold text-foreground truncate">
                         {targetName}
                       </span>
                     </div>
@@ -353,8 +393,9 @@ export function DictionaryTab() {
                   <button
                     type="button"
                     onClick={() => handleRemoveSlang(key)}
-                    className="text-muted-foreground hover:text-destructive p-2 md:p-1.5 transition-colors game-chamfer-sm border-2 border-transparent hover:border-destructive/40 hover:bg-destructive/10 shrink-0 ml-2 cursor-pointer"
+                    className="text-muted-foreground hover:text-[#f87171] p-2 md:p-1.5 transition-colors rounded-[2px] border border-transparent hover:border-[#b91c1c]/60 hover:bg-[#b91c1c]/15 shrink-0 ml-2 cursor-pointer"
                     title="Remove slang"
+                    aria-label={`Remove slang ${key}`}
                   >
                     <IconTrash className="w-4 h-4 md:w-3.5 md:h-3.5" />
                   </button>

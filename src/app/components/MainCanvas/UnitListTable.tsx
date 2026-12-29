@@ -1,5 +1,6 @@
 import { memo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
   ArrowUpCircle,
@@ -11,6 +12,7 @@ import {
   Package,
 } from "lucide-react";
 import { PopupUnit, MasterUnit } from "../../../types";
+import { GRID_STATUS_CFG, getTier, TIER_CONFIG } from "../../../data";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useHistoryModalStore } from "../../../store/useHistoryModalStore";
 import { triggerHaptic } from "../../../data/helpers";
@@ -18,7 +20,17 @@ import { HighlightText } from "./UnitGrid";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useInventoryStore } from "../../../store/useInventoryStore";
 import { UnitAvatar } from "../shared/UnitAvatar";
+import { BrandLogo } from "../shared/BrandLogo";
 import { logger } from "../../../lib/logger";
+import {
+  usePrefersReducedMotion,
+  MOTION_EASING_ARRAY,
+} from "../../../lib/motionTokens";
+
+export const LIST_GRID_REGULAR =
+  "md:grid md:grid-cols-[44px_minmax(180px,1fr)_116px_54px_68px_minmax(130px,220px)] lg:grid-cols-[44px_minmax(220px,1fr)_128px_58px_74px_minmax(180px,260px)] md:gap-3 lg:gap-4";
+export const LIST_GRID_COMPACT =
+  "md:grid md:grid-cols-[minmax(180px,1fr)_116px_54px_68px_minmax(130px,220px)] lg:grid-cols-[minmax(220px,1fr)_128px_58px_74px_minmax(180px,260px)] md:gap-3 lg:gap-4";
 
 export const getStatColor = (label: string, value: number | string) => {
   if (label === "R") {
@@ -30,12 +42,27 @@ export const getStatColor = (label: string, value: number | string) => {
   }
   if (label === "L") {
     const stringVal = String(value).toLowerCase();
-    if (stringVal === "high") return "#4DB6AC";
-    if (stringVal === "average") return "var(--muted-foreground)";
-    return "var(--destructive)";
+    if (stringVal.includes("high")) return "#4DB6AC";
+    if (stringVal.includes("low")) return "var(--destructive)";
+    return "var(--muted-foreground)";
   }
   return "var(--foreground)";
 };
+
+function formatLiquidityShort(value?: string | null): string {
+  const s = String(value || "Average").toLowerCase();
+  if (s.includes("high")) return "HIGH";
+  if (s.includes("low")) return "LOW";
+  return "AVG";
+}
+
+function isOwnerChoice(unit: MasterUnit) {
+  return (
+    unit.value === "owner" ||
+    unit.valueDisplay === "Owner's Choice" ||
+    unit.valueDisplay === "O/C"
+  );
+}
 
 export const ListHeaderRow = memo(function ListHeaderRow({
   sortMode,
@@ -48,64 +75,142 @@ export const ListHeaderRow = memo(function ListHeaderRow({
 }) {
   const isCompact = viewMode === "compact";
 
-  const handleSort = (key: string) => {
+  const handleSort = (key: "value" | "rarity" | "liquidity") => {
+    triggerHaptic("light");
     if (key === "value")
       setSortMode(sortMode === "value-desc" ? "value-asc" : "value-desc");
-    if (key === "rarity") setSortMode("rarity-desc");
+    if (key === "rarity")
+      setSortMode(sortMode === "rarity-desc" ? "rarity-asc" : "rarity-desc");
     if (key === "liquidity")
       setSortMode(sortMode === "liq-desc" ? "liq-asc" : "liq-desc");
   };
 
-  const getSortIcon = (key: string) => {
+  const getSortIcon = (key: "value" | "rarity" | "liq") => {
     if (sortMode === `${key}-desc`)
-      return <ArrowDown className="w-3 h-3 text-foreground ml-1" />;
+      return <ArrowDown className="w-3 h-3 shrink-0" />;
     if (sortMode === `${key}-asc`)
-      return <ArrowUp className="w-3 h-3 text-foreground ml-1" />;
+      return <ArrowUp className="w-3 h-3 shrink-0" />;
     return null;
   };
 
-  return (
-    <div className="hidden md:flex items-center text-muted-foreground text-sm font-semibold select-none w-full gap-4">
-      {!isCompact && <div className="w-10" />}
-      <div className="flex-1">Unit</div>
-      
-      <div className="flex items-center justify-end gap-2 w-[300px] shrink-0">
-        <button
-          onClick={() => handleSort("value")}
-          className="flex-1 flex items-center justify-end transition-colors hover:text-foreground cursor-pointer focus-visible:outline-none"
-        >
-          Value {getSortIcon("value")}
-        </button>
-        <button
-          onClick={() => handleSort("rarity")}
-          className="w-16 flex items-center justify-center transition-colors hover:text-foreground cursor-pointer focus-visible:outline-none"
-        >
-          R {getSortIcon("rarity")}
-        </button>
-        <button
-          onClick={() => handleSort("liq")}
-          className="w-16 flex items-center justify-center transition-colors hover:text-foreground cursor-pointer focus-visible:outline-none"
-        >
-          Liq {getSortIcon("liq")}
-        </button>
-      </div>
+  const isValueSorted = sortMode.startsWith("value-");
+  const isRaritySorted = sortMode.startsWith("rarity-");
+  const isLiqSorted = sortMode.startsWith("liq-");
 
-      <div className="w-48 shrink-0 pl-4 border-l border-border">Notices</div>
+  return (
+    <div className="hidden md:block w-full border-x border-border-strong bg-background/95 p-halftone px-[var(--panel-p)] py-2">
+      <div
+        className={`${
+          isCompact ? LIST_GRID_COMPACT : LIST_GRID_REGULAR
+        } items-center text-muted-foreground text-[10px] font-mono font-black uppercase tracking-[0.14em] select-none w-full`}
+      >
+        {!isCompact && (
+          <div className="flex items-center justify-center" aria-hidden="true">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground/70" />
+          </div>
+        )}
+
+        <div className="min-w-0 flex items-center gap-1.5 text-foreground">
+          {isCompact && (
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rotate-45 bg-foreground/70 shrink-0"
+            />
+          )}
+          <span>Unit</span>
+        </div>
+
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => handleSort("value")}
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none ${
+              isValueSorted
+                ? "p-skew bg-foreground text-background"
+                : "hover:text-foreground"
+            }`}
+          >
+            <span
+              className={
+                isValueSorted
+                  ? "p-unskew inline-flex items-center gap-1 leading-none"
+                  : "inline-flex items-center gap-1 leading-none"
+              }
+            >
+              {getSortIcon("value")}
+              <span>Value</span>
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => handleSort("rarity")}
+            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none ${
+              isRaritySorted
+                ? "p-skew bg-foreground text-background"
+                : "hover:text-foreground"
+            }`}
+          >
+            <span
+              className={
+                isRaritySorted
+                  ? "p-unskew inline-flex items-center gap-0.5 leading-none"
+                  : "inline-flex items-center gap-0.5 leading-none"
+              }
+            >
+              <span>R</span>
+              {getSortIcon("rarity")}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => handleSort("liquidity")}
+            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none ${
+              isLiqSorted
+                ? "p-skew bg-foreground text-background"
+                : "hover:text-foreground"
+            }`}
+          >
+            <span
+              className={
+                isLiqSorted
+                  ? "p-unskew inline-flex items-center gap-0.5 leading-none"
+                  : "inline-flex items-center gap-0.5 leading-none"
+              }
+            >
+              <span>Liq</span>
+              {getSortIcon("liq")}
+            </span>
+          </button>
+        </div>
+
+        <div className="pl-3.5 border-l border-border-strong min-w-0 truncate">
+          Notices
+        </div>
+      </div>
     </div>
   );
 });
 
 export const UnitListRow = memo(function UnitListRow({
   unit,
+  index = 0,
   isLast,
   searchQuery,
   viewMode,
 }: {
   unit: MasterUnit;
+  index?: number;
   isLast: boolean;
   searchQuery?: string;
   viewMode: string;
 }) {
+  const prefersReduced = usePrefersReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -115,19 +220,27 @@ export const UnitListRow = memo(function UnitListRow({
   const addOrUpdateUnit = useInventoryStore((s) => s.addOrUpdateUnit);
 
   const isCompact = viewMode === "compact";
+  const oc = isOwnerChoice(unit);
+  const statusCfg = unit.status
+    ? GRID_STATUS_CFG[unit.status as keyof typeof GRID_STATUS_CFG]
+    : null;
+  const tierKey = getTier(unit);
+  const tierColor = TIER_CONFIG[tierKey]?.badgeColor || "#71717a";
+  const liqShort = formatLiquidityShort(unit.liquidity);
 
-  // Trap focus and handle Escape for the modal
   useEffect(() => {
     if (!menuOpen) return;
     const modal = document.getElementById(`unit-modal-${unit.id}`);
-    
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         setMenuOpen(false);
       }
       if (e.key === "Tab" && modal) {
-        const focusables = modal.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]');
+        const focusables = modal.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [tabindex="0"]'
+        );
         if (focusables.length === 0) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
@@ -140,11 +253,10 @@ export const UnitListRow = memo(function UnitListRow({
         }
       }
     };
-    
+
     window.addEventListener("keydown", handleKeyDown);
-    // Initial focus
-    setTimeout(() => modal?.querySelector<HTMLElement>("button")?.focus(), 50);
-    
+    setTimeout(() => modal?.querySelector<HTMLElement>("button")?.focus(), 40);
+
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen, unit.id]);
 
@@ -178,18 +290,14 @@ export const UnitListRow = memo(function UnitListRow({
     if (!profile) {
       useToastStore
         .getState()
-        .addToast(
-          "Sign in with Discord to save units to your Vault.",
-          "warning",
-          {
-            action: {
-              label: "Login",
-              onClick: () => {
-                void useAuthStore.getState().loginWithDiscord();
-              },
+        .addToast("Sign in with Discord to save units to your Vault.", "warning", {
+          action: {
+            label: "Login",
+            onClick: () => {
+              void useAuthStore.getState().loginWithDiscord();
             },
-          }
-        );
+          },
+        });
       return;
     }
 
@@ -198,21 +306,22 @@ export const UnitListRow = memo(function UnitListRow({
       await addOrUpdateUnit(profile.id, unit.id, 1);
       useToastStore
         .getState()
-        .addToast(`Added 1× ${unit.name} to your Vault.`, "success");
+        .addToast(`Added 1x ${unit.name} to your Vault.`, "success");
       setMenuOpen(false);
     } catch (err) {
-      logger.error("ASTD-INV-010", `Failed to add ${unit.name} to vault from UnitListTable`, {
-        scope: "UnitListTable",
-        action: "handleAddToVault",
-        metadata: { unitId: unit.id },
-        error: err,
-      });
+      logger.error(
+        "ASTD-INV-010",
+        `Failed to add ${unit.name} to vault from UnitListTable`,
+        {
+          scope: "UnitListTable",
+          action: "handleAddToVault",
+          metadata: { unitId: unit.id },
+          error: err,
+        }
+      );
       useToastStore
         .getState()
-        .addToast(
-          `Could not save ${unit.name} to your Vault. Try again.`,
-          "error"
-        );
+        .addToast(`Could not save ${unit.name} to your Vault. Try again.`, "error");
     } finally {
       setIsSaving(false);
     }
@@ -230,82 +339,146 @@ export const UnitListRow = memo(function UnitListRow({
             setMenuOpen(true);
           }
         }}
-        className={`relative w-full overflow-hidden bg-card transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-          isLast ? "" : "border-b border-border"
+        className={`group relative w-full overflow-hidden border-x border-border-strong transition-[background-color,border-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground ${
+          index % 2 === 0 ? "bg-card" : "bg-card/85"
+        } hover:bg-popover ${
+          isLast ? "border-b-2 border-b-foreground/50" : "border-b border-b-border"
         }`}
         onClick={() => {
           triggerHaptic("light");
           setMenuOpen(true);
         }}
       >
-        {/* Desktop View */}
+        {/* Sharp Monochrome Persona Hover Indicator */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+        />
+
+        {/* Desktop Pixel-Aligned Persona Grid View */}
         <div
-          className={`hidden md:flex items-center w-full gap-4 px-[var(--panel-p)] ${
-            isCompact ? "py-2" : "py-3"
+          className={`hidden ${
+            isCompact ? LIST_GRID_COMPACT : LIST_GRID_REGULAR
+          } items-center w-full px-[var(--panel-p)] ${
+            isCompact ? "py-2" : "py-2.5"
           }`}
         >
           {!isCompact && (
-            <div className="w-10 h-10 rounded-[4px] bg-muted overflow-hidden shrink-0 border border-border relative">
-              <UnitAvatar
-                unitId={unit.id}
-                unitName={unit.name}
-                imageUrl={unit.imageUrl}
+            <div className="relative w-10 h-10 shrink-0 transition-transform duration-150 md:-rotate-[1.5deg] group-hover:rotate-0">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/15 border border-foreground/25 rounded-[2px] pointer-events-none"
               />
+              <div className="relative z-10 w-10 h-10 rounded-[2px] bg-muted overflow-hidden border border-border-strong group-hover:border-foreground transition-colors">
+                <UnitAvatar
+                  unitId={unit.id}
+                  unitName={unit.name}
+                  imageUrl={unit.imageUrl}
+                />
+              </div>
+              <span
+                className="p-skew absolute -bottom-1 -right-1 z-20 px-1 py-[0.5px] font-mono text-[8px] font-black uppercase text-white leading-none"
+                style={{ backgroundColor: tierColor }}
+              >
+                <span className="p-unskew block game-text-outline">
+                  {tierKey}
+                </span>
+              </span>
             </div>
           )}
 
-          <div className="flex-1 flex flex-col min-w-0 justify-center">
-            <span className="text-[var(--ui-text-base)] font-bold text-foreground truncate">
-              <HighlightText text={unit.name} query={searchQuery} />
-            </span>
+          <div className="flex flex-col min-w-0 justify-center gap-0.5 transition-transform duration-150 group-hover:translate-x-[2px]">
+            <div className="flex items-center gap-2 min-w-0">
+              {isCompact && (
+                <span
+                  className="p-skew px-1.5 py-[1px] font-mono text-[8.5px] font-black uppercase text-white shrink-0"
+                  style={{ backgroundColor: tierColor }}
+                >
+                  <span className="p-unskew block game-text-outline leading-none">
+                    {tierKey}
+                  </span>
+                </span>
+              )}
+              <span className="text-[13.5px] font-black italic uppercase tracking-tight text-foreground truncate">
+                <HighlightText text={unit.name} query={searchQuery} />
+              </span>
+              {statusCfg && (
+                <span
+                  className="game-skew game-sheen inline-flex items-center px-1.5 py-[1px] rounded-[2px] font-mono font-bold tracking-wider uppercase text-[8.5px] select-none shrink-0"
+                  style={{
+                    background: statusCfg.bg,
+                    border: `1px solid ${statusCfg.border}`,
+                    color: "#ffffff",
+                  }}
+                >
+                  <span className="game-unskew leading-none game-text-outline">
+                    {statusCfg.label}
+                  </span>
+                </span>
+              )}
+            </div>
             {!isCompact && unit.subtitle && (
-              <span className="text-sm font-medium text-muted-foreground truncate">
+              <span className="text-[11px] font-mono text-muted-foreground truncate">
                 <HighlightText text={unit.subtitle} query={searchQuery} />
               </span>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 w-[300px] shrink-0 font-mono tabular-nums">
-            <div
-              className="flex-1 flex justify-end cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={(e) => {
-                e.stopPropagation();
-                openModal(unit.id, "value");
-              }}
+          <div
+            className="flex justify-end cursor-pointer hover:opacity-80 transition-opacity font-mono tabular-nums min-w-0"
+            onClick={(e) => {
+              e.stopPropagation();
+              openModal(unit.id, "value");
+            }}
+          >
+            <span
+              className={`text-[13.5px] font-black italic truncate ${
+                oc
+                  ? "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent"
+                  : "text-foreground"
+              }`}
             >
-              <span className="text-[var(--ui-text-base)] font-black text-foreground">
-                {unit.valueDisplay || unit.value.toLocaleString()}
-              </span>
-            </div>
-            <div
-              className="w-16 flex justify-center text-[12px] font-bold cursor-pointer hover:opacity-80 transition-opacity"
-              style={{ color: getStatColor("R", unit.rarity) }}
-              onClick={(e) => {
-                e.stopPropagation();
-                openModal(unit.id, "rarity");
-              }}
-            >
-              {unit.rarity}
-            </div>
-            <div
-              className="w-16 flex justify-center text-[12px] font-bold cursor-pointer hover:opacity-80 transition-opacity"
-              style={{ color: getStatColor("L", unit.liquidity || "average") }}
-              onClick={(e) => {
-                e.stopPropagation();
-                openModal(unit.id, "liquidity");
-              }}
-            >
-              {(unit.liquidity || "Average").substring(0, 3)}
-            </div>
+              {oc ? "O/C" : unit.valueDisplay || unit.value.toLocaleString()}
+            </span>
           </div>
 
-          <div className="w-48 shrink-0 pl-4 border-l border-border flex items-center">
+          <div
+            className="flex justify-center cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={(e) => {
+              e.stopPropagation();
+              openModal(unit.id, "rarity");
+            }}
+          >
+            <span
+              className="px-1.5 py-0.5 bg-background border border-border-strong font-mono text-[11px] font-black tabular-nums leading-none"
+              style={{ color: getStatColor("R", unit.rarity) }}
+            >
+              {unit.rarity}
+            </span>
+          </div>
+
+          <div
+            className="flex justify-center cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={(e) => {
+              e.stopPropagation();
+              openModal(unit.id, "liquidity");
+            }}
+          >
+            <span
+              className="p-skew px-1.5 py-0.5 bg-background border border-border-strong font-mono text-[9.5px] font-black uppercase leading-none"
+              style={{ color: getStatColor("L", unit.liquidity || "average") }}
+            >
+              <span className="p-unskew block">{liqShort}</span>
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l border-border flex items-center min-w-0">
             {unit.notice ? (
-              <span className="text-[var(--ui-text-sm)] text-muted-foreground line-clamp-2 leading-snug">
+              <span className="text-[11.5px] text-muted-foreground line-clamp-2 leading-snug">
                 {unit.notice}
               </span>
             ) : (
-              <span className="text-[var(--ui-text-sm)] text-muted-foreground italic">
+              <span className="text-[10.5px] font-mono uppercase tracking-wider text-muted-foreground/50">
                 No notes
               </span>
             )}
@@ -313,51 +486,88 @@ export const UnitListRow = memo(function UnitListRow({
         </div>
 
         {/* Mobile View */}
-        <div className="flex md:hidden flex-col w-full p-[var(--panel-p)] gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 min-w-0 pr-2">
-              <div className="w-10 h-10 rounded-[4px] bg-muted overflow-hidden shrink-0 relative">
-                <UnitAvatar
-                  unitId={unit.id}
-                  unitName={unit.name}
-                  imageUrl={unit.imageUrl}
-                />
-              </div>
-              <div className="flex flex-col min-w-0 flex-1">
-                <span className="text-[var(--ui-text-base)] font-extrabold text-foreground truncate">
-                  <HighlightText text={unit.name} query={searchQuery} />
-                </span>
-                <span className="text-sm font-medium text-muted-foreground truncate">
-                  <HighlightText
-                    text={unit.subtitle || "Official Unit"}
-                    query={searchQuery}
+        <div className="flex md:hidden flex-col w-full p-[var(--panel-p)] gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              {!isCompact && (
+                <div className="w-10 h-10 rounded-[2px] border border-border-strong bg-muted overflow-hidden shrink-0 relative">
+                  <UnitAvatar
+                    unitId={unit.id}
+                    unitName={unit.name}
+                    imageUrl={unit.imageUrl}
                   />
-                </span>
+                </div>
+              )}
+              <div className="flex flex-col min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span
+                    className="p-skew px-1.5 py-[1px] font-mono text-[8px] font-black uppercase text-white shrink-0"
+                    style={{ backgroundColor: tierColor }}
+                  >
+                    <span className="p-unskew block game-text-outline leading-none">
+                      {tierKey}
+                    </span>
+                  </span>
+                  <span className="text-[13.5px] font-black italic uppercase tracking-tight text-foreground truncate">
+                    <HighlightText text={unit.name} query={searchQuery} />
+                  </span>
+                </div>
+                {!isCompact && (
+                  <span className="text-[11px] font-mono text-muted-foreground truncate">
+                    <HighlightText
+                      text={unit.subtitle || "Official Unit"}
+                      query={searchQuery}
+                    />
+                  </span>
+                )}
               </div>
             </div>
-            <div className="shrink-0 text-right font-mono font-black text-[var(--ui-text-lg)] tabular-nums">
-              {unit.valueDisplay || unit.value.toLocaleString()}
+            <div
+              className={`shrink-0 text-right font-mono font-black italic text-[14px] tabular-nums ${
+                oc
+                  ? "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent"
+                  : "text-foreground"
+              }`}
+            >
+              {oc ? "O/C" : unit.valueDisplay || unit.value.toLocaleString()}
             </div>
           </div>
 
-          <div className="flex items-center gap-3 text-[var(--ui-text-sm)] font-mono border-t border-border/50 pt-2">
-            <span className="text-muted-foreground">
+          <div className="flex items-center gap-2 text-[10.5px] font-mono border-t border-border pt-2 flex-wrap">
+            {statusCfg && (
+              <span
+                className="game-skew inline-flex items-center px-1.5 py-[1px] rounded-[2px] font-mono font-bold tracking-wider uppercase text-[8.5px]"
+                style={{
+                  background: statusCfg.bg,
+                  border: `1px solid ${statusCfg.border}`,
+                  color: "#ffffff",
+                }}
+              >
+                <span className="game-unskew leading-none game-text-outline">
+                  {statusCfg.label}
+                </span>
+              </span>
+            )}
+            <span className="px-1.5 py-0.5 bg-background border border-border-strong text-muted-foreground">
               R{" "}
-              <span style={{ color: getStatColor("R", unit.rarity) }}>
+              <span
+                className="font-black"
+                style={{ color: getStatColor("R", unit.rarity) }}
+              >
                 {unit.rarity}
               </span>
             </span>
-            <span className="text-border">|</span>
-            <span className="text-muted-foreground">
-              L{" "}
+            <span className="px-1.5 py-0.5 bg-background border border-border-strong text-muted-foreground">
+              LIQ{" "}
               <span
+                className="font-black"
                 style={{ color: getStatColor("L", unit.liquidity || "average") }}
               >
-                {(unit.liquidity || "Avg").substring(0, 3)}
+                {liqShort}
               </span>
             </span>
             {unit.notice && (
-              <span className="flex-1 text-right text-muted-foreground italic truncate ml-auto">
+              <span className="flex-1 text-right text-muted-foreground truncate ml-auto">
                 {unit.notice}
               </span>
             )}
@@ -365,99 +575,147 @@ export const UnitListRow = memo(function UnitListRow({
         </div>
       </div>
 
-      {menuOpen &&
-        createPortal(
-          <div
-            id={`unit-modal-${unit.id}`}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${unit.name} actions`}
-            className="fixed inset-0 z-[1000000] flex flex-col justify-end md:justify-center md:items-center"
-          >
-            <div
-              className="absolute inset-0 bg-black/90"
-              onClick={() => setMenuOpen(false)}
-            />
+      {createPortal(
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              key={`unit-list-menu-${unit.id}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, pointerEvents: "auto" }}
+              exit={{ opacity: 0, pointerEvents: "none" }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.12 }}
+              id={`unit-modal-${unit.id}`}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${unit.name} actions`}
+              className="fixed inset-0 z-[1000000] flex flex-col justify-end md:justify-center md:items-center p-0 md:p-4"
+            >
+              <div
+                className="absolute inset-0 bg-black/80"
+                onClick={() => setMenuOpen(false)}
+              />
 
-            <div className="relative w-full md:max-w-sm bg-popover rounded-t-[12px] md:rounded-[6px] p-5 shadow-2xl border-t md:border border-border animate-slide-up md:animate-fade-in">
-              <div className="flex items-center justify-between mb-5 mt-2 md:mt-0">
-                <div className="flex items-center gap-3 min-w-0 pr-4">
-                  <div className="w-12 h-12 rounded-[4px] overflow-hidden bg-muted border border-border shrink-0 relative">
-                    <UnitAvatar
-                      unitId={unit.id}
-                      unitName={unit.name}
-                      imageUrl={unit.imageUrl}
-                    />
+              <motion.div
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                transition={{
+                  duration: prefersReduced ? 0.01 : 0.15,
+                  ease: MOTION_EASING_ARRAY.easeOut,
+                }}
+                style={{ willChange: "transform, opacity" }}
+                className="relative w-full md:max-w-sm"
+              >
+                <div
+                  aria-hidden="true"
+                  className="hidden md:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/15 border border-foreground/30 p-slash-bg p-cut-sm pointer-events-none"
+                />
+                <div className="relative w-full bg-card p-cut-sm border-t-2 md:border-2 border-foreground p-5 overflow-hidden">
+                  <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 text-foreground/[0.04] -rotate-[12deg]" />
+
+                  <div className="relative z-10 flex items-center justify-between mb-5 mt-1 md:mt-0 gap-3">
+                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                      <div className="relative w-12 h-12 shrink-0 md:-rotate-[2deg]">
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px] pointer-events-none"
+                        />
+                        <div className="relative z-10 w-12 h-12 rounded-[2px] overflow-hidden bg-muted border border-border-strong">
+                          <UnitAvatar
+                            unitId={unit.id}
+                            unitName={unit.name}
+                            imageUrl={unit.imageUrl}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
+                          <span
+                            className="w-1.5 h-1.5 rotate-45 inline-block"
+                            style={{ backgroundColor: tierColor }}
+                          />
+                          <span>Tier {tierKey}</span>
+                        </div>
+                        <span className="text-[15.5px] font-black italic uppercase text-foreground tracking-tight truncate">
+                          {unit.name}
+                        </span>
+                        <span className="text-[11px] font-mono text-muted-foreground truncate">
+                          {unit.subtitle}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setMenuOpen(false)}
+                      aria-label="Close"
+                      className="game-diamond w-8 h-8 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white flex items-center justify-center shrink-0 focus-visible:outline-none transition-[transform,background-color] duration-150 active:scale-90 cursor-pointer"
+                    >
+                      <X className="w-4 h-4 game-undiamond" />
+                    </button>
                   </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-[16px] font-black text-foreground tracking-tight truncate">
-                      {unit.name}
-                    </span>
-                    <span className="text-xs font-semibold text-muted-foreground truncate">
-                      {unit.subtitle}
-                    </span>
+
+                  <div className="relative z-10 flex flex-col gap-2.5 px-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAdd("give")}
+                      className="p-skew p-hard-press w-full flex items-center justify-center bg-popover hover:bg-foreground hover:text-background text-foreground border border-border-strong hover:border-foreground text-[11.5px] font-black italic uppercase tracking-wider h-[42px] focus-visible:outline-none cursor-pointer"
+                    >
+                      <span className="p-unskew flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rotate-45 bg-give" />
+                        <ArrowUpCircle className="w-4 h-4" />
+                        Add to 'You Give'
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAdd("get")}
+                      className="p-skew p-hard-press p-hard-shadow-sm w-full flex items-center justify-center bg-foreground text-background border border-foreground text-[11.5px] font-black italic uppercase tracking-wider h-[42px] focus-visible:outline-none cursor-pointer"
+                    >
+                      <span className="p-unskew flex items-center gap-2">
+                        <ArrowDownCircle className="w-4 h-4" />
+                        Add to 'You Get'
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveToInventory()}
+                      disabled={isSaving}
+                      className="p-skew p-hard-press w-full flex items-center justify-center disabled:opacity-50 bg-popover hover:bg-foreground hover:text-background text-foreground border border-border-strong hover:border-foreground text-[11.5px] font-black italic uppercase tracking-wider h-[42px] focus-visible:outline-none cursor-pointer"
+                    >
+                      <span className="p-unskew flex items-center gap-2">
+                        {isSaving ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Package className="w-4 h-4" />
+                        )}
+                        {isSaving ? "Saving..." : "Save to My Vault"}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        openModal(unit.id);
+                      }}
+                      className="p-skew p-hard-press w-full flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[11px] font-black italic uppercase tracking-wider h-[40px] mt-0.5 focus-visible:outline-none cursor-pointer"
+                    >
+                      <span className="p-unskew flex items-center gap-2">
+                        <History className="w-3.5 h-3.5" />
+                        View Market History
+                      </span>
+                    </button>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Close"
-                  className="w-11 h-11 md:w-8 md:h-8 rounded-[4px] border border-transparent hover:border-border hover:bg-muted flex items-center justify-center text-muted-foreground shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                >
-                  <X className="w-6 h-6 md:w-4 md:h-4" />
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleAdd("give")}
-                  className="w-full flex items-center justify-center gap-2 bg-[#FAA61A] hover:bg-[#d98b14] transition-colors text-white text-[13px] font-bold h-[44px] rounded-[4px] focus-visible:outline-none cursor-pointer"
-                >
-                  <ArrowUpCircle className="w-4 h-4" />
-                  Add to 'You Give'
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleAdd("get")}
-                  className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/80 transition-colors text-primary-foreground text-[13px] font-bold h-[44px] rounded-[4px] focus-visible:outline-none cursor-pointer"
-                >
-                  <ArrowDownCircle className="w-4 h-4" />
-                  Add to 'You Get'
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleSaveToInventory()}
-                  disabled={isSaving}
-                  className="w-full flex items-center justify-center gap-2 bg-[#23a559] hover:bg-[#1f914e] disabled:opacity-50 transition-colors text-white text-[13px] font-bold h-[44px] rounded-[4px] focus-visible:outline-none cursor-pointer"
-                >
-                  {isSaving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Package className="w-4 h-4" />
-                  )}
-                  {isSaving ? "Saving…" : "Save to My Inventory"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openModal(unit.id);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 bg-card hover:bg-muted transition-colors text-foreground border border-border text-[13px] font-bold h-[44px] rounded-[4px] mt-0.5 focus-visible:outline-none cursor-pointer"
-                >
-                  <History className="w-4 h-4" />
-                  View Market History
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </>
   );
 });

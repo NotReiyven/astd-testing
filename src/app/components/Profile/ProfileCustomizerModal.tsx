@@ -1,4 +1,5 @@
-import React, { useState, useRef, useCallback, useMemo, memo } from "react";
+import React, { useState, useRef, useCallback, useMemo, memo, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { triggerHaptic } from "../../../data/helpers";
 import {
   UserProfileData,
@@ -10,11 +11,12 @@ import { useAuthStore } from "../../../store/useAuthStore";
 import { useToastStore } from "../../../store/useToastStore";
 import { supabase } from "../../../lib/supabase";
 import { UserAvatar } from "../shared/UserAvatar";
+import { BrandLogo } from "../shared/BrandLogo";
 import { logger } from "../../../lib/logger";
+import { usePrefersReducedMotion } from "../../../lib/motionTokens";
 
-// Clean Discord-style SVG Icons
 const IconClose = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="6" x2="6" y2="18" />
     <line x1="6" y1="6" x2="18" y2="18" />
   </svg>
@@ -47,7 +49,6 @@ const IconTrash = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   </svg>
 );
 
-// Curated solid swatches
 export const BANNER_COLOR_SWATCHES = [
   { label: "Obsidian", hex: "#121214" },
   { label: "Discord Dark", hex: "#1e1f22" },
@@ -78,12 +79,12 @@ export const BANNER_STYLE_OPTIONS: { id: BannerStyleType; label: string }[] = [
   { id: "waves", label: "Digital Waves" },
   { id: "circuit", label: "Circuit Board" },
   { id: "aurora", label: "Aurora Glow" },
-  { id: "grid", label: "Tactical Grid" },
+  { id: "grid", label: "Grid Pattern" },
   { id: "stripes", label: "Diagonal Stripes" },
   { id: "dots", label: "Starfield Dots" },
   { id: "obsidian", label: "Obsidian Geo" },
   { id: "topography", label: "Topography" },
-  { id: "cyber", label: "Cyber Matrix" },
+  { id: "cyber", label: "Matrix Dots" },
   { id: "constellation", label: "Constellation" },
 ];
 
@@ -98,7 +99,7 @@ export const TRADING_STANCE_OPTIONS: {
   {
     id: "open",
     label: "Open to Offers",
-    desc: "Actively accepting all fair trade offers",
+    desc: "Actively accepting fair trade offers",
     color: "#ffffff",
     bg: "#23a559",
     border: "rgba(255, 255, 255, 0.2)",
@@ -169,10 +170,6 @@ async function uploadBannerImage(dataUrl: string): Promise<string | null> {
   return null;
 }
 
-// ============================================================================
-// MEMOIZED SUB-COMPONENTS (Eliminate parent re-render lag)
-// ============================================================================
-
 interface LivePreviewCardProps {
   bannerColor: string;
   accentColor: string;
@@ -213,87 +210,87 @@ const LivePreviewCard = memo(function LivePreviewCard({
   );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
-          Preview
-        </span>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[9.5px] font-black text-muted-foreground">01</span>
+          <span className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-foreground">
+            Live Preview
+          </span>
+        </div>
+        {bannerImageUrl && (
+          <span className="p-skew px-2 py-0.5 bg-foreground text-background text-[9px] font-mono font-black uppercase tracking-wider">
+            <span className="p-unskew block leading-none">Custom</span>
+          </span>
+        )}
       </div>
-      <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-lg">
-        {/* Banner Area (No transition-all: stops laggy background gradient reflows) */}
+
+      <div className="p-cut-sm border border-border-strong bg-card overflow-hidden p-hard-shadow-sm">
         <div
-          className="h-[88px] w-full relative border-b-2 border-border"
+          className="h-[92px] w-full relative border-b border-border-strong"
           style={{
             ...bannerStyleCss,
             contain: "paint",
             willChange: "transform",
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-          {bannerImageUrl && (
-            <span className="game-skew absolute top-2.5 right-3 text-[10px] font-black italic uppercase tracking-wider px-2.5 py-0.5 bg-black/80 text-white border border-white/25 select-none">
-              <span className="game-unskew block game-text-outline">Custom Banner</span>
-            </span>
-          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
         </div>
 
-        {/* Profile Bar Area */}
-        <div className="px-4 pb-4 relative flex flex-col gap-2.5">
-          <div className="flex items-end justify-between gap-3 -mt-8">
+        <div className="px-4 pb-4 relative flex flex-col gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-2.5 -mt-8">
             <div className="flex items-end gap-3 min-w-0">
-              <UserAvatar
-                avatarUrl={avatarUrl}
-                username={username}
-                discordId={discordId}
-                className="w-14 h-14 game-chamfer-sm border-[3px] border-card bg-popover shadow-md shrink-0"
-                alt={username}
-              />
+              <div className="relative shrink-0">
+                <UserAvatar
+                  avatarUrl={avatarUrl}
+                  username={username}
+                  discordId={discordId}
+                  className="w-14 h-14 rounded-[2px] border-[3px] border-card bg-background shadow-md"
+                  alt={username}
+                />
+              </div>
               <div className="flex flex-col pb-0.5 min-w-0">
                 <span className="text-[15px] font-black italic uppercase tracking-tight text-foreground truncate leading-tight">
                   {username}
                 </span>
-                <span className="text-[11px] font-bold text-muted-foreground truncate">
+                <span className="text-[10.5px] font-mono text-muted-foreground truncate">
                   {robloxName ? `Roblox: ${robloxName}` : "Trader"}
                 </span>
               </div>
             </div>
 
-            <span
-              className="game-skew game-sheen text-[10.5px] font-black italic uppercase tracking-wider px-3 py-1 border-2 shrink-0 select-none"
-              style={{
-                backgroundColor: previewStance.bg,
-                color: previewStance.color,
-                borderColor: previewStance.border,
-              }}
-            >
-              <span className="game-unskew block game-text-outline">
+            <span className="p-skew text-[9px] font-mono font-black uppercase tracking-wider px-2 py-1 border border-border-strong bg-background text-foreground shrink-0 select-none">
+              <span className="p-unskew flex items-center gap-1.5 leading-none">
+                <span
+                  className="w-1.5 h-1.5 rotate-45 shrink-0"
+                  style={{ backgroundColor: previewStance.bg }}
+                />
                 {previewStance.label}
               </span>
             </span>
           </div>
 
           {bio && (
-            <p className="text-[12px] text-foreground/90 pt-2 border-t-2 border-border line-clamp-2 leading-relaxed">
+            <p className="text-[12px] text-foreground/85 pt-2.5 border-t border-border line-clamp-2 leading-relaxed">
               {bio}
             </p>
           )}
 
-          {/* Avatar Refresh Row */}
-          <div className="pt-2 border-t-2 border-border flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="pt-2.5 border-t border-border flex items-center justify-between gap-2 px-0.5">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
               Discord Avatar
             </span>
             <button
               type="button"
               onClick={onSyncAvatar}
               disabled={isSyncingAvatar}
-              className="game-skew px-2.5 py-1 bg-primary/15 hover:bg-primary/25 border border-primary/40 text-[11px] font-black italic uppercase tracking-wider text-primary flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+              className="p-skew p-hard-press px-2.5 py-1 bg-background hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground text-[9.5px] font-mono font-black uppercase tracking-wider text-foreground cursor-pointer disabled:opacity-50"
             >
-              <span className="game-unskew flex items-center gap-1.5">
+              <span className="p-unskew flex items-center gap-1.5 leading-none">
                 <IconRefresh
                   className={`w-3 h-3 ${isSyncingAvatar ? "animate-spin" : ""}`}
                 />
-                <span>{isSyncingAvatar ? "Syncing…" : "Sync Avatar"}</span>
+                <span>{isSyncingAvatar ? "Syncing..." : "Sync"}</span>
               </span>
             </button>
           </div>
@@ -329,51 +326,54 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
   onRemoveCustomBanner,
 }: BannerArtworkStudioProps) {
   return (
-    <div className="flex flex-col gap-4 p-4 bg-popover/60 game-chamfer-sm border-2 border-border">
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
-          Banner & Colors
-        </span>
+    <div className="flex flex-col gap-5 p-4 sm:p-5 bg-background/75 p-cut-sm border border-border-strong">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[9.5px] font-black text-muted-foreground">03</span>
+          <span className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-foreground">
+            Banner & Colors
+          </span>
+        </div>
         {bannerImageUrl && (
           <button
             type="button"
             onClick={onRemoveCustomBanner}
-            className="text-[11px] font-black italic uppercase tracking-wider text-destructive hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-[10px] font-mono font-black uppercase tracking-wider text-red-400 hover:underline flex items-center gap-1 cursor-pointer"
           >
             <IconTrash className="w-3 h-3" />
-            <span>Remove Banner</span>
+            <span>Remove</span>
           </button>
         )}
       </div>
 
-      {/* Custom Image Upload Zone */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
+      {/* Upload row */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-0.5">
         <button
           type="button"
           onClick={onUploadClick}
           disabled={isProcessingBanner}
-          className="game-skew game-sheen w-full sm:w-auto px-4 py-2 bg-primary hover:brightness-110 text-primary-foreground text-[11.5px] font-black italic uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-[filter,transform] active:scale-95 shadow-sm disabled:opacity-50 border-2 border-white/20"
+          className="p-skew p-hard-press p-hard-shadow-sm w-full sm:w-auto px-4 py-2 bg-foreground text-background text-[10.5px] font-black italic uppercase tracking-wider flex items-center justify-center cursor-pointer disabled:opacity-50 border border-foreground shrink-0"
         >
-          <span className="game-unskew flex items-center gap-2">
+          <span className="p-unskew flex items-center gap-2 leading-none">
             <IconUpload className="w-3.5 h-3.5" />
             <span>
               {isProcessingBanner
-                ? "Processing…"
+                ? "Processing..."
                 : bannerImageUrl
                 ? "Replace Banner"
                 : "Upload Banner"}
             </span>
           </span>
         </button>
-        <span className="text-[11px] font-semibold text-muted-foreground text-center sm:text-left">
+        <span className="text-[10.5px] font-mono text-muted-foreground leading-snug">
           PNG, JPG, WebP · Max 4 MB (960×240)
         </span>
       </div>
 
-      {/* Banner & Accent Color Swatches */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+      {/* Swatches with generous spacing */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+        <div className="flex flex-col gap-2">
+          <span className="text-[9.5px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground">
             Banner Base
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -385,10 +385,10 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
                   type="button"
                   onClick={() => onBannerColorChange(sw.hex)}
                   title={sw.label}
-                  className={`w-7 h-7 game-chamfer-sm border-2 transition-transform duration-100 cursor-pointer ${
+                  className={`w-7 h-7 rounded-[2px] border transition-transform duration-100 cursor-pointer ${
                     active
-                      ? "ring-2 ring-primary border-foreground scale-110"
-                      : "border-border hover:scale-105"
+                      ? "ring-2 ring-foreground border-foreground scale-110"
+                      : "border-border-strong hover:scale-105"
                   }`}
                   style={{ backgroundColor: sw.hex }}
                 />
@@ -397,8 +397,8 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-2">
+          <span className="text-[9.5px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground">
             Accent Trim
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -410,10 +410,10 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
                   type="button"
                   onClick={() => onAccentColorChange(sw.hex)}
                   title={sw.label}
-                  className={`w-7 h-7 game-chamfer-sm border-2 transition-transform duration-100 cursor-pointer ${
+                  className={`w-7 h-7 rounded-[2px] border transition-transform duration-100 cursor-pointer ${
                     active
-                      ? "ring-2 ring-primary border-foreground scale-110"
-                      : "border-border hover:scale-105"
+                      ? "ring-2 ring-foreground border-foreground scale-110"
+                      : "border-border-strong hover:scale-105"
                   }`}
                   style={{ backgroundColor: sw.hex }}
                 />
@@ -423,12 +423,12 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
         </div>
       </div>
 
-      {/* Banner Pattern Styles */}
-      <div className="flex flex-col gap-2 pt-1">
-        <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
+      {/* Pattern options with crisp breathing room */}
+      <div className="flex flex-col gap-2.5 pt-1">
+        <span className="text-[9.5px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground">
           Banner Pattern
         </span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2 px-1">
           {BANNER_STYLE_OPTIONS.map((st) => {
             const active = bannerStyle === st.id && !bannerImageUrl;
             return (
@@ -436,13 +436,13 @@ const BannerArtworkStudio = memo(function BannerArtworkStudio({
                 key={st.id}
                 type="button"
                 onClick={() => onBannerStyleChange(st.id)}
-                className={`px-3 py-1.5 game-chamfer-sm text-[11px] font-bold border-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`p-skew p-hard-press px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider border cursor-pointer whitespace-nowrap ${
                   active
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card border-border text-foreground/85 hover:border-primary/50 hover:text-foreground"
+                    ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                    : "bg-card border-border-strong text-muted-foreground hover:border-foreground hover:text-foreground"
                 }`}
               >
-                {st.label}
+                <span className="p-unskew block leading-none">{st.label}</span>
               </button>
             );
           })}
@@ -462,47 +462,71 @@ const TradingStanceSelector = memo(function TradingStanceSelector({
   onStanceChange,
 }: TradingStanceSelectorProps) {
   return (
-    <div className="flex flex-col gap-2">
-      <label className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
-        Trading Stance
-      </label>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {TRADING_STANCE_OPTIONS.map((st) => {
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-[9.5px] font-black text-muted-foreground">02</span>
+        <label className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-foreground">
+          Trading Stance
+        </label>
+      </div>
+      {/* Clean stacked vertical Persona command menu — zero orphan cards */}
+      <div className="flex flex-col gap-2 px-1">
+        {TRADING_STANCE_OPTIONS.map((st, idx) => {
           const active = tradingStance === st.id;
           return (
             <button
               key={st.id}
               type="button"
               onClick={() => onStanceChange(st.id)}
-              className={`p-3 game-chamfer-sm border-2 text-left flex flex-col gap-2 transition-colors cursor-pointer ${
+              className={`relative p-skew text-left w-full border transition-colors cursor-pointer ${
                 active
-                  ? "bg-card border-primary"
-                  : "bg-popover/60 border-border hover:border-primary/50"
+                  ? "text-background border-foreground p-hard-shadow-sm"
+                  : "bg-card text-foreground border-border-strong hover:border-foreground"
               }`}
             >
-              <div className="flex items-center justify-between w-full">
-                <span
-                  className="game-skew game-sheen inline-flex items-center px-2.5 py-0.5 text-[10.5px] font-black italic uppercase tracking-wider text-white border-2"
-                  style={{
-                    backgroundColor: st.bg,
-                    borderColor: st.border,
-                  }}
-                >
-                  <span className="game-unskew block game-text-outline">
-                    {st.label}
+              {active && (
+                <motion.span
+                  layoutId="profile-stance-plate"
+                  transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  className="absolute inset-0 bg-foreground"
+                />
+              )}
+              <div className="p-unskew relative z-10 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`font-mono text-[9.5px] font-black shrink-0 ${
+                      active ? "text-background/65" : "text-muted-foreground"
+                    }`}
+                  >
+                    {String(idx + 1).padStart(2, "0")}
                   </span>
-                </span>
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rotate-45 shrink-0 border border-black/25"
+                    style={{ backgroundColor: st.bg }}
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[11px] font-black italic uppercase tracking-wider leading-tight truncate">
+                      {st.label}
+                    </span>
+                    <span
+                      className={`text-[10.5px] truncate mt-0.5 ${
+                        active ? "text-background/75" : "text-muted-foreground"
+                      }`}
+                    >
+                      {st.desc}
+                    </span>
+                  </div>
+                </div>
                 <span
-                  className={`w-2.5 h-2.5 rotate-45 border-2 transition-colors ${
+                  aria-hidden="true"
+                  className={`w-2 h-2 rotate-45 shrink-0 border ${
                     active
-                      ? "bg-primary border-primary"
-                      : "border-muted-foreground/40 bg-transparent"
+                      ? "bg-background border-background"
+                      : "border-muted-foreground/50 bg-transparent"
                   }`}
                 />
               </div>
-              <span className="text-[11px] text-muted-foreground leading-snug">
-                {st.desc}
-              </span>
             </button>
           );
         })}
@@ -510,10 +534,6 @@ const TradingStanceSelector = memo(function TradingStanceSelector({
     </div>
   );
 });
-
-// ============================================================================
-// MAIN CONTENT (Inner component to prevent Hook order crashes)
-// ============================================================================
 
 interface ProfileCustomizerModalProps {
   isOpen: boolean;
@@ -538,7 +558,7 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
   onSave,
   isSaving,
 }: ProfileCustomizerModalProps) {
-  // Local, isolated component state
+  const reducedMotion = usePrefersReducedMotion();
   const [bio, setBio] = useState(profileData.bio || "");
   const [robloxName, setRobloxName] = useState(profileData.roblox_username || "");
   const [bannerColor, setBannerColor] = useState(profileData.banner_color || "#121214");
@@ -558,7 +578,14 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Client-side Canvas Sanitization for Custom Banner Upload
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const handleBannerFileSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -625,15 +652,13 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
               dataUrl = canvas.toDataURL("image/jpeg", 0.84);
             }
 
-            // Immediately apply to live preview for 0ms lag
             setBannerImageUrl(dataUrl);
             triggerHaptic("success");
             useToastStore.getState().addToast(
-              "Banner processed & applied to live preview!",
+              "Banner processed and applied to preview.",
               "success"
             );
 
-            // Upload in background to Supabase Storage
             const cdnUrl = await uploadBannerImage(dataUrl);
             if (cdnUrl) {
               setBannerImageUrl(cdnUrl);
@@ -717,7 +742,6 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
     triggerHaptic("medium");
     let finalBannerUrl = bannerImageUrl;
 
-    // If still in data URL format, attempt storage upload
     if (finalBannerUrl && finalBannerUrl.startsWith("data:image/")) {
       const cdnUrl = await uploadBannerImage(finalBannerUrl);
       if (cdnUrl) {
@@ -738,185 +762,272 @@ const ProfileCustomizerContent = memo(function ProfileCustomizerContent({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[1000000] flex items-center justify-center p-3 sm:p-4 bg-black/80"
+    <motion.div
+      key="profile-customizer-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, pointerEvents: "auto" }}
+      exit={{ opacity: 0, pointerEvents: "none" }}
+      transition={{ duration: reducedMotion ? 0.01 : 0.12 }}
+      className="fixed inset-0 z-[1000000] flex items-center justify-center p-3 sm:p-6 bg-black/80 font-sans select-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="customize-profile-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="absolute inset-0" onClick={onClose} />
+      <motion.div
+        initial={
+          reducedMotion
+            ? { opacity: 0 }
+            : { opacity: 0, y: 10 }
+        }
+        animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        exit={
+          reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }
+        }
+        transition={
+          reducedMotion
+            ? { duration: 0.01 }
+            : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }
+        }
+        style={{ willChange: "transform, opacity" }}
+        className="relative w-full max-w-[960px] max-h-[92dvh] flex flex-col"
+      >
+        {/* Hard cutout offset backing frame */}
+        <div
+          aria-hidden="true"
+          className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[7px] translate-y-[7px] bg-foreground/15 border border-foreground/25 p-slash-bg p-panel"
+        />
 
-      <div className="bg-card border-2 border-border game-chamfer max-w-2xl w-full max-h-[92vh] flex flex-col relative shadow-2xl overflow-hidden z-10">
-        {/* Modal Header */}
-        <div className="game-header-bar relative overflow-hidden px-5 py-3 border-b-2 border-border flex items-center justify-between shrink-0">
-          <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
-          <h3
-            id="customize-profile-title"
-            className="relative z-10 text-[15px] text-white font-black italic uppercase tracking-wider game-text-outline"
-          >
-            Customize Profile
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="relative z-10 game-diamond w-8 h-8 flex items-center justify-center bg-destructive/90 hover:bg-destructive text-white border-2 border-white/30 transition-transform active:scale-95 cursor-pointer"
-            aria-label="Close customizer"
-          >
-            <IconClose className="w-4 h-4 -rotate-45" />
-          </button>
-        </div>
+        <div className="relative bg-card border border-border-strong p-cut-sm sm:p-panel w-full max-h-[92dvh] flex flex-col shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] overflow-hidden">
+          <div aria-hidden="true" className="h-[2px] w-full bg-foreground shrink-0" />
 
-        {/* Scrollable Modal Body */}
-        <div className="p-5 overflow-y-auto custom-scrollbar flex flex-col gap-5">
-          {/* Hidden File Input */}
-          <input
-            ref={fileInputRef}
-            id="profile-banner-file-input"
-            name="banner_file"
-            type="file"
-            accept=".png,.jpg,.jpeg,.webp"
-            onChange={handleBannerFileSelect}
-            className="hidden"
-            aria-label="Upload custom banner image"
-          />
+          {/* Modal Header with proper close button breathing room */}
+          <div className="relative overflow-hidden px-5 sm:px-7 py-4 bg-background p-halftone border-b border-border-strong flex items-center justify-between shrink-0 gap-4">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none hidden sm:block absolute right-14 -top-12 opacity-[0.06] -rotate-12 text-foreground"
+            >
+              <BrandLogo className="w-44 h-44" />
+            </div>
 
-          {/* LIVE PROFILE PREVIEW CARD */}
-          <LivePreviewCard
-            bannerColor={bannerColor}
-            accentColor={accentColor}
-            bannerStyle={bannerStyle}
-            bannerImageUrl={bannerImageUrl}
-            username={profileData.username}
-            avatarUrl={profileData.avatar_url}
-            discordId={profileData.discord_id}
-            robloxName={robloxName}
-            tradingStance={tradingStance}
-            bio={bio}
-            isSyncingAvatar={isSyncingAvatar}
-            onSyncAvatar={handleSyncDiscordAvatar}
-          />
-
-          {/* BANNER CUSTOMIZATION STUDIO */}
-          <BannerArtworkStudio
-            bannerColor={bannerColor}
-            accentColor={accentColor}
-            bannerStyle={bannerStyle}
-            bannerImageUrl={bannerImageUrl}
-            isProcessingBanner={isProcessingBanner}
-            onBannerColorChange={handleBannerColorChange}
-            onAccentColorChange={handleAccentColorChange}
-            onBannerStyleChange={handleBannerStyleChange}
-            onUploadClick={() => fileInputRef.current?.click()}
-            onRemoveCustomBanner={handleRemoveCustomBanner}
-          />
-
-          {/* TRADING STANCE SELECTOR */}
-          <TradingStanceSelector
-            tradingStance={tradingStance}
-            onStanceChange={handleStanceChange}
-          />
-
-          {/* ABOUT ME & ROBLOX USERNAME */}
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="profile-bio-textarea" className="text-[12px] font-black italic uppercase tracking-wider text-foreground cursor-pointer">
-                  About Me
-                </label>
-                <span className="text-[11px] font-mono font-bold text-muted-foreground">
-                  {bio.length} / 190
-                </span>
+            <div className="relative z-10 flex flex-col min-w-0 gap-0.5">
+              <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                <span>Edit Profile</span>
               </div>
-              <textarea
-                id="profile-bio-textarea"
-                name="bio"
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                maxLength={190}
-                placeholder="Trading goals, timezone, or preferred offers…"
-                className="w-full bg-popover/60 border-2 border-border game-chamfer-sm p-3 text-base sm:text-[13px] text-foreground outline-none resize-none h-20 focus:border-primary transition-colors"
+              <h3
+                id="customize-profile-title"
+                className="text-lg sm:text-[22px] text-foreground font-black italic uppercase tracking-tight leading-none truncate"
+              >
+                Customize Profile
+              </h3>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="relative z-10 game-diamond w-8 h-8 mr-1.5 flex items-center justify-center bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 transition-[transform,background-color] active:scale-95 cursor-pointer shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)]"
+              aria-label="Close customizer"
+            >
+              <IconClose className="w-4 h-4 game-undiamond" />
+            </button>
+          </div>
+
+          {/* Spacious 2-Column Asymmetric Body */}
+          <div className="flex flex-col lg:grid lg:grid-cols-[44%_56%] overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
+            <input
+              ref={fileInputRef}
+              id="profile-banner-file-input"
+              name="banner_file"
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp"
+              onChange={handleBannerFileSelect}
+              className="hidden"
+              aria-label="Upload custom banner image"
+            />
+
+            {/* Left Column: Live Preview + Trading Stance Menu */}
+            <div className="p-5 sm:p-6 bg-background/70 p-halftone lg:border-r border-b lg:border-b-0 border-border-strong flex flex-col gap-6 shrink-0">
+              <LivePreviewCard
+                bannerColor={bannerColor}
+                accentColor={accentColor}
+                bannerStyle={bannerStyle}
+                bannerImageUrl={bannerImageUrl}
+                username={profileData.username}
+                avatarUrl={profileData.avatar_url}
+                discordId={profileData.discord_id}
+                robloxName={robloxName}
+                tradingStance={tradingStance}
+                bio={bio}
+                isSyncingAvatar={isSyncingAvatar}
+                onSyncAvatar={handleSyncDiscordAvatar}
+              />
+
+              <TradingStanceSelector
+                tradingStance={tradingStance}
+                onStanceChange={handleStanceChange}
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="profile-roblox-username-input" className="text-[12px] font-black italic uppercase tracking-wider text-foreground cursor-pointer">
-                Roblox Username
-              </label>
-              <input
-                id="profile-roblox-username-input"
-                name="roblox_username"
-                type="text"
-                value={robloxName}
-                onChange={(e) => setRobloxName(e.target.value)}
-                placeholder="Your Roblox username (optional)…"
-                className="w-full bg-popover/60 border-2 border-border game-chamfer-sm px-3.5 py-2 text-base sm:text-[13px] text-foreground outline-none focus:border-primary transition-colors"
+            {/* Right Column: Artwork, Identity, Privacy */}
+            <div className="p-5 sm:p-6 flex flex-col gap-6 bg-card">
+              <BannerArtworkStudio
+                bannerColor={bannerColor}
+                accentColor={accentColor}
+                bannerStyle={bannerStyle}
+                bannerImageUrl={bannerImageUrl}
+                isProcessingBanner={isProcessingBanner}
+                onBannerColorChange={handleBannerColorChange}
+                onAccentColorChange={handleAccentColorChange}
+                onBannerStyleChange={handleBannerStyleChange}
+                onUploadClick={() => fileInputRef.current?.click()}
+                onRemoveCustomBanner={handleRemoveCustomBanner}
               />
+
+              {/* Identity Fields */}
+              <div className="flex flex-col gap-4 p-4 sm:p-5 bg-background/75 p-cut-sm border border-border-strong">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-border">
+                  <span className="font-mono text-[9.5px] font-black text-muted-foreground">04</span>
+                  <span className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-foreground">
+                    Profile & Bio
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="profile-bio-textarea"
+                      className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground cursor-pointer"
+                    >
+                      About Me
+                    </label>
+                    <span className="text-[10px] font-mono font-bold text-muted-foreground tabular-nums">
+                      {bio.length} / 190
+                    </span>
+                  </div>
+                  <textarea
+                    id="profile-bio-textarea"
+                    name="bio"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    maxLength={190}
+                    placeholder="Trading goals, timezone, or preferred offers..."
+                    className="w-full bg-card border border-border-strong rounded-[2px] p-3 text-base sm:text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none h-24 focus:border-foreground transition-colors"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="profile-roblox-username-input"
+                    className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground cursor-pointer"
+                  >
+                    Roblox Username
+                  </label>
+                  <input
+                    id="profile-roblox-username-input"
+                    name="roblox_username"
+                    type="text"
+                    value={robloxName}
+                    onChange={(e) => setRobloxName(e.target.value)}
+                    placeholder="Your Roblox username (optional)..."
+                    className="w-full bg-card border border-border-strong rounded-[2px] px-3.5 py-2.5 text-base sm:text-[13px] text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Privacy Switch */}
+              <button
+                type="button"
+                onClick={() => setHideViewCount(!hideViewCount)}
+                className={`flex items-center justify-between gap-4 w-full p-4 p-cut-sm border text-left transition-colors cursor-pointer ${
+                  hideViewCount
+                    ? "bg-popover border-foreground p-hard-shadow-sm"
+                    : "bg-background/75 border-border-strong hover:border-foreground"
+                }`}
+              >
+                <div className="flex flex-col min-w-0 pr-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[9.5px] font-black text-muted-foreground">05</span>
+                    <span className="text-[11.5px] font-black italic uppercase tracking-wider text-foreground leading-tight">
+                      Hide Profile Views
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground font-medium mt-1 leading-snug">
+                    Only you can see your view count and vault stats.
+                  </span>
+                </div>
+                <div
+                  className={`p-skew w-10 h-5 p-0.5 border transition-colors shrink-0 flex items-center ${
+                    hideViewCount
+                      ? "bg-foreground border-foreground justify-end"
+                      : "bg-card border-border-strong justify-start"
+                  }`}
+                >
+                  <div
+                    className={`w-3.5 h-3.5 transition-colors ${
+                      hideViewCount ? "bg-background" : "bg-muted-foreground"
+                    }`}
+                  />
+                </div>
+              </button>
             </div>
           </div>
 
-          {/* PRIVACY SETTINGS */}
-          <button
-            type="button"
-            onClick={() => setHideViewCount(!hideViewCount)}
-            className={`flex items-center justify-between gap-3 w-full p-3.5 game-chamfer-sm border-2 text-left transition-colors cursor-pointer ${
-              hideViewCount
-                ? "bg-card border-primary"
-                : "bg-popover/60 border-border hover:border-primary/50"
-            }`}
-          >
-            <div className="flex flex-col min-w-0 pr-2">
-              <span className="text-[12.5px] font-black italic uppercase tracking-wider text-foreground leading-tight">
-                Hide Profile Views
-              </span>
-              <span className="text-[11px] text-muted-foreground font-medium mt-0.5 leading-snug">
-                Only you can see your view count and vault stats.
-              </span>
-            </div>
-            <div className={`w-9 h-5 rounded-full p-0.5 border-2 transition-colors shrink-0 flex items-center ${hideViewCount ? "bg-primary border-primary justify-end" : "bg-muted border-border justify-start"}`}>
-              <div className={`w-3.5 h-3.5 rounded-full transition-transform ${hideViewCount ? "bg-primary-foreground" : "bg-muted-foreground"}`} />
-            </div>
-          </button>
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-5 py-3.5 border-t-2 border-border bg-popover/80 flex items-center justify-end gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="game-skew px-4 py-2 bg-muted hover:bg-accent text-foreground border-2 border-border text-[12px] font-black italic uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            <span className="game-unskew block">Cancel</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="game-skew game-sheen px-5 py-2 bg-primary hover:brightness-110 text-primary-foreground border-2 border-white/25 text-[12px] font-black italic uppercase tracking-wider flex items-center gap-1.5 transition-[filter,transform] active:scale-95 shadow-sm disabled:opacity-50 cursor-pointer"
-          >
-            <span className="game-unskew flex items-center gap-1.5">
-              {isSaving ? (
-                <span>Saving…</span>
-              ) : (
-                <>
-                  <IconCheck className="w-3.5 h-3.5" />
-                  <span>Save Profile</span>
-                </>
-              )}
+          {/* Modal Footer */}
+          <div className="px-5 sm:px-7 py-3.5 border-t border-border-strong bg-background flex items-center justify-between gap-3 shrink-0">
+            <span className="hidden sm:flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-widest text-muted-foreground">
+              <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                ESC
+              </kbd>
+              Close
             </span>
-          </button>
+
+            <div className="flex items-center gap-2.5 ml-auto px-0.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-skew p-hard-press px-4 py-2 bg-card hover:bg-popover text-foreground border border-border-strong hover:border-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
+              >
+                <span className="p-unskew block leading-none">Cancel</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="p-skew p-hard-press p-hard-shadow-sm px-5 py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider flex items-center disabled:opacity-50 cursor-pointer"
+              >
+                <span className="p-unskew flex items-center gap-1.5 leading-none">
+                  {isSaving ? (
+                    <span>Saving...</span>
+                  ) : (
+                    <>
+                      <IconCheck className="w-3.5 h-3.5" />
+                      <span>Save Profile</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 });
-
-// ============================================================================
-// OUTER WRAPPER (Handles conditional rendering safely)
-// ============================================================================
 
 export const ProfileCustomizerModal = memo(function ProfileCustomizerModal(
   props: ProfileCustomizerModalProps
 ) {
-  if (!props.isOpen) return null;
-  return <ProfileCustomizerContent {...props} />;
+  return (
+    <AnimatePresence>
+      {props.isOpen && (
+        <ProfileCustomizerContent
+          key="profile-customizer-modal"
+          {...props}
+        />
+      )}
+    </AnimatePresence>
+  );
 });

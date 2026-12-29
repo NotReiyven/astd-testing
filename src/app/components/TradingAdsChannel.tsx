@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, memo } from "react";
 import { useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   GiMegaphone,
   GiHourglass,
@@ -25,7 +26,11 @@ import { useHistoryModalStore } from "../../store/useHistoryModalStore";
 import { TradeCard, MasterUnit } from "../../types";
 import { getProxyImage, handleImageError } from "../../data";
 import { getAvatarStyle, getInitials } from "./TradeAnalyzer/summaryUtils";
-import { triggerHaptic, copyTextWithFallback, resolveSafeUsername } from "../../data/helpers";
+import {
+  triggerHaptic,
+  copyTextWithFallback,
+  resolveSafeUsername,
+} from "../../data/helpers";
 import { CustomDropdown } from "./MainCanvas/CustomDropdown";
 import { useAdInteractionStore } from "../../store/useAdInteractionStore";
 import { useNotificationStore } from "../../store/useNotificationStore";
@@ -38,8 +43,14 @@ import { AsyncButton } from "./ui/AsyncButton";
 import { STATUS_COLORS, useEffectiveStatus } from "../../hooks/usePresence";
 import { UserAvatar } from "./shared/UserAvatar";
 import { DiscordRolePill } from "./shared/DiscordRolePill";
+import { BrandLogo } from "./shared/BrandLogo";
 import { useAdCooldown } from "../../hooks/useAdCooldown";
 import { logger } from "../../lib/logger";
+import {
+  usePrefersReducedMotion,
+  MOTION_SPRING,
+  MOTION_EASING_ARRAY,
+} from "../../lib/motionTokens";
 
 const SORT_OPTIONS = {
   newest: "Recently Posted",
@@ -55,6 +66,23 @@ const TYPE_FILTER_LABELS: Record<string, string> = {
   inventory: "Showcases",
   my_ads: "My Ads",
 };
+
+const AD_CHAOS = [
+  "md:-rotate-[0.65deg]",
+  "md:rotate-[0.55deg]",
+  "md:-rotate-[0.35deg]",
+  "md:rotate-[0.7deg]",
+  "md:-rotate-[0.5deg]",
+  "md:rotate-[0.3deg]",
+];
+
+const TAB_CHAOS = [
+  "md:-rotate-[0.8deg]",
+  "md:rotate-[0.7deg]",
+  "md:-rotate-[0.5deg]",
+  "md:rotate-[0.8deg]",
+  "md:-rotate-[0.65deg]",
+];
 
 function getTimeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -134,10 +162,21 @@ const FixedSlotGrid = ({
   }, 0);
 
   return (
-    <div className="flex flex-col gap-2.5 w-full">
-      <div className="flex items-center justify-between border-b-2 border-border pb-1.5">
-        <span className="text-xs font-black italic uppercase tracking-wider text-foreground">
-          {label}
+    <div className="flex flex-col gap-2 w-full">
+      <div className="flex items-center justify-between border-b border-border-strong pb-1.5 gap-2">
+        <span
+          className={`p-skew inline-flex items-center px-2 py-[1px] border text-[9.5px] font-mono font-black uppercase tracking-wider ${
+            label === "Requesting"
+              ? "bg-card text-foreground border-foreground/55"
+              : "bg-foreground text-background border-foreground"
+          }`}
+        >
+          <span className="p-unskew flex items-center gap-1">
+            {label === "Offering" && (
+              <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block" />
+            )}
+            {label}
+          </span>
         </span>
         {totalVal > 0 && !isOfferTile && (
           <span className="text-[12px] font-mono font-black text-foreground tabular-nums">
@@ -152,10 +191,10 @@ const FixedSlotGrid = ({
             return (
               <div
                 key="offer-tile"
-                className={`${slotBase} bg-[#d97706] border-2 border-white/25 flex flex-col items-center justify-center gap-1 shadow-xs text-white`}
+                className={`${slotBase} bg-background p-halftone border border-border-strong flex flex-col items-center justify-center gap-1 text-foreground`}
               >
-                <GiMegaphone className="w-5 h-5 text-white" />
-                <span className="text-[10.5px] font-black italic text-white tracking-wider uppercase game-text-outline">
+                <GiMegaphone className="w-4 h-4 text-foreground" />
+                <span className="text-[9px] font-mono font-black tracking-wider uppercase text-muted-foreground">
                   Offers
                 </span>
               </div>
@@ -166,9 +205,9 @@ const FixedSlotGrid = ({
             return (
               <div
                 key="extra-slot"
-                className={`relative ${slotBase} bg-muted border-2 border-border overflow-hidden flex items-center justify-center shadow-sm`}
+                className={`relative ${slotBase} bg-background p-halftone border border-border-strong overflow-hidden flex items-center justify-center`}
               >
-                <span className="relative z-10 text-[15px] font-black font-mono text-muted-foreground tabular-nums">
+                <span className="relative z-10 text-[13px] font-black font-mono text-foreground tabular-nums">
                   +{extraCount}
                 </span>
               </div>
@@ -188,7 +227,7 @@ const FixedSlotGrid = ({
                   triggerHaptic("light");
                   onInspectUnit(item.id);
                 }}
-                className={`relative ${slotBase} bg-muted border-2 border-border hover:border-primary cursor-pointer transition-[transform,border-color] duration-150 overflow-hidden flex items-center justify-center group active:scale-95 hover:-translate-y-0.5`}
+                className={`relative ${slotBase} bg-muted border border-border-strong hover:border-foreground cursor-pointer transition-[transform,border-color] duration-150 overflow-hidden flex items-center justify-center group active:scale-95 hover:-translate-y-0.5`}
                 title={`${item.qty > 1 ? `${item.qty}x ` : ""}${item.name}`}
               >
                 <div
@@ -215,8 +254,8 @@ const FixedSlotGrid = ({
                 </div>
 
                 {item.qty > 1 && (
-                  <div className="game-skew absolute top-1 right-1 bg-black/85 text-white text-[9px] font-black italic px-1.5 py-0.5 z-30 border border-white/30 shadow-sm leading-none tabular-nums">
-                    <span className="game-unskew block">x{item.qty}</span>
+                  <div className="p-skew absolute top-1 right-1 bg-foreground text-background text-[8.5px] font-mono font-black px-1.5 py-[1px] z-30 leading-none tabular-nums">
+                    <span className="p-unskew block">×{item.qty}</span>
                   </div>
                 )}
               </div>
@@ -226,10 +265,10 @@ const FixedSlotGrid = ({
           return (
             <div
               key={`empty-${i}`}
-              className={`${slotBase} bg-muted/20 border-2 border-dashed border-border/50 flex items-center justify-center`}
+              className={`${slotBase} bg-background/40 border border-dashed border-border-strong/45 flex items-center justify-center`}
             >
               <svg
-                className="w-3.5 h-3.5 text-muted-foreground/30 shrink-0"
+                className="w-3 h-3 text-muted-foreground/30 shrink-0"
                 viewBox="0 0 16 16"
                 fill="none"
                 stroke="currentColor"
@@ -249,6 +288,7 @@ const FixedSlotGrid = ({
 const VanguardAdCard = memo(
   ({
     ad,
+    index,
     currentUserId,
     currentUserRole,
     onRequestDelete,
@@ -258,6 +298,7 @@ const VanguardAdCard = memo(
     initialVotes,
   }: {
     ad: TradingAd;
+    index: number;
     currentUserId?: string;
     currentUserRole?: string;
     onRequestDelete: (ad: TradingAd) => void;
@@ -385,13 +426,11 @@ const VanguardAdCard = memo(
             .match({ ad_id: ad.id, user_id: currentUserId });
           if (error) throw error;
         } else {
-          const { error } = await supabase
-            .from("ad_votes")
-            .upsert({
-              ad_id: ad.id,
-              user_id: currentUserId,
-              vote_value: newVal,
-            });
+          const { error } = await supabase.from("ad_votes").upsert({
+            ad_id: ad.id,
+            user_id: currentUserId,
+            vote_value: newVal,
+          });
           if (error) throw error;
 
           if (newVal === 1 && ad.user_id !== currentUserId) {
@@ -426,11 +465,7 @@ const VanguardAdCard = memo(
 
     const handleInspectVault = () => {
       triggerHaptic("medium");
-      setViewingUser(
-        ad.user_id,
-        authorName,
-        "trading-ads"
-      );
+      setViewingUser(ad.user_id, authorName, "trading-ads");
       useProfileStore.getState().setViewingProfile(ad.user_id, "trading-ads");
       window.document.dispatchEvent(
         new CustomEvent("navigate", { detail: "inventory" })
@@ -462,7 +497,10 @@ const VanguardAdCard = memo(
       const copied = await copyTextWithFallback(messageStr);
       const recipientName = `@${authorName}`;
       if (copied) {
-        addToast(`Copied trade offer for ${recipientName} & opening Discord…`, "success");
+        addToast(
+          `Copied trade offer for ${recipientName} & opening Discord...`,
+          "success"
+        );
         safeOpenExternal(`https://discord.com/users/${ad.profiles.discord_id}`);
       } else {
         addToast(
@@ -478,56 +516,54 @@ const VanguardAdCard = memo(
     const score = votes.up - votes.down;
 
     let badgeTitle = "Trade";
-    let accentColor = "var(--primary)";
+    let markerClass = "bg-foreground";
 
     if (isTakingOffers) {
       badgeTitle = "LF Offers";
-      accentColor = "#d97706";
+      markerClass = "bg-[#FAA61A]";
     } else if (isInventory) {
       badgeTitle = "Showcase";
-      accentColor = "#23a559";
+      markerClass = "bg-success";
     }
 
     const isDefaultPrimary = !isTakingOffers && !isInventory;
+    const tiltClass = AD_CHAOS[index % AD_CHAOS.length];
+    const ghostNum = String(index + 1).padStart(2, "0");
 
     return (
       <div
-        className={`relative group/ad flex flex-col h-full bg-card border rounded-[10px] overflow-hidden transition-[transform,box-shadow,border-color] duration-200 will-change-transform ${
+        className={`relative group/ad flex flex-col h-full bg-card border p-cut-sm p-zine-hover will-change-transform ${tiltClass} ${
           isNewAd
-            ? "border-primary ring-1 ring-primary/50 shadow-lg"
-            : "border-border hover:border-border-strong hover:-translate-y-0.5 hover:shadow-xl shadow-sm"
+            ? "border-foreground p-hard-shadow"
+            : "border-border-strong"
         }`}
       >
+        {/* Clipped background watermarks inside chamfer */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 overflow-hidden p-cut-sm pointer-events-none"
+        >
+          <span className="p-ghost-num absolute -right-2 top-8 text-[72px] font-black italic leading-none tracking-tighter">
+            {ghostNum}
+          </span>
+          <BrandLogo className="absolute -bottom-8 -right-8 w-[150px] h-[150px] text-foreground/[0.038] -rotate-[12deg]" />
+        </div>
+
         {/* Subtle corner registration marks */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t border-r border-border-strong/80 rounded-tr-[10px] z-20 transition-colors group-hover/ad:border-foreground/50"
+          className="pointer-events-none absolute top-1.5 right-1.5 w-2.5 h-2.5 border-t border-r border-foreground/25 z-20 transition-colors group-hover/ad:border-foreground/65"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b border-l border-border-strong/80 rounded-bl-[10px] z-20 transition-colors group-hover/ad:border-foreground/50"
+          className="pointer-events-none absolute bottom-1.5 left-1.5 w-2.5 h-2.5 border-b border-l border-foreground/25 z-20 transition-colors group-hover/ad:border-foreground/65"
         />
 
-        {/* Editorial dot-grid header strip */}
-        <div
-          className="relative flex items-center justify-between px-4 py-3 border-b border-border overflow-hidden bg-popover/55"
-        >
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none opacity-[0.28]"
-            style={{
-              backgroundImage:
-                "radial-gradient(var(--border-strong) 1px, transparent 1px)",
-              backgroundSize: "10px 10px",
-              maskImage:
-                "linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 70%, transparent 100%)",
-              WebkitMaskImage:
-                "linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 70%, transparent 100%)",
-            }}
-          />
-          <div className="relative z-10 flex items-center gap-3 min-w-0">
+        {/* Editorial halftone header strip */}
+        <div className="relative z-10 flex items-center justify-between px-4 py-3 border-b border-border-strong bg-background p-halftone">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="relative shrink-0 cursor-pointer hover:opacity-90 transition-opacity active:scale-95"
+              className="relative shrink-0 cursor-pointer transition-transform duration-150 md:-rotate-[2.5deg] group-hover/ad:rotate-0 active:scale-95"
               onClick={(e) => {
                 triggerHaptic("light");
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -535,7 +571,11 @@ const VanguardAdCard = memo(
               }}
               title="View Profile"
             >
-              <div className="rounded-[6px] border border-border-strong overflow-hidden shadow-sm bg-muted">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px] pointer-events-none"
+              />
+              <div className="relative z-10 rounded-[2px] border border-border-strong overflow-hidden bg-muted">
                 <UserAvatar
                   avatarUrl={effectiveAdAvatar}
                   username={authorName}
@@ -544,7 +584,7 @@ const VanguardAdCard = memo(
                 />
               </div>
               <div
-                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-card z-10"
+                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-[1px] rotate-45 border-2 border-card z-20"
                 style={{
                   backgroundColor: STATUS_COLORS[effectiveStatus],
                 }}
@@ -571,226 +611,246 @@ const VanguardAdCard = memo(
                   />
                 )}
               </div>
-              <span className="text-[var(--ui-text-xs)] text-muted-foreground font-semibold leading-none flex items-center gap-1.5">
+              <span className="text-[10.5px] font-mono text-muted-foreground leading-none flex items-center gap-1.5">
                 {getTimeAgo(ad.created_at)}
               </span>
             </div>
           </div>
           <span
-            className="relative z-10 game-skew px-2.5 py-1 text-[10px] font-black italic uppercase tracking-wider shrink-0 ml-2 border select-none shadow-xs"
-            style={{
-              borderColor: isDefaultPrimary
-                ? "var(--primary)"
-                : "rgba(255,255,255,0.22)",
-              backgroundColor: accentColor,
-              color: isDefaultPrimary ? "var(--primary-foreground)" : "#ffffff",
-            }}
+            className={`relative z-10 p-skew px-2.5 py-1 text-[9.5px] font-mono font-black uppercase tracking-wider shrink-0 ml-2 border select-none md:rotate-[0.7deg] ${
+              isDefaultPrimary
+                ? "bg-foreground text-background border-foreground"
+                : "bg-card text-foreground border-border-strong"
+            }`}
           >
-            <span className="game-unskew block">{badgeTitle}</span>
+            <span className="p-unskew flex items-center gap-1.5">
+              {!isDefaultPrimary && (
+                <span className={`w-1.5 h-1.5 rotate-45 ${markerClass}`} />
+              )}
+              {badgeTitle}
+            </span>
           </span>
         </div>
 
-        <div className="flex flex-col flex-1 px-4 pb-4 pt-3">
-
-        {/* Note Callout (shown only when present) */}
-        {ad.note && (
-          <div
-            className="mb-3.5 bg-popover/60 border border-border rounded-[6px] px-3 py-2 flex items-center cursor-pointer hover:bg-muted/60 transition-colors shrink-0"
-            onClick={() => openAdContext(ad.id, currentUserId)}
-            title={ad.note}
-          >
+        <div className="relative z-10 flex flex-col flex-1 px-4 pb-4 pt-3">
+          {/* Note Callout (shown only when present) */}
+          {ad.note && (
             <div
-              className="text-[12px] text-foreground font-semibold leading-snug break-words overflow-hidden"
-              style={{
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-              }}
+              className="mb-3 bg-background border border-border-strong rounded-[2px] px-3 py-2 flex items-center cursor-pointer hover:border-foreground transition-colors shrink-0 md:-rotate-[0.3deg]"
+              onClick={() => openAdContext(ad.id, currentUserId)}
+              title={ad.note}
             >
-              {ad.note}
+              <div
+                className="text-[12px] text-foreground italic font-medium leading-snug break-words overflow-hidden"
+                style={{
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                }}
+              >
+                “{ad.note}”
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="flex flex-col w-full flex-1 relative z-10 gap-4">
-          {isInventory ? (
-            <FixedSlotGrid
-              items={ad.give_items}
-              ALL_UNITS={ALL_UNITS}
-              onInspectUnit={onInspectUnit}
-              limit={20}
-              label="Showcase Assets"
-            />
-          ) : (
-            <>
+          <div className="flex flex-col w-full flex-1 relative z-10 gap-3">
+            {isInventory ? (
               <FixedSlotGrid
                 items={ad.give_items}
                 ALL_UNITS={ALL_UNITS}
                 onInspectUnit={onInspectUnit}
-                limit={8}
-                label="Offering"
+                limit={20}
+                label="Showcase Assets"
               />
-              <FixedSlotGrid
-                items={ad.get_items}
-                ALL_UNITS={ALL_UNITS}
-                onInspectUnit={onInspectUnit}
-                isOfferTile={isTakingOffers}
-                limit={8}
-                label="Requesting"
-              />
-            </>
-          )}
-        </div>
-
-        <div className="mt-auto pt-3.5 border-t-2 border-border flex flex-col gap-2.5 relative z-10">
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-1 bg-popover/70 game-chamfer-sm border-2 border-border p-0.5">
-              <button
-                type="button"
-                onClick={() => void handleVote(1)}
-                aria-label="Upvote listing"
-                aria-pressed={votes.userVote === 1}
-                className={`p-1.5 hover:bg-card transition-colors focus-visible:outline-none cursor-pointer active:scale-90 flex items-center justify-center ${
-                  votes.userVote === 1
-                    ? "text-[#23a559]"
-                    : "text-muted-foreground hover:text-[#23a559]"
-                }`}
-              >
-                <GiUpgrade className="w-3.5 h-3.5 shrink-0" />
-              </button>
-              <span
-                className={`text-[var(--ui-text-sm)] font-black min-w-[20px] text-center font-mono tabular-nums leading-none ${
-                  score > 0
-                    ? "text-[#23a559]"
-                    : score < 0
-                    ? "text-destructive"
-                    : "text-foreground"
-                }`}
-              >
-                {score}
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleVote(-1)}
-                aria-label="Downvote listing"
-                aria-pressed={votes.userVote === -1}
-                className={`p-1.5 hover:bg-card transition-colors focus-visible:outline-none cursor-pointer active:scale-90 flex items-center justify-center ${
-                  votes.userVote === -1
-                    ? "text-destructive"
-                    : "text-muted-foreground hover:text-destructive"
-                }`}
-              >
-                <GiFallDown className="w-3.5 h-3.5 shrink-0" />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-muted-foreground bg-popover/70 px-2.5 py-1 game-chamfer-sm border-2 border-border">
-              <GiHourglass className="w-3.5 h-3.5 shrink-0" />
-              <CountdownTimer expiresAt={ad.expires_at} />
-            </div>
+            ) : (
+              <>
+                <FixedSlotGrid
+                  items={ad.give_items}
+                  ALL_UNITS={ALL_UNITS}
+                  onInspectUnit={onInspectUnit}
+                  limit={8}
+                  label="Offering"
+                />
+                {/* Crisp diamond VS rule */}
+                <div
+                  aria-hidden="true"
+                  className="flex items-center justify-center py-0.5"
+                >
+                  <div className="h-[1px] flex-1 bg-border-strong/70" />
+                  <span className="mx-2 w-6 h-6 game-diamond bg-foreground text-background flex items-center justify-center shrink-0">
+                    <span className="game-undiamond text-[8.5px] font-mono font-black">
+                      VS
+                    </span>
+                  </span>
+                  <div className="h-[1px] flex-1 bg-border-strong/70" />
+                </div>
+                <FixedSlotGrid
+                  items={ad.get_items}
+                  ALL_UNITS={ALL_UNITS}
+                  onInspectUnit={onInspectUnit}
+                  isOfferTile={isTakingOffers}
+                  limit={8}
+                  label="Requesting"
+                />
+              </>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleDiscordContact()}
-            className={`game-skew game-sheen w-full h-[var(--ui-height-btn)] flex items-center justify-center gap-2 text-[12px] font-black italic uppercase tracking-wider transition-[filter,transform,background-color] focus-visible:outline-none cursor-pointer border-2 active:scale-95 ${
-              isContacting
-                ? "bg-[#23a559] text-white border-white/30"
-                : "bg-[#5865F2] text-white border-white/25 hover:brightness-110"
-            }`}
-          >
-            <span className="game-unskew flex items-center gap-2 game-text-outline">
-              {isContacting ? (
-                <GiCheckMark className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <GiChatBubble className="w-4 h-4 shrink-0" />
-              )}
-              <span>{isContacting ? "Copied! Paste in Discord" : "Contact on Discord"}</span>
-            </span>
-          </button>
+          <div className="mt-auto pt-3.5 border-t border-border-strong flex flex-col gap-2.5 relative z-10">
+            <div className="flex items-center justify-between w-full gap-2">
+              <div className="flex items-center gap-1 bg-background rounded-[2px] border border-border-strong p-0.5">
+                <button
+                  type="button"
+                  onClick={() => void handleVote(1)}
+                  aria-label="Upvote listing"
+                  aria-pressed={votes.userVote === 1}
+                  className={`p-1.5 hover:bg-card transition-colors focus-visible:outline-none cursor-pointer active:scale-90 flex items-center justify-center ${
+                    votes.userVote === 1
+                      ? "text-success"
+                      : "text-muted-foreground hover:text-success"
+                  }`}
+                >
+                  <GiUpgrade className="w-3.5 h-3.5 shrink-0" />
+                </button>
+                <span
+                  className={`text-[12px] font-black min-w-[20px] text-center font-mono tabular-nums leading-none ${
+                    score > 0
+                      ? "text-success"
+                      : score < 0
+                      ? "text-destructive"
+                      : "text-foreground"
+                  }`}
+                >
+                  {score}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleVote(-1)}
+                  aria-label="Downvote listing"
+                  aria-pressed={votes.userVote === -1}
+                  className={`p-1.5 hover:bg-card transition-colors focus-visible:outline-none cursor-pointer active:scale-90 flex items-center justify-center ${
+                    votes.userVote === -1
+                      ? "text-destructive"
+                      : "text-muted-foreground hover:text-destructive"
+                  }`}
+                >
+                  <GiFallDown className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </div>
 
-          <div className="flex gap-2 w-full">
+              <div className="flex items-center gap-1.5 text-muted-foreground bg-background px-2.5 py-1 rounded-[2px] border border-border-strong">
+                <GiHourglass className="w-3.5 h-3.5 shrink-0" />
+                <CountdownTimer expiresAt={ad.expires_at} />
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                if (isInventory) {
-                  handleInspectVault();
-                } else {
-                  onSendToCalculator(ad.give_items, ad.get_items);
-                }
-              }}
-              className="game-skew flex-1 h-[var(--ui-height-btn)] flex items-center justify-center gap-1.5 text-[11.5px] font-black italic uppercase tracking-wider border-2 border-border bg-popover/80 hover:bg-card hover:border-primary/60 text-foreground transition-colors active:scale-95 focus-visible:outline-none cursor-pointer"
+              onClick={() => void handleDiscordContact()}
+              className={`p-skew p-hard-press p-hard-shadow-sm w-full h-[var(--ui-height-btn)] flex items-center justify-center gap-2 text-[11.5px] font-black italic uppercase tracking-[0.06em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground cursor-pointer border ${
+                isContacting
+                  ? "bg-success text-success-foreground border-success"
+                  : "bg-foreground text-background border-foreground"
+              }`}
             >
-              <span className="game-unskew flex items-center gap-1.5 truncate">
-                {isInventory ? (
-                  <GiChest className="w-3.5 h-3.5 shrink-0" />
+              <span className="p-unskew flex items-center gap-2">
+                {isContacting ? (
+                  <GiCheckMark className="w-3.5 h-3.5 shrink-0" />
                 ) : (
-                  <GiAbacus className="w-3.5 h-3.5 shrink-0" />
+                  <GiChatBubble className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="truncate">
-                  {isInventory ? "Inspect Vault" : "Analyze Trade"}
+                <span>
+                  {isContacting ? "Copied! Open Discord" : "Contact on Discord"}
                 </span>
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                openAdContext(ad.id, currentUserId);
-              }}
-              className="game-skew flex-1 h-[var(--ui-height-btn)] flex items-center justify-center gap-1.5 text-[11.5px] font-black italic uppercase tracking-wider border-2 border-border bg-popover/80 hover:bg-card hover:border-primary/60 text-foreground transition-colors active:scale-95 focus-visible:outline-none cursor-pointer"
-            >
-              <span className="game-unskew flex items-center gap-1.5 truncate">
-                <GiChatBubble className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Thread</span>
-              </span>
-            </button>
-
-            {canDelete && (
+            <div className="flex gap-2 w-full">
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic("light");
-                  onRequestDelete(ad);
+                  if (isInventory) {
+                    handleInspectVault();
+                  } else {
+                    onSendToCalculator(ad.give_items, ad.get_items);
+                  }
                 }}
-                aria-label="Delete listing"
-                title="Delete listing"
-                className="game-skew w-[var(--ui-height-btn)] h-[var(--ui-height-btn)] border-2 border-border text-muted-foreground hover:text-white hover:border-destructive bg-popover/80 hover:bg-destructive transition-colors focus-visible:outline-none flex items-center justify-center shrink-0 cursor-pointer"
+                className="p-skew p-hard-press flex-1 h-[var(--ui-height-btn)] flex items-center justify-center text-[11px] font-black italic uppercase tracking-wider border border-border-strong bg-background hover:bg-foreground hover:text-background hover:border-foreground text-foreground focus-visible:outline-none cursor-pointer min-w-0"
               >
-                <span className="game-unskew flex items-center justify-center">
-                  <GiTrashCan className="w-4 h-4 shrink-0" />
+                <span className="p-unskew flex items-center gap-1.5 truncate px-1">
+                  {isInventory ? (
+                    <GiChest className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <GiAbacus className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isInventory ? "Vault" : "Analyze"}
+                  </span>
                 </span>
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  openAdContext(ad.id, currentUserId);
+                }}
+                className="p-skew p-hard-press flex-1 h-[var(--ui-height-btn)] flex items-center justify-center text-[11px] font-black italic uppercase tracking-wider border border-border-strong bg-background hover:bg-foreground hover:text-background hover:border-foreground text-foreground focus-visible:outline-none cursor-pointer min-w-0"
+              >
+                <span className="p-unskew flex items-center gap-1.5 truncate px-1">
+                  <GiChatBubble className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Thread</span>
+                </span>
+              </button>
+
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    onRequestDelete(ad);
+                  }}
+                  aria-label="Delete listing"
+                  title="Delete listing"
+                  className="p-skew p-hard-press w-[var(--ui-height-btn)] h-[var(--ui-height-btn)] border border-border-strong text-muted-foreground hover:text-white hover:border-[#b91c1c] bg-background hover:bg-[#b91c1c] focus-visible:outline-none flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <span className="p-unskew flex items-center justify-center">
+                    <GiTrashCan className="w-3.5 h-3.5 shrink-0" />
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
         </div>
       </div>
     );
   }
 );
 
-const VanguardAdCardSkeleton = () => (
-  <div className="relative game-chamfer flex flex-col h-full bg-card border-2 border-border p-4 animate-pulse">
+const VanguardAdCardSkeleton = ({ index }: { index: number }) => (
+  <div
+    className={`relative p-cut-sm flex flex-col h-full bg-card border border-border-strong p-4 ${
+      AD_CHAOS[index % AD_CHAOS.length]
+    }`}
+  >
     {/* Header: Avatar + Username + Timestamp + Badge */}
-    <div className="flex items-start justify-between mb-4">
+    <div className="flex items-start justify-between mb-4 pb-3 border-b border-border">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-10 h-10 sm:w-11 sm:h-11 game-chamfer-sm bg-muted border-2 border-border shrink-0" />
+        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[2px] bg-muted p-halftone border border-border-strong shrink-0" />
         <div className="flex flex-col gap-2 pt-0.5">
-          <div className="h-4 w-28 bg-muted" />
+          <div className="h-4 w-28 bg-muted p-halftone" />
           <div className="h-3 w-16 bg-muted/70" />
         </div>
       </div>
-      <div className="h-6 w-16 game-skew bg-muted shrink-0" />
+      <div className="h-6 w-16 p-skew bg-muted border border-border shrink-0" />
     </div>
 
     {/* Offering & Requesting 8-Slot Grids */}
     <div className="flex flex-col w-full flex-1 gap-4">
       {["Offering", "Requesting"].map((section) => (
         <div key={section} className="flex flex-col gap-2.5 w-full">
-          <div className="flex items-center justify-between border-b-2 border-border pb-1.5">
+          <div className="flex items-center justify-between border-b border-border pb-1.5">
             <div className="h-4 w-20 bg-muted" />
             <div className="h-3.5 w-16 bg-muted/70" />
           </div>
@@ -798,10 +858,10 @@ const VanguardAdCardSkeleton = () => (
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className={`w-full aspect-square rounded-[6px] ${
+                className={`w-full aspect-square game-chamfer-sm ${
                   i < 3
-                    ? "bg-muted border border-border"
-                    : "bg-muted/25 border border-dashed border-border/60"
+                    ? "bg-muted p-halftone border border-border-strong"
+                    : "bg-background/40 border border-dashed border-border-strong/50"
                 }`}
               />
             ))}
@@ -810,16 +870,16 @@ const VanguardAdCardSkeleton = () => (
       ))}
     </div>
 
-    {/* Footer: Votes + Timer + Discord Button + Action Row */}
-    <div className="mt-auto pt-4 border-t border-border flex flex-col gap-3">
+    {/* Footer */}
+    <div className="mt-auto pt-4 border-t border-border flex flex-col gap-2.5">
       <div className="flex items-center justify-between w-full">
-        <div className="h-7 w-20 rounded-[4px] bg-muted border border-border" />
-        <div className="h-7 w-24 rounded-[4px] bg-muted border border-border" />
+        <div className="h-7 w-20 rounded-[2px] bg-muted border border-border-strong" />
+        <div className="h-7 w-24 rounded-[2px] bg-muted border border-border-strong" />
       </div>
-      <div className="w-full h-[var(--ui-height-btn)] rounded-[4px] bg-primary/20 border border-primary/30" />
+      <div className="w-full h-[var(--ui-height-btn)] p-skew bg-muted p-halftone border border-border-strong" />
       <div className="flex gap-2 w-full">
-        <div className="flex-1 h-[var(--ui-height-btn)] rounded-[4px] bg-muted border border-border" />
-        <div className="flex-1 h-[var(--ui-height-btn)] rounded-[4px] bg-muted border border-border" />
+        <div className="flex-1 h-[var(--ui-height-btn)] p-skew bg-muted border border-border-strong" />
+        <div className="flex-1 h-[var(--ui-height-btn)] p-skew bg-muted border border-border-strong" />
       </div>
     </div>
   </div>
@@ -828,19 +888,20 @@ const VanguardAdCardSkeleton = () => (
 function TradingAdsBoardSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div
-      className="grid w-full gap-6"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))" }}
+      className="grid w-full gap-6 sm:gap-7 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]"
       role="status"
       aria-label="Loading live trading board"
     >
       {Array.from({ length: count }).map((_, idx) => (
-        <VanguardAdCardSkeleton key={idx} />
+        <VanguardAdCardSkeleton key={idx} index={idx} />
       ))}
     </div>
   );
 }
 
 export function TradingAdsChannel() {
+  const prefersReduced = usePrefersReducedMotion();
+
   const ads = useTradingAdsStore((s) => s.ads);
   const isLoading = useTradingAdsStore((s) => s.isLoading);
   const fetchAds = useTradingAdsStore((s) => s.fetchAds);
@@ -862,7 +923,9 @@ export function TradingAdsChannel() {
   } = useAdCooldown();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [searchFilter, setSearchFilter] = useState(() => searchParams.get("q") || "");
+  const [searchFilter, setSearchFilter] = useState(
+    () => searchParams.get("q") || ""
+  );
 
   // URL search params are the single source of truth for filters & sorting
   const typeFilter = searchParams.get("type") || "all";
@@ -918,7 +981,9 @@ export function TradingAdsChannel() {
     setSearchParams(nextParams, { replace: true });
   };
 
-  const [adPendingDelete, setAdPendingDelete] = useState<TradingAd | null>(null);
+  const [adPendingDelete, setAdPendingDelete] = useState<TradingAd | null>(
+    null
+  );
   const [isDeletingAd, setIsDeletingAd] = useState(false);
   const deleteDialogRef = useRef<HTMLDivElement>(null);
   const deleteCancelBtnRef = useRef<HTMLButtonElement>(null);
@@ -936,7 +1001,7 @@ export function TradingAdsChannel() {
     return () => unsubscribe();
   }, [fetchAds, subscribeToAds]);
 
-  // Batch-fetch votes for all visible ads in a single query (resolves Sentry N+1 warning)
+  // Batch-fetch votes for all visible ads in a single query
   useEffect(() => {
     const adIds = ads.map((a) => a.id).filter(Boolean);
     if (adIds.length === 0) return;
@@ -1056,7 +1121,7 @@ export function TradingAdsChannel() {
       const getAdTotalValue = (ad: TradingAd) =>
         ad.give_items.reduce((s, i) => {
           const m = ALL_UNITS.find((u) => u.id === i.id);
-          const liveVal = m ? getUnitConservativeValue(m) : (i.value || 0);
+          const liveVal = m ? getUnitConservativeValue(m) : i.value || 0;
           return s + liveVal * (i.qty || 1);
         }, 0);
 
@@ -1064,18 +1129,18 @@ export function TradingAdsChannel() {
       const valB = getAdTotalValue(b);
       return (
         (sortMode === "value-desc" ? valB - valA : valA - valB) ||
-        (new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
     });
-  }, [ads, searchFilter, typeFilter, sortMode, ALL_UNITS]);
+  }, [ads, searchFilter, typeFilter, sortMode, ALL_UNITS, profile?.id]);
 
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
     if (searchFilter.trim()) {
-      parts.push(`search “${searchFilter.trim()}”`);
+      parts.push(`search "${searchFilter.trim()}"`);
     }
     if (typeFilter !== "all") {
-      parts.push(`type “${TYPE_FILTER_LABELS[typeFilter] || typeFilter}”`);
+      parts.push(`type "${TYPE_FILTER_LABELS[typeFilter] || typeFilter}"`);
     }
     return parts.join(" & ");
   }, [searchFilter, typeFilter]);
@@ -1086,7 +1151,6 @@ export function TradingAdsChannel() {
     const prevGiveMap = new Map(storeBefore.giveItems.map((c) => [c.id, c]));
     const prevGetMap = new Map(storeBefore.getItems.map((c) => [c.id, c]));
 
-    // Note: an ad's `get_items` become what `You Give`, and `give_items` become what `You Get`
     const nextGiveMap = new Map(get.map((c) => [c.id, c]));
     const nextGetMap = new Map(give.map((c) => [c.id, c]));
 
@@ -1223,36 +1287,47 @@ export function TradingAdsChannel() {
         type="text"
         value={searchFilter}
         onChange={(e) => handleSearchChange(e.target.value)}
-        placeholder="Search unit or trader…"
+        placeholder="Search unit or trader..."
         aria-label="Search trading board"
-        className="w-full bg-input text-foreground text-[var(--ui-text-sm)] pl-9 pr-4 h-[var(--ui-height-input)] game-chamfer-sm outline-none border-2 border-border focus:border-primary transition-colors shadow-inner"
+        className="w-full bg-input text-foreground text-[var(--ui-text-sm)] pl-9 pr-4 h-[var(--ui-height-input)] rounded-[2px] outline-none border border-border-strong focus:border-foreground focus:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_14%,transparent)] transition-[border-color,box-shadow]"
       />
     </div>
   );
 
+  const filterTabs = [
+    { id: "all", label: "All" },
+    { id: "standard", label: "Trades" },
+    { id: "lf_offers", label: "LF Offers" },
+    { id: "inventory", label: "Showcases" },
+    ...(profile ? [{ id: "my_ads", label: "My Ads" }] : []),
+  ];
+
   const FilterNodes = (
     <>
-      <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1">
-        {[
-          { id: "all", label: "All" },
-          { id: "standard", label: "Trades" },
-          { id: "lf_offers", label: "LF Offers" },
-          { id: "inventory", label: "Showcases" },
-          ...(profile ? [{ id: "my_ads", label: "My Ads" }] : []),
-        ].map((t) => {
+      <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1.5 py-0.5">
+        {filterTabs.map((t, idx) => {
           const isActive = typeFilter === t.id;
           return (
             <button
               key={t.id}
               type="button"
               onClick={() => handleTypeFilterChange(t.id)}
-              className={`game-skew ${isActive ? "game-sheen" : ""} flex-1 sm:flex-none px-4 h-[30px] text-xs font-black italic uppercase tracking-wider transition-[background-color,color,border-color,transform,box-shadow] duration-150 focus-visible:outline-none cursor-pointer whitespace-nowrap active:scale-95 flex items-center justify-center border-2 ${
+              className={`relative p-skew overflow-hidden flex-1 sm:flex-none px-3.5 h-[30px] text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer whitespace-nowrap flex items-center justify-center border transition-[transform,border-color,color,box-shadow] duration-150 ${
+                TAB_CHAOS[idx % TAB_CHAOS.length]
+              } ${
                 isActive
-                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                  : "bg-input text-muted-foreground border-border hover:text-foreground hover:bg-muted"
+                  ? "text-background border-foreground p-hard-shadow-sm"
+                  : "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground hover:-translate-y-[1px]"
               }`}
             >
-              <span className="game-unskew">{t.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="trading-ads-filter-plate"
+                  transition={MOTION_SPRING.tabIndicator}
+                  className="absolute inset-0 bg-foreground z-0"
+                />
+              )}
+              <span className="relative z-10 p-unskew">{t.label}</span>
             </button>
           );
         })}
@@ -1271,16 +1346,15 @@ export function TradingAdsChannel() {
   );
 
   const ActionNodes = (
-    <div className="flex items-center gap-2 w-full sm:w-auto">
+    <div className="flex items-center gap-2 w-full sm:w-auto px-1 sm:px-0">
       {profile ? (
         <>
-          {/* Active ads counter badge */}
           {isStaff ? (
             <div
               title="Staff Role: Bypass active listings limit and post cooldowns"
-              className="game-skew hidden sm:flex items-center gap-1.5 px-3 h-[var(--ui-height-btn)] bg-[#5865F2] text-white border-2 border-white/25 text-xs font-black italic uppercase tracking-wider shrink-0 shadow-xs select-none"
+              className="p-skew hidden sm:flex items-center gap-1.5 px-3 h-[var(--ui-height-btn)] bg-card text-foreground border border-border-strong text-[11px] font-mono font-black uppercase tracking-wider shrink-0 select-none"
             >
-              <span className="game-unskew flex items-center gap-1.5">
+              <span className="p-unskew flex items-center gap-1.5">
                 <GiShieldEchoes className="w-3.5 h-3.5 shrink-0" />
                 <span>Staff</span>
               </span>
@@ -1288,13 +1362,16 @@ export function TradingAdsChannel() {
           ) : (
             <div
               title="Your active trade listings (Max 3)"
-              className={`game-skew hidden sm:flex items-center gap-1.5 px-3 h-[var(--ui-height-btn)] border-2 text-xs font-black italic uppercase tracking-wider shrink-0 select-none ${
+              className={`p-skew hidden sm:flex items-center gap-1.5 px-3 h-[var(--ui-height-btn)] border text-[11px] font-mono font-black uppercase tracking-wider shrink-0 select-none ${
                 isAtMaxActiveAds
-                  ? "bg-[#ef4444] text-white border-white/25 shadow-xs"
-                  : "bg-muted border-border text-foreground"
+                  ? "bg-card border-destructive/70 text-destructive"
+                  : "bg-card border-border-strong text-foreground"
               }`}
             >
-              <span className="game-unskew flex items-center gap-1.5">
+              <span className="p-unskew flex items-center gap-1.5">
+                {isAtMaxActiveAds && (
+                  <span className="w-1.5 h-1.5 rotate-45 bg-destructive" />
+                )}
                 <span>Ads</span>
                 <strong className="font-mono tabular-nums">
                   {activeAdsCount}/3
@@ -1303,17 +1380,13 @@ export function TradingAdsChannel() {
             </div>
           )}
 
-          {/* Cooldown timer pill */}
           {isOnCooldown && (
             <div
               title="Trade listing cooldown remaining"
-              className="game-skew flex items-center gap-1.5 px-3 h-[var(--ui-height-btn)] bg-[#d97706] border-2 border-white/25 text-white text-xs font-mono font-black shrink-0 tabular-nums shadow-xs select-none"
+              className="p-skew flex items-center gap-1.5 px-3 h-[var(--ui-height-btn)] bg-card border border-[#FAA61A]/70 text-foreground text-[11px] font-mono font-black shrink-0 tabular-nums select-none"
             >
-              <span className="game-unskew flex items-center gap-1.5">
-                <GiHourglass
-                  className="w-3.5 h-3.5 text-white animate-spin"
-                  style={{ animationDuration: "8s" }}
-                />
+              <span className="p-unskew flex items-center gap-1.5">
+                <GiHourglass className="w-3.5 h-3.5 shrink-0 text-[#FAA61A]" />
                 <span>{formattedCooldown}</span>
               </span>
             </div>
@@ -1322,16 +1395,18 @@ export function TradingAdsChannel() {
           <button
             type="button"
             onClick={handleCreateAdClick}
-            className={`game-skew ${!isOnCooldown ? "game-sheen" : ""} flex items-center justify-center gap-1.5 px-5 w-full sm:w-auto h-[var(--ui-height-btn)] text-xs font-black italic uppercase tracking-wider transition-[background-color,border-color,color,transform,filter] duration-150 focus-visible:outline-none shrink-0 shadow-sm cursor-pointer active:scale-95 border-2 ${
+            className={`p-skew p-hard-press flex items-center justify-center gap-1.5 px-5 w-full sm:w-auto h-[var(--ui-height-btn)] text-[11.5px] font-black italic uppercase tracking-[0.06em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground shrink-0 cursor-pointer border ${
               isOnCooldown
-                ? "bg-muted text-muted-foreground border-border hover:bg-card hover:text-foreground"
-                : "bg-primary hover:brightness-110 text-primary-foreground border-white/30"
+                ? "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
+                : "bg-foreground text-background border-foreground p-hard-shadow-sm"
             }`}
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiMegaphone className="w-4 h-4" />
               <span>
-                {isOnCooldown ? `Create Ad (${formattedCooldown})` : "Create Ad"}
+                {isOnCooldown
+                  ? `Create Ad (${formattedCooldown})`
+                  : "Create Ad"}
               </span>
             </span>
           </button>
@@ -1343,10 +1418,12 @@ export function TradingAdsChannel() {
             triggerHaptic("medium");
             loginWithDiscord();
           }}
-          className="flex items-center justify-center gap-1.5 px-4 w-full sm:w-auto h-[var(--ui-height-btn)] rounded-[4px] bg-muted border border-border text-foreground text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 hover:bg-card focus-visible:outline-none shrink-0 cursor-pointer active:scale-95"
+          className="p-skew p-hard-press flex items-center justify-center gap-1.5 px-4 w-full sm:w-auto h-[var(--ui-height-btn)] bg-foreground border border-foreground text-background text-[11.5px] font-black italic uppercase tracking-wider p-hard-shadow-sm focus-visible:outline-none shrink-0 cursor-pointer"
         >
-          <GiLockedFortress className="w-4 h-4 text-primary" />
-          <span>Login</span>
+          <span className="p-unskew flex items-center gap-1.5">
+            <GiLockedFortress className="w-4 h-4" />
+            <span>Sign In</span>
+          </span>
         </button>
       )}
     </div>
@@ -1354,15 +1431,68 @@ export function TradingAdsChannel() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-canvas-dots">
+      {/* Subtle ambient BrandLogo star watermarks across canvas */}
+      <BrandLogo className="pointer-events-none absolute -bottom-24 -right-20 w-[520px] h-[520px] text-foreground/[0.032] -rotate-[14deg] z-0" />
+      <BrandLogo className="pointer-events-none hidden lg:block absolute top-24 -left-16 w-[260px] h-[260px] text-foreground/[0.024] rotate-[12deg] z-0" />
+
       <ResponsiveToolbar
         title="Live Trading Board"
         searchNode={SearchNode}
         filterNodes={FilterNodes}
         actionNodes={ActionNodes}
+        className="bg-background/95 p-halftone border-b border-border-strong"
       />
 
       <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-transparent relative z-10">
-        <div className="w-full h-full max-w-[1400px] mx-auto pb-24 p-6">
+        <div className="w-full max-w-[1440px] mx-auto pb-28 p-4 sm:p-6 flex flex-col gap-5">
+          {/* Compact Editorial Masthead Strip */}
+          {!isLoading && ads.length > 0 && (
+            <div className="relative flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-border-strong overflow-hidden">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="text-[9.5px] font-mono uppercase tracking-[0.18em] text-muted-foreground flex items-center gap-1.5">
+                  <span className="text-foreground">◆</span>
+                  <span>Live Board</span>
+                  <span className="opacity-40">/</span>
+                  <span className="tabular-nums">
+                    {filteredAndSortedAds.length} of {ads.length} listings
+                  </span>
+                </span>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h2 className="text-[22px] sm:text-[26px] font-black italic uppercase tracking-tight text-foreground leading-none">
+                    Trading Ads
+                  </h2>
+                  <span className="p-skew bg-foreground text-background px-2 py-[1px] text-[10px] font-mono font-black uppercase tracking-wider md:-rotate-[1deg]">
+                    <span className="p-unskew block tabular-nums">
+                      {TYPE_FILTER_LABELS[typeFilter] || typeFilter}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="hidden sm:flex items-center gap-4 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 bg-foreground inline-block" />
+                  Trade
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rotate-45 bg-[#FAA61A] inline-block" />
+                  LF Offers
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rotate-45 bg-success inline-block" />
+                  Showcase
+                </span>
+              </div>
+
+              <span
+                aria-hidden="true"
+                className="p-ghost-num hidden md:block pointer-events-none absolute right-2 -bottom-4 text-[68px] font-black italic leading-none tracking-tighter"
+              >
+                {String(filteredAndSortedAds.length).padStart(2, "0")}
+              </span>
+            </div>
+          )}
+
           {isLoading ? (
             showAdsSkeleton ? (
               <TradingAdsBoardSkeleton count={6} />
@@ -1403,16 +1533,12 @@ export function TradingAdsChannel() {
               />
             </div>
           ) : (
-            <div
-              className="grid w-full animate-fade-in gap-6"
-              style={{
-                gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
-              }}
-            >
-              {filteredAndSortedAds.map((ad) => (
+            <div className="grid w-full animate-fade-in gap-6 sm:gap-7 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+              {filteredAndSortedAds.map((ad, idx) => (
                 <VanguardAdCard
                   key={ad.id}
                   ad={ad}
+                  index={idx}
                   currentUserId={profile?.id}
                   currentUserRole={profile?.role}
                   onRequestDelete={setAdPendingDelete}
@@ -1428,78 +1554,142 @@ export function TradingAdsChannel() {
       </div>
 
       {/* Delete Ad Confirmation Modal */}
-      {adPendingDelete && (
-        <div className="fixed inset-0 z-[100001] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/80"
-            onClick={() => {
-              if (!isDeletingAd) setAdPendingDelete(null);
-            }}
-          />
-          <div
-            ref={deleteDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Confirm Delete Listing"
-            className="relative z-10 w-full max-w-md bg-popover border border-border rounded-[8px] shadow-2xl overflow-hidden flex flex-col"
+      <AnimatePresence>
+        {adPendingDelete && (
+          <motion.div
+            key="delete-ad-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: "none" }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.14 }}
+            className="fixed inset-0 z-[100001] flex items-center justify-center p-4"
           >
-            <div className="px-5 py-4 border-b border-border bg-card flex items-center gap-2.5">
-              <GiTrashCan className="w-4 h-4 text-destructive shrink-0" />
-              <h3 className="text-[15px] font-bold text-foreground tracking-tight">
-                Delete Trade Listing?
-              </h3>
-            </div>
-            <div className="p-5 flex flex-col gap-3">
-              <p className="text-[13px] text-muted-foreground leading-relaxed">
-                This will permanently remove{" "}
-                <strong className="text-foreground">
-                  {adPendingDelete.user_id === profile?.id
-                    ? "your listing"
-                    : `${resolveSafeUsername(adPendingDelete.profiles?.username, {
-                        discordId: adPendingDelete.profiles?.discord_id,
-                        userId: adPendingDelete.user_id,
-                      })}'s listing`}
-                </strong>{" "}
-                from the Live Trading Board, including its{" "}
-                <strong className="text-foreground tabular-nums">
-                  {adPendingDelete.give_items.length} Offering
-                </strong>{" "}
-                {adPendingDelete.ad_type !== "inventory" && (
-                  <>
-                    &{" "}
-                    <strong className="text-foreground tabular-nums">
-                      {adPendingDelete.get_items.length} Requesting
+            <div
+              className="absolute inset-0 bg-black/80 backdrop-blur-[2px] p-slash-bg"
+              onClick={() => {
+                if (!isDeletingAd) setAdPendingDelete(null);
+              }}
+            />
+            <motion.div
+              initial={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 12, scale: 0.97 }
+              }
+              animate={
+                prefersReduced
+                  ? { opacity: 1 }
+                  : { opacity: 1, y: 0, scale: 1 }
+              }
+              exit={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 8, scale: 0.98 }
+              }
+              transition={{
+                duration: prefersReduced ? 0.01 : 0.18,
+                ease: MOTION_EASING_ARRAY.easeOut,
+              }}
+              className="relative z-10 w-full max-w-md"
+            >
+              <div
+                aria-hidden="true"
+                className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/15 border border-foreground/30 p-cut-sm pointer-events-none"
+              />
+              <div
+                ref={deleteDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Confirm Delete Listing"
+                className="relative bg-card border border-border-strong p-cut-sm overflow-hidden flex flex-col"
+              >
+                <div className="px-5 py-4 border-b border-border-strong bg-background p-halftone flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className="w-7 h-7 game-diamond bg-[#b91c1c] border border-[#f87171]/60 text-white flex items-center justify-center shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)]">
+                      <GiTrashCan className="w-3.5 h-3.5 game-undiamond" />
+                    </span>
+                    <h3 className="text-[14px] font-black italic uppercase tracking-wider text-foreground">
+                      Delete Listing?
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isDeletingAd}
+                    onClick={() => setAdPendingDelete(null)}
+                    aria-label="Close confirmation"
+                    className="w-7 h-7 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white game-diamond flex items-center justify-center cursor-pointer disabled:opacity-50 drop-shadow-[0_2px_5px_rgba(0,0,0,0.4)]"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5 game-undiamond"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </div>
+                <div className="p-5 flex flex-col gap-3">
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">
+                    This will permanently remove{" "}
+                    <strong className="text-foreground">
+                      {adPendingDelete.user_id === profile?.id
+                        ? "your listing"
+                        : `${resolveSafeUsername(
+                            adPendingDelete.profiles?.username,
+                            {
+                              discordId: adPendingDelete.profiles?.discord_id,
+                              userId: adPendingDelete.user_id,
+                            }
+                          )}'s listing`}
                     </strong>{" "}
-                  </>
-                )}
-                items, votes, and discussion thread. This action cannot be
-                undone.
-              </p>
-            </div>
-            <div className="px-5 py-3.5 border-t border-border bg-card flex justify-end gap-2">
-              <button
-                ref={deleteCancelBtnRef}
-                type="button"
-                disabled={isDeletingAd}
-                onClick={() => setAdPendingDelete(null)}
-                className="px-4 py-2 rounded-[4px] text-[12px] font-bold text-foreground hover:bg-muted border border-border focus-visible:outline-none cursor-pointer disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <AsyncButton
-                type="button"
-                variant="destructive"
-                size="sm"
-                isLoading={isDeletingAd}
-                loadingAnnouncement="Deleting…"
-                onClick={handleConfirmDeleteAd}
-              >
-                Delete Listing
-              </AsyncButton>
-            </div>
-          </div>
-        </div>
-      )}
+                    from the trading board, including its{" "}
+                    <strong className="text-foreground tabular-nums">
+                      {adPendingDelete.give_items.length} Offering
+                    </strong>{" "}
+                    {adPendingDelete.ad_type !== "inventory" && (
+                      <>
+                        and{" "}
+                        <strong className="text-foreground tabular-nums">
+                          {adPendingDelete.get_items.length} Requesting
+                        </strong>{" "}
+                      </>
+                    )}
+                    items, votes, and comments. This cannot be undone.
+                  </p>
+                </div>
+                <div className="px-5 py-3.5 border-t border-border-strong bg-background flex justify-end gap-2.5">
+                  <button
+                    ref={deleteCancelBtnRef}
+                    type="button"
+                    disabled={isDeletingAd}
+                    onClick={() => setAdPendingDelete(null)}
+                    className="p-skew p-hard-press px-4 py-2 text-[11.5px] font-black italic uppercase tracking-wider text-foreground bg-card hover:bg-muted border border-border-strong focus-visible:outline-none cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="p-unskew block">Cancel</span>
+                  </button>
+                  <AsyncButton
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    preserveTransform
+                    isLoading={isDeletingAd}
+                    loadingAnnouncement="Deleting..."
+                    onClick={handleConfirmDeleteAd}
+                    className="p-skew p-hard-press px-5 h-9 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 text-[11.5px] font-black italic uppercase tracking-wider rounded-[1px]"
+                  >
+                    <span className="p-unskew block">Delete Listing</span>
+                  </AsyncButton>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

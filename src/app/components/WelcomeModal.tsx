@@ -123,7 +123,7 @@ const THEME_DETAILS: {
     label: "Crisp Light",
     shortDesc: "Daylight",
     whatChanges:
-      "Clean light workspace with high-contrast dark text for bright environments.",
+      "Clean light theme with high-contrast dark text for bright screens.",
     previewBg: "#f4f6f9",
     previewCard: "#ffffff",
     previewBorder: "#dde1e8",
@@ -297,7 +297,7 @@ export function WelcomeModal() {
               {!legalView && step === "legal" && "Step 1 of 3 · Ground rules"}
               {!legalView &&
                 step === "personalization" &&
-                "Step 2 of 3 · Workspace setup"}
+                "Step 2 of 3 · Setup"}
               {!legalView &&
                 step === "crossroads" &&
                 "Step 3 of 3 · Quick tour"}
@@ -448,10 +448,10 @@ export function WelcomeModal() {
           <div className="p-5 md:p-6 flex flex-col gap-4 max-h-[82vh] overflow-y-auto custom-scrollbar">
             <div>
               <h2 className="text-[19px] md:text-[21px] font-semibold text-foreground tracking-tight">
-                Customize workspace
+                Pick your setup
               </h2>
               <p className="text-[12.5px] text-muted-foreground mt-0.5 leading-relaxed">
-                Pick your color theme, startup page, and interface density. Editable anytime in Profile.
+                Choose your theme, starting page, and layout size. You can change this anytime in Profile.
               </p>
             </div>
 

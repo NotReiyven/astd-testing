@@ -12,7 +12,7 @@ export function WishlistGridSkeleton({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-card border border-border rounded-[8px] p-3.5 flex flex-col justify-between gap-3 animate-pulse"
+          className="bg-card border border-border-strong p-cut-sm p-halftone p-3.5 flex flex-col justify-between gap-3"
         >
           <div className="flex items-start gap-3">
             <div className="w-14 h-14 rounded-[6px] bg-muted border border-border shrink-0" />
@@ -32,8 +32,8 @@ export function WishlistGridSkeleton({ count = 6 }: { count?: number }) {
               <div className="h-6 rounded-[5px] bg-popover border border-border" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="h-7 rounded-[5px] bg-popover border border-border" />
-              <div className="h-7 rounded-[5px] bg-[#1e1f3a] border border-primary" />
+              <div className="h-7 bg-popover border border-border" />
+              <div className="h-7 bg-muted border border-border-strong" />
             </div>
           </div>
         </div>

@@ -121,7 +121,7 @@ export function SyncBanner() {
               />
             </g>
           </svg>
-          <span>Syncing live market data…</span>
+          <span>Updating live values...</span>
           <span className="text-muted-foreground hidden sm:inline font-mono text-[11px]">
             · Auto-syncs every 5 min
           </span>

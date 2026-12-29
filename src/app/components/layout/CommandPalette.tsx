@@ -20,10 +20,11 @@ import { useToastStore } from "../../../store/useToastStore";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useHistoryModalStore } from "../../../store/useHistoryModalStore";
 import { useUnits } from "../../../context/UnitContext";
+import { GRID_STATUS_CFG, TIER_CONFIG } from "../../../data";
 import { getTier, triggerHaptic } from "../../../data/helpers";
 import { MasterUnit } from "../../../types";
 import { UnitAvatar } from "../shared/UnitAvatar";
-import { UnitStatusBadge } from "../shared/UnitStatusBadge";
+import { BrandLogo } from "../shared/BrandLogo";
 
 type CommandDef = {
   id: string;
@@ -77,7 +78,7 @@ const COMMANDS: CommandDef[] = [
     icon: GiCharacter,
     action: "profile",
     type: "navigate",
-    desc: "Identity, active listings, and settings",
+    desc: "Your profile, active ads, and settings",
   },
   {
     id: "nav-notif",
@@ -101,7 +102,7 @@ const COMMANDS: CommandDef[] = [
     icon: Calculator,
     action: "toggle-analyzer",
     type: "action",
-    desc: "Show or hide the trade calculator dock (⌘J)",
+    desc: "Show or hide the trade calculator dock (Ctrl+J)",
   },
   {
     id: "acad-sandbox",
@@ -109,7 +110,7 @@ const COMMANDS: CommandDef[] = [
     icon: GiGraduateCap,
     action: "sandbox",
     type: "academy",
-    desc: "View your certification progress",
+    desc: "Track your trading checklist",
   },
   {
     id: "acad-mock",
@@ -137,17 +138,6 @@ const COMMANDS: CommandDef[] = [
   },
 ];
 
-const TIER_DOT_COLORS: Record<string, string> = {
-  New: "#eab308",
-  S: "#dd7e6b",
-  A: "#a855f7",
-  B: "#3b82f6",
-  C: "#22c55e",
-  Pure: "#9ca3af",
-  Oddities: "#8b5cf6",
-  Untiered: "#71717a",
-};
-
 function getNumericUnitValue(unit: MasterUnit): number {
   if (typeof unit.value === "number") return unit.value;
   if (typeof unit.valueMin === "number" && unit.valueMin > 0) {
@@ -156,8 +146,16 @@ function getNumericUnitValue(unit: MasterUnit): number {
   return 0;
 }
 
+function isOwnerChoice(unit: MasterUnit): boolean {
+  return (
+    unit.value === "owner" ||
+    unit.valueDisplay === "Owner's Choice" ||
+    unit.valueDisplay === "O/C"
+  );
+}
+
 function formatUnitValue(unit: MasterUnit): string {
-  if (unit.value === "owner") return "O/C";
+  if (isOwnerChoice(unit)) return "O/C";
   if (unit.value === "range") {
     return unit.valueDisplay || `${(unit.valueMin ?? 0).toLocaleString()}+`;
   }
@@ -238,7 +236,7 @@ export function CommandPalette() {
 
     setQuery("");
     setSelectedIndex(0);
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 16);
 
     return () => {
       window.clearTimeout(timer);
@@ -358,7 +356,10 @@ export function CommandPalette() {
       ) {
         e.preventDefault();
         const unit = items[selectedIndex].unit;
-        handleAddUnitToTrade(unit, e.key.toLowerCase() === "g" ? "give" : "get");
+        handleAddUnitToTrade(
+          unit,
+          e.key.toLowerCase() === "g" ? "give" : "get"
+        );
       } else if (e.key === "Escape") {
         e.preventDefault();
         setCommandPaletteOpen(false);
@@ -416,265 +417,358 @@ export function CommandPalette() {
   return createPortal(
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100010] flex justify-center items-start pt-[11vh] px-4 animate-fade-in font-sans"
+      className="fixed inset-0 z-[100030] flex justify-center items-start pt-[9vh] sm:pt-[11vh] px-3 sm:px-4 font-sans"
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette"
     >
+      {/* Fast zero-blur dark backdrop */}
       <div
-        className="absolute inset-0 bg-black/65 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/78 animate-fade-in"
         onClick={() => setCommandPaletteOpen(false)}
         aria-hidden="true"
       />
 
-      <div className="bg-card w-full max-w-[600px] rounded-[12px] border border-border-strong shadow-2xl flex flex-col relative z-10 overflow-hidden animate-popover-in">
-        {/* Search Input */}
-        <div className="flex items-center px-4 h-[52px] border-b border-border gap-3 bg-card">
-          <Search
-            className="w-4 h-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-          <input
-            id="command-palette-input"
-            name="command_query"
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search units, pages, or commands…"
-            className="flex-1 bg-transparent border-none outline-none text-[14.5px] text-foreground placeholder:text-muted-foreground min-w-0"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="command-options"
-            aria-activedescendant={activeDescendantId}
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus();
-              }}
-              aria-label="Clear search"
-              className="p-1 rounded-[5px] text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-          <kbd
-            translate="no"
-            className="text-[10.5px] font-mono text-muted-foreground bg-popover px-1.5 py-0.5 rounded-[4px] border border-border pointer-events-none shrink-0"
-          >
-            Esc
-          </kbd>
-        </div>
-
-        {/* Results */}
+      {/* Double-frame Persona Cutout Command Terminal */}
+      <div className="relative z-10 w-full max-w-[620px] animate-popover-in">
         <div
-          id="command-options"
-          ref={listRef}
-          role="listbox"
-          className="max-h-[390px] overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1"
-        >
-          {items.length === 0 ? (
-            <div
-              className="py-10 px-6 text-center flex flex-col items-center gap-3 text-muted-foreground text-[13px]"
-              role="option"
-              aria-selected="false"
-            >
-              <span>No units or commands matched &ldquo;{query}&rdquo;.</span>
+          aria-hidden="true"
+          className="hidden sm:block absolute inset-0 translate-x-[7px] translate-y-[7px] border border-foreground/30 bg-foreground/12 p-slash-bg pointer-events-none"
+        />
+
+        <div className="relative bg-card border-2 border-foreground p-cut-sm flex flex-col overflow-hidden">
+          <BrandLogo className="pointer-events-none select-none absolute -right-10 -bottom-10 w-44 h-44 text-foreground/[0.035] -rotate-[14deg] z-0" />
+
+          {/* Search Input Header */}
+          <div className="relative z-10 flex items-center px-4 h-[56px] border-b-2 border-foreground gap-3 bg-background p-halftone">
+            <span className="p-skew w-7 h-7 bg-foreground text-background flex items-center justify-center shrink-0">
+              <Search className="w-3.5 h-3.5 p-unskew" aria-hidden="true" />
+            </span>
+
+            <input
+              id="command-palette-input"
+              name="command_query"
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search units, pages, or commands..."
+              className="flex-1 bg-transparent border-none outline-none text-[14.5px] font-medium text-foreground placeholder:text-muted-foreground min-w-0"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="command-options"
+              aria-activedescendant={activeDescendantId}
+            />
+
+            {query && (
               <button
                 type="button"
                 onClick={() => {
                   setQuery("");
                   inputRef.current?.focus();
                 }}
-                className="px-3 py-1.5 rounded-[6px] bg-secondary hover:bg-accent text-foreground border border-border text-[12px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Clear search"
+                className="p-1.5 border border-border-strong hover:border-foreground text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
-                Clear search
+                <X className="w-3.5 h-3.5" />
               </button>
-            </div>
-          ) : (
-            <>
-              {/* Units Section */}
-              {matchedUnits.length > 0 && (
-                <div className="flex flex-col gap-0.5">
-                  <div className="px-2.5 pt-1.5 pb-1 flex items-center justify-between">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                      Units
-                    </span>
-                    <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
-                      {matchedUnits.length} found
-                    </span>
-                  </div>
-                  {matchedUnits.map((unit, idx) => {
-                    const isSelected = idx === selectedIndex;
-                    const tier = getTier(unit);
-                    const dotColor = TIER_DOT_COLORS[tier] || "#71717a";
-                    return (
-                      <div
-                        key={`unit-${unit.id}`}
-                        id={`unit-${unit.id}`}
-                        data-palette-index={idx}
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => handleInspectUnit(unit)}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-[8px] transition-colors cursor-pointer ${
-                          isSelected
-                            ? "bg-accent text-foreground ring-1 ring-inset ring-primary/35"
-                            : "text-foreground hover:bg-accent/60"
-                        }`}
-                      >
-                        <div className="relative w-8 h-8 rounded-[6px] overflow-hidden border border-border bg-muted shrink-0">
-                          <UnitAvatar
-                            unitId={unit.id}
-                            unitName={unit.name}
-                            imageUrl={unit.imageUrl}
-                            fallbackClassName="absolute inset-0 flex items-center justify-center text-white text-[10px] font-bold z-0"
-                          />
-                        </div>
+            )}
 
-                        <div className="flex flex-col min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[13.5px] font-semibold text-foreground truncate">
-                              {unit.name}
-                            </span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-popover border border-border text-[10px] font-mono font-semibold text-muted-foreground shrink-0 leading-none">
-                              <span
-                                aria-hidden="true"
-                                className="w-1.5 h-1.5 rounded-full"
-                                style={{ backgroundColor: dotColor }}
-                              />
-                              {tier}
-                            </span>
-                            {unit.status && (
-                              <span className="hidden sm:inline-flex shrink-0">
-                                <UnitStatusBadge
-                                  status={unit.status}
-                                  size="sm"
-                                  showIcon={false}
-                                  showDot
-                                  showTooltip={false}
-                                />
-                              </span>
-                            )}
-                          </div>
-                          {unit.subtitle && (
-                            <span className="text-[11.5px] text-muted-foreground truncate">
-                              {unit.subtitle}
-                            </span>
-                          )}
-                        </div>
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(false)}
+              aria-label="Close Command Palette"
+              className="p-skew px-2 py-0.5 bg-card hover:bg-[#b91c1c] border border-border-strong hover:border-[#dc2626] text-[10px] font-mono font-bold uppercase text-muted-foreground hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <span className="p-unskew block leading-none">ESC</span>
+            </button>
+          </div>
 
-                        <span className="font-mono text-[12.5px] font-semibold text-foreground tabular-nums shrink-0">
-                          {formatUnitValue(unit)}
-                        </span>
+          {/* Results */}
+          <div
+            id="command-options"
+            ref={listRef}
+            role="listbox"
+            className="relative z-10 max-h-[min(410px,62vh)] overflow-y-auto custom-scrollbar p-2.5 flex flex-col gap-1"
+          >
+            {items.length === 0 ? (
+              <div
+                className="py-10 px-6 text-center flex flex-col items-center gap-3 text-muted-foreground text-[13px]"
+                role="option"
+                aria-selected="false"
+              >
+                <span className="font-mono text-xs uppercase tracking-wider">
+                  No units or commands matched &ldquo;{query}&rdquo;
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    inputRef.current?.focus();
+                  }}
+                  className="p-skew p-hard-press px-3.5 py-1.5 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
+                >
+                  <span className="p-unskew block">Clear Search</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Units Section */}
+                {matchedUnits.length > 0 && (
+                  <div className="flex flex-col gap-1">
+                    <div className="px-2 pt-1 pb-1 flex items-center justify-between">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                        ◆ UNITS
+                      </span>
+                      <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
+                        {matchedUnits.length} FOUND
+                      </span>
+                    </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddUnitToTrade(unit, "give");
-                            }}
-                            title="Add to You Give (Alt+G)"
-                            className="h-6 px-2 rounded-[5px] bg-popover hover:bg-give/15 border border-border hover:border-give/50 text-[11px] font-semibold text-muted-foreground hover:text-give transition-colors cursor-pointer"
-                          >
-                            + Give
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddUnitToTrade(unit, "get");
-                            }}
-                            title="Add to You Get (Shift+Enter or Alt+T)"
-                            className="h-6 px-2 rounded-[5px] bg-popover hover:bg-primary/15 border border-border hover:border-primary/50 text-[11px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-                          >
-                            + Get
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                    {matchedUnits.map((unit, idx) => {
+                      const isSelected = idx === selectedIndex;
+                      const tier = getTier(unit);
+                      const tierBg = TIER_CONFIG[tier]?.badgeColor || "#71717a";
+                      const statusCfg = unit.status
+                        ? GRID_STATUS_CFG[
+                            unit.status as keyof typeof GRID_STATUS_CFG
+                          ]
+                        : null;
+                      const oc = isOwnerChoice(unit);
 
-              {/* Commands & Pages Section */}
-              {matchedCommands.length > 0 && (
-                <div className="flex flex-col gap-0.5 mt-1">
-                  <div className="px-2.5 pt-1.5 pb-1">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                      Pages & Actions
-                    </span>
-                  </div>
-                  {matchedCommands.map((cmd, cIdx) => {
-                    const idx = matchedUnits.length + cIdx;
-                    const isSelected = idx === selectedIndex;
-                    const showGuestHint = cmd.id === "nav-inv" && !profile;
-                    const Icon = cmd.icon;
-
-                    return (
-                      <button
-                        type="button"
-                        key={cmd.id}
-                        id={`cmd-${cmd.id}`}
-                        data-palette-index={idx}
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => executeCommand(cmd)}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-[8px] transition-colors text-left focus-visible:outline-none cursor-pointer ${
-                          isSelected
-                            ? "bg-accent text-foreground ring-1 ring-inset ring-primary/35"
-                            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                        }`}
-                      >
+                      return (
                         <div
-                          className={`w-7 h-7 rounded-[6px] border flex items-center justify-center shrink-0 transition-colors ${
+                          key={`unit-${unit.id}`}
+                          id={`unit-${unit.id}`}
+                          data-palette-index={idx}
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleInspectUnit(unit)}
+                          onMouseEnter={() => setSelectedIndex(idx)}
+                          className={`w-full flex items-center gap-3 px-2.5 py-2 border transition-all duration-100 cursor-pointer ${
                             isSelected
-                              ? "bg-primary/15 border-primary/30 text-primary"
-                              : "bg-popover border-border text-muted-foreground"
+                              ? "bg-foreground text-background border-foreground translate-x-[2px]"
+                              : "bg-background/60 text-foreground border-transparent hover:border-border-strong"
                           }`}
                         >
-                          <Icon className="w-4 h-4" aria-hidden="true" />
-                        </div>
-                        <div className="flex flex-col flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[13.5px] font-medium text-foreground">
-                              {cmd.label}
-                            </span>
-                            {showGuestHint && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-[4px] border border-border bg-popover text-muted-foreground leading-none">
-                                Guest
+                          <div className="relative w-9 h-9 rounded-[2px] overflow-hidden border border-border-strong bg-muted shrink-0">
+                            <UnitAvatar
+                              unitId={unit.id}
+                              unitName={unit.name}
+                              imageUrl={unit.imageUrl}
+                              fallbackClassName="absolute inset-0 flex items-center justify-center text-white text-[10px] font-bold z-0"
+                            />
+                          </div>
+
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="text-[13px] font-black italic uppercase tracking-tight truncate">
+                                {unit.name}
+                              </span>
+                              <span
+                                className="p-skew px-1.5 py-[1px] text-[9px] font-mono font-bold uppercase text-white shrink-0"
+                                style={{ backgroundColor: tierBg }}
+                              >
+                                <span className="p-unskew block game-text-outline leading-none">
+                                  {tier}
+                                </span>
+                              </span>
+                              {statusCfg && (
+                                <span
+                                  className="hidden sm:inline-flex game-skew px-1.5 py-[1px] rounded-[2px] font-mono font-bold uppercase text-[8.5px] shrink-0"
+                                  style={{
+                                    background: statusCfg.bg,
+                                    border: `1px solid ${statusCfg.border}`,
+                                    color: "#ffffff",
+                                  }}
+                                >
+                                  <span className="game-unskew game-text-outline leading-none">
+                                    {statusCfg.label}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                            {unit.subtitle && (
+                              <span
+                                className={`text-[11px] font-mono truncate ${
+                                  isSelected
+                                    ? "text-background/70"
+                                    : "text-muted-foreground"
+                                }`}
+                              >
+                                {unit.subtitle}
                               </span>
                             )}
                           </div>
-                          <span className="text-[11.5px] text-muted-foreground truncate">
-                            {cmd.desc}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <span className="text-[11px] font-mono text-muted-foreground shrink-0">
-                            ↵ Open
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </>
-          )}
-        </div>
 
-        {/* Footer Hints */}
-        <div className="px-4 py-2 border-t border-border bg-popover/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground font-mono">
-          <span>↑↓ Navigate · ↵ Open / History</span>
-          <span className="hidden sm:inline">
-            Alt+G Give · ⇧↵ Get · Esc Close
-          </span>
+                          <span
+                            className={`font-mono text-[12.5px] font-black tabular-nums shrink-0 ${
+                              oc
+                                ? "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent italic"
+                                : ""
+                            }`}
+                          >
+                            {formatUnitValue(unit)}
+                          </span>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleAddUnitToTrade(unit, "give");
+                              }}
+                              title="Add to You Give (Alt+G)"
+                              className={`p-skew h-6 px-2 border text-[10px] font-mono font-black uppercase transition-colors cursor-pointer ${
+                                isSelected
+                                  ? "bg-background text-foreground border-background hover:bg-give hover:text-give-foreground hover:border-give"
+                                  : "bg-card text-muted-foreground border-border-strong hover:border-foreground hover:text-foreground"
+                              }`}
+                            >
+                              <span className="p-unskew block">+Give</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleAddUnitToTrade(unit, "get");
+                              }}
+                              title="Add to You Get (Shift+Enter or Alt+T)"
+                              className={`p-skew h-6 px-2 border text-[10px] font-mono font-black uppercase transition-colors cursor-pointer ${
+                                isSelected
+                                  ? "bg-background text-foreground border-background hover:opacity-85"
+                                  : "bg-card text-muted-foreground border-border-strong hover:border-foreground hover:text-foreground"
+                              }`}
+                            >
+                              <span className="p-unskew block">+Get</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Commands & Pages Section */}
+                {matchedCommands.length > 0 && (
+                  <div className="flex flex-col gap-1 mt-1">
+                    <div className="px-2 pt-1 pb-1">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                        ◆ PAGES & ACTIONS
+                      </span>
+                    </div>
+                    {matchedCommands.map((cmd, cIdx) => {
+                      const idx = matchedUnits.length + cIdx;
+                      const isSelected = idx === selectedIndex;
+                      const showGuestHint = cmd.id === "nav-inv" && !profile;
+                      const Icon = cmd.icon;
+
+                      return (
+                        <button
+                          type="button"
+                          key={cmd.id}
+                          id={`cmd-${cmd.id}`}
+                          data-palette-index={idx}
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => executeCommand(cmd)}
+                          onMouseEnter={() => setSelectedIndex(idx)}
+                          className={`w-full flex items-center gap-3 px-2.5 py-2 border transition-all duration-100 text-left focus-visible:outline-none cursor-pointer ${
+                            isSelected
+                              ? "bg-foreground text-background border-foreground translate-x-[2px]"
+                              : "bg-transparent text-muted-foreground border-transparent hover:border-border-strong hover:bg-background/60 hover:text-foreground"
+                          }`}
+                        >
+                          <div
+                            className={`p-skew w-7 h-7 border flex items-center justify-center shrink-0 transition-colors ${
+                              isSelected
+                                ? "bg-background border-background text-foreground"
+                                : "bg-background border-border-strong text-muted-foreground"
+                            }`}
+                          >
+                            <Icon
+                              className="w-3.5 h-3.5 p-unskew"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <div className="flex flex-col flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-[13px] font-black italic uppercase tracking-tight ${
+                                  isSelected
+                                    ? "text-background"
+                                    : "text-foreground"
+                                }`}
+                              >
+                                {cmd.label}
+                              </span>
+                              {showGuestHint && (
+                                <span
+                                  className={`p-skew text-[9px] font-mono font-bold uppercase px-1.5 py-[1px] border leading-none ${
+                                    isSelected
+                                      ? "border-background/50 text-background/85"
+                                      : "border-border-strong bg-background text-muted-foreground"
+                                  }`}
+                                >
+                                  <span className="p-unskew block">Guest</span>
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className={`text-[11px] truncate ${
+                                isSelected
+                                  ? "text-background/75"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {cmd.desc}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <span className="p-skew px-1.5 py-0.5 bg-background text-foreground text-[9.5px] font-mono font-black uppercase shrink-0">
+                              <span className="p-unskew block">↵ Open</span>
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Atlus Keycap Footer */}
+          <div className="relative z-10 px-4 py-2 border-t-2 border-foreground bg-background flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
+            <div className="flex items-center gap-3">
+              <span>
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-bold mr-1">
+                  ↑↓
+                </kbd>
+                Move
+              </span>
+              <span>
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-bold mr-1">
+                  ↵
+                </kbd>
+                Open / History
+              </span>
+            </div>
+            <div className="hidden sm:flex items-center gap-3">
+              <span>
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-bold mr-1">
+                  Alt+G
+                </kbd>
+                Give
+              </span>
+              <span>
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-bold mr-1">
+                  ⇧↵
+                </kbd>
+                Get
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>,

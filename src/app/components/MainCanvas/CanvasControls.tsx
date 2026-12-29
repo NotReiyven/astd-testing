@@ -17,6 +17,7 @@ import { CustomDropdown } from "./CustomDropdown";
 import { triggerHaptic, getTier } from "../../../data/helpers";
 import { ResponsiveToolbar } from "../shared/ResponsiveToolbar";
 import { useUnits } from "../../../context/UnitContext";
+import { getContrastTextColor } from "../shared/DiscordRolePill";
 
 const SORT_OPTIONS = {
   "value-desc": "Value: High to Low",
@@ -24,6 +25,7 @@ const SORT_OPTIONS = {
   "liq-desc": "Liquidity: High to Low",
   "liq-asc": "Liquidity: Low to High",
   "rarity-desc": "Rarity: Rarest First",
+  "rarity-asc": "Rarity: Lowest First",
   "alpha-asc": "Alphabetical: A-Z",
 };
 
@@ -44,6 +46,14 @@ const FILTER_OPTIONS = {
   manipulated: "Manipulated",
   "black-marketed": "Black Market",
 };
+
+const TIER_TAB_CHAOS = [
+  "md:-rotate-[0.7deg]",
+  "md:rotate-[0.6deg]",
+  "md:-rotate-[0.45deg]",
+  "md:rotate-[0.65deg]",
+  "md:-rotate-[0.55deg]",
+];
 
 interface CanvasControlsProps {
   activeTierFilter: FilterKey;
@@ -85,7 +95,8 @@ export function CanvasControls({
         onChange={(s) => {
           triggerHaptic("light");
           setStatusFilter(s);
-          if (s !== "all") window.dispatchEvent(new Event("academy-used-filter"));
+          if (s !== "all")
+            window.dispatchEvent(new Event("academy-used-filter"));
         }}
         defaultLabel="All Statuses"
         className="sm:min-w-[170px] md:min-w-[185px]"
@@ -105,19 +116,20 @@ export function CanvasControls({
 
   const ActionNodes = (
     <>
-      <div className="flex gap-2 w-full md:w-auto">
+      <div className="flex gap-2 w-full md:w-auto px-0.5">
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("medium");
             setIsSelectMode(!isSelectMode);
           }}
-          className={`game-skew flex items-center justify-center gap-1.5 px-4 h-[var(--ui-height-btn)] rounded-[3px] text-xs font-black italic uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 border focus-visible:outline-none shrink-0 active:scale-95 cursor-pointer shadow-sm flex-1 md:flex-none ${
+          className={`p-skew p-hard-press flex items-center justify-center gap-1.5 px-4 h-[var(--ui-height-btn)] text-[11px] font-black italic uppercase tracking-wider border focus-visible:outline-none shrink-0 cursor-pointer flex-1 md:flex-none ${
             isSelectMode
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-popover text-foreground border-border hover:bg-muted"
+              ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+              : "bg-background text-foreground border-border-strong hover:bg-foreground hover:text-background hover:border-foreground"
           }`}
         >
-          <span className="game-unskew flex items-center gap-1.5">
+          <span className="p-unskew flex items-center gap-1.5">
             <CheckSquare className="w-3.5 h-3.5" />
             <span>{isSelectMode ? "Cancel" : "Bulk Select"}</span>
           </span>
@@ -131,11 +143,11 @@ export function CanvasControls({
               triggerHaptic("medium");
               handleResetFilters();
             }}
-            className="game-skew flex-shrink-0 flex items-center justify-center gap-1.5 px-4 h-[var(--ui-height-btn)] rounded-[3px] text-xs font-black italic uppercase tracking-wider text-white bg-destructive hover:bg-destructive/90 transition-[transform,background-color,border-color,color] duration-150 animate-fade-in border border-destructive/60 active:scale-95 cursor-pointer shadow-xs flex-1 md:flex-none"
+            className="p-skew p-hard-press flex-shrink-0 flex items-center justify-center gap-1.5 px-3.5 h-[var(--ui-height-btn)] text-[11px] font-black italic uppercase tracking-wider text-white bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 cursor-pointer flex-1 md:flex-none"
             data-tooltip="Reset all filters"
             data-tooltip-side="bottom"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiCrossMark className="w-3.5 h-3.5" />
               <span>Reset</span>
             </span>
@@ -143,8 +155,9 @@ export function CanvasControls({
         )}
       </div>
 
-      <div className="flex bg-input rounded-[4px] p-1 border border-border shadow-inner ml-auto md:ml-0 h-[var(--ui-height-btn)]">
+      <div className="p-skew flex bg-background p-0.5 border border-border-strong ml-auto md:ml-0 h-[var(--ui-height-btn)]">
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
             setViewMode("grid");
@@ -152,15 +165,16 @@ export function CanvasControls({
           aria-label="Grid View"
           data-tooltip="Grid View"
           data-tooltip-side="bottom"
-          className={`p-1.5 rounded-[3px] transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 focus-visible:outline-none flex items-center justify-center h-full w-9 cursor-pointer ${
+          className={`px-2 transition-colors focus-visible:outline-none flex items-center justify-center h-full cursor-pointer ${
             viewMode === "grid"
-              ? "bg-primary text-primary-foreground shadow-sm font-bold"
+              ? "bg-foreground text-background"
               : "text-muted-foreground hover:text-foreground hover:bg-card"
           }`}
         >
-          <LayoutGrid className="w-4 h-4" />
+          <LayoutGrid className="w-3.5 h-3.5 p-unskew" />
         </button>
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
             setViewMode("list");
@@ -168,15 +182,16 @@ export function CanvasControls({
           aria-label="List View"
           data-tooltip="List View"
           data-tooltip-side="bottom"
-          className={`p-1.5 rounded-[3px] transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 focus-visible:outline-none flex items-center justify-center h-full w-9 cursor-pointer ${
+          className={`px-2 transition-colors focus-visible:outline-none flex items-center justify-center h-full cursor-pointer ${
             viewMode === "list"
-              ? "bg-primary text-primary-foreground shadow-sm font-bold"
+              ? "bg-foreground text-background"
               : "text-muted-foreground hover:text-foreground hover:bg-card"
           }`}
         >
-          <List className="w-4 h-4" />
+          <List className="w-3.5 h-3.5 p-unskew" />
         </button>
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
             setViewMode("compact");
@@ -184,13 +199,13 @@ export function CanvasControls({
           aria-label="Compact View"
           data-tooltip="Compact View"
           data-tooltip-side="bottom"
-          className={`hidden md:flex p-2 rounded-[3px] transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 focus-visible:outline-none items-center justify-center h-full w-10 cursor-pointer ${
+          className={`hidden md:flex px-2.5 transition-colors focus-visible:outline-none items-center justify-center h-full cursor-pointer ${
             viewMode === "compact"
-              ? "bg-primary text-primary-foreground shadow-sm font-bold"
+              ? "bg-foreground text-background"
               : "text-muted-foreground hover:text-foreground hover:bg-card"
           }`}
         >
-          <AlignJustify className="w-4 h-4" />
+          <AlignJustify className="w-3.5 h-3.5 p-unskew" />
         </button>
       </div>
     </>
@@ -198,20 +213,22 @@ export function CanvasControls({
 
   const { units, isLoading } = useUnits();
 
-  // Reserve the "New" tab slot during the initial load so the tab bar
-  // does not shift when units arrive. Once loading finishes, narrow to
-  // whether any unit actually reports tier "New".
   const hasNewUnits = isLoading || units.some((u) => getTier(u) === "New");
   const visibleFilters = FILTERS.filter((f) => f !== "New" || hasNewUnits);
 
   return (
-    <div className="flex flex-col w-full bg-card border-b border-border shadow-sm">
-      {/* Row 1: Clean Tier Filter Strip + Units Counter */}
-      <div className="flex w-full overflow-x-auto hide-scrollbar px-[var(--panel-p)] py-2 items-center justify-between gap-3 bg-popover/70 border-b border-border/70">
-        <div className="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1">
-          {visibleFilters.map((f) => {
+    <div className="flex flex-col w-full bg-card border-b border-border-strong">
+      {/* Row 1: Coordinated-Chaos Tier Filter Strip + Units Counter */}
+      <div className="flex w-full overflow-x-auto hide-scrollbar px-[var(--panel-p)] py-2 items-center justify-between gap-3 bg-background/95 p-halftone border-b border-border-strong">
+        <div className="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1.5">
+          {visibleFilters.map((f, idx) => {
             const isActive = activeTierFilter === f && !deferredSearchQuery;
-            const pillColor = TIER_CONFIG[f]?.badgeColor || "var(--primary)";
+            const pillColor = TIER_CONFIG[f]?.badgeColor || "#71717a";
+            const isNeutral = f === "All";
+            const contrast = isNeutral
+              ? "var(--background)"
+              : getContrastTextColor(pillColor);
+
             return (
               <button
                 key={f}
@@ -222,30 +239,44 @@ export function CanvasControls({
                   if (f !== "All")
                     window.dispatchEvent(new Event("academy-used-filter"));
                 }}
-                className={`game-skew px-4 h-[30px] rounded-[3px] text-xs font-black italic tracking-wider uppercase transition-[transform,background-color,color,box-shadow,border-color] duration-150 whitespace-nowrap focus-visible:outline-none shrink-0 cursor-pointer active:scale-95 flex items-center justify-center border ${
+                className={`p-skew p-hard-press px-3.5 h-[28px] text-[11px] font-black italic tracking-wider uppercase whitespace-nowrap focus-visible:outline-none shrink-0 cursor-pointer flex items-center justify-center border ${
+                  TIER_TAB_CHAOS[idx % TIER_TAB_CHAOS.length]
+                } ${
                   isActive
-                    ? "text-white shadow-sm"
-                    : "bg-input text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+                    ? isNeutral
+                      ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                      : "p-hard-shadow-sm"
+                    : "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
                 }`}
                 style={
-                  isActive
+                  isActive && !isNeutral
                     ? {
                         backgroundColor: pillColor,
-                        borderColor: pillColor,
-                        boxShadow: `0 2px 10px color-mix(in srgb, ${pillColor} 35%, transparent)`,
+                        color: contrast,
+                        borderColor:
+                          contrast === "#000000"
+                            ? "rgba(0,0,0,0.3)"
+                            : "rgba(255,255,255,0.28)",
                       }
                     : undefined
                 }
               >
-                <span className={`game-unskew ${isActive ? "game-text-outline" : ""}`}>
-                  {f}
+                <span className="p-unskew flex items-center gap-1.5 leading-none">
+                  {!isActive && !isNeutral && (
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rotate-45 shrink-0"
+                      style={{ backgroundColor: pillColor }}
+                    />
+                  )}
+                  <span>{f}</span>
                 </span>
               </button>
             );
           })}
 
-          <div className="game-skew bg-input border border-border px-3 h-[30px] rounded-[3px] shadow-inner flex items-center shrink-0 ml-1.5">
-            <span className="game-unskew block text-[11px] font-black italic uppercase tracking-wider text-muted-foreground font-mono whitespace-nowrap">
+          <div className="p-skew bg-card border border-border-strong px-3 h-[28px] flex items-center shrink-0 ml-2 md:rotate-[0.6deg]">
+            <span className="p-unskew block text-[10px] font-black italic uppercase tracking-wider text-muted-foreground font-mono whitespace-nowrap tabular-nums">
               UNITS <span className="text-foreground">{units.length}</span>
             </span>
           </div>
@@ -256,7 +287,7 @@ export function CanvasControls({
         title="List Controls"
         filterNodes={FilterNodes}
         actionNodes={ActionNodes}
-        className="!border-none !shadow-none !bg-card"
+        className="!border-none !shadow-none !bg-card/95"
       />
     </div>
   );

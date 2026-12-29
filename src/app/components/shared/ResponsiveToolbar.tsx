@@ -25,7 +25,7 @@ export function ResponsiveToolbar({
 
   return (
     <div
-      className={`flex flex-col z-40 relative bg-card border-b border-border px-[var(--panel-p)] py-2.5 gap-[var(--gap-sm)] ${className}`}
+      className={`flex flex-col z-20 relative bg-card border-b border-border px-[var(--panel-p)] py-2.5 gap-[var(--gap-sm)] ${className}`}
     >
       {/* Mobile Header */}
       <div className="flex md:hidden items-center justify-between gap-2">

@@ -285,12 +285,22 @@ interface TierGridCardProps {
   index?: number;
 }
 
+const CARD_CHAOS = [
+  "md:-rotate-[0.55deg]",
+  "md:rotate-[0.45deg]",
+  "md:-rotate-[0.3deg]",
+  "md:rotate-[0.5deg]",
+  "md:-rotate-[0.2deg]",
+  "md:rotate-[0.35deg]",
+];
+
 function TierGridCardImpl({
   unit,
   searchQuery,
   isSelectMode,
   isSelected,
   onToggleSelect,
+  index = 0,
 }: TierGridCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isImageLightboxOpen, setIsImageLightboxOpen] = useState(false);
@@ -426,11 +436,12 @@ function TierGridCardImpl({
   };
 
   const tierKey = getTier(unit as MasterUnit);
-  const tierColor = TIER_CONFIG[tierKey]?.badgeColor || "var(--primary)";
+  const tierColor = TIER_CONFIG[tierKey]?.badgeColor || "#71717a";
+  const tiltClass = CARD_CHAOS[index % CARD_CHAOS.length];
 
   return (
     <>
-      <div className="h-full touch-manipulation">
+      <div className="h-full touch-manipulation group/card">
         <div
           draggable={!isSelectMode}
           onDragStart={handleDragStart as any}
@@ -440,14 +451,11 @@ function TierGridCardImpl({
           tabIndex={0}
           aria-label={`${unit.name} - View details and actions`}
           onContextMenu={(e) => e.preventDefault()}
-          className={`flex flex-col h-full game-chamfer overflow-hidden cursor-pointer relative z-10 bg-card border-[3px] [contain:layout_style] transition-[transform,box-shadow,border-color] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          className={`flex flex-col h-full p-cut-sm overflow-hidden cursor-pointer relative z-10 bg-card border-2 [contain:layout_style] p-zine-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${
             isSelected
-              ? "border-primary ring-2 ring-primary shadow-lg"
-              : "hover:-translate-y-1 hover:shadow-xl ease-out"
+              ? "border-foreground ring-1 ring-foreground rotate-0 shadow-[4px_4px_0_color-mix(in_srgb,var(--foreground)_32%,transparent)]"
+              : `border-border-strong ${tiltClass}`
           }`}
-          style={{
-            borderColor: !isSelected ? `${tierColor}45` : undefined,
-          }}
         >
           <div className="flex flex-col h-full overflow-hidden bg-card">
             <div
@@ -460,14 +468,14 @@ function TierGridCardImpl({
               <CardImage unitId={unit.id} unitName={unit.name} />
 
               {/* Bottom vignette blending portrait into the nameplate */}
-              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none z-20" />
+              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/75 to-transparent pointer-events-none z-20" />
 
               {/* Top-right skewed badges (Obtainability + Notice / Selected) */}
-              <div className="absolute top-2 right-2.5 z-30 flex items-center gap-1.5">
-                <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+              <div className="absolute top-2 right-2 z-30 flex items-center gap-1.5">
+                <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/90 border border-white/15 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
                   <span className="game-unskew flex items-center gap-1.5">
                     <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      className={`w-1.5 h-1.5 rotate-45 shrink-0 ${
                         obtainability === "UNOB" ? "bg-[#ef4444]" : "bg-[#22c55e]"
                       }`}
                     />
@@ -476,7 +484,7 @@ function TierGridCardImpl({
                 </span>
 
                 {unit.notice && (
-                  <div className="pointer-events-auto rounded-full bg-[#0a0a0a]/85 p-0.5 flex items-center justify-center shadow-sm hover:scale-110 transition-transform">
+                  <div className="pointer-events-auto rounded-[2px] bg-[#0a0a0a]/90 border border-white/15 p-0.5 flex items-center justify-center shadow-sm hover:border-white/50 hover:scale-105 transition-[transform,border-color]">
                     <NoticeTooltip notice={unit.notice} />
                   </div>
                 )}
@@ -490,7 +498,7 @@ function TierGridCardImpl({
 
               {/* Overlaid Nameplate at portrait bottom edge */}
               <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2 z-30 pointer-events-none">
-                <h3 className="text-[13.5px] md:text-[14.5px] font-black italic uppercase tracking-tight leading-tight text-white game-text-outline line-clamp-2">
+                <h3 className="text-[13.5px] md:text-[14.5px] font-black italic uppercase tracking-tight leading-[1.12] text-white game-text-outline line-clamp-2">
                   <HighlightText query={searchQuery} text={unit.name} />
                 </h3>
                 {unit.subtitle && (
@@ -502,17 +510,17 @@ function TierGridCardImpl({
             </div>
 
             {/* Lower Tactical Info Section */}
-            <div className="flex flex-col flex-1 px-2.5 pt-1.5 pb-2.5 gap-2 relative z-10 bg-card overflow-hidden">
+            <div className="flex flex-col flex-1 px-2.5 pt-2 pb-2.5 gap-2 relative z-10 bg-card overflow-hidden">
               <div
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute -right-4 -bottom-4 opacity-[0.11] -rotate-12 z-0"
+                className="pointer-events-none select-none absolute -right-5 -bottom-5 opacity-[0.065] -rotate-12 z-0"
                 style={{ color: tierColor }}
               >
                 <BrandLogo className="w-28 h-28" />
               </div>
 
               {/* Accent Tag + Sentiment Strip */}
-              <div className="relative z-10 flex items-center justify-between gap-1.5 min-h-[22px]">
+              <div className="relative z-10 flex items-center justify-between gap-1.5 min-h-[24px]">
                 <div className="min-w-0">
                   {unit.status && <GridStatusBadge status={unit.status} />}
                 </div>
@@ -520,18 +528,23 @@ function TierGridCardImpl({
               </div>
 
               {/* Clean Value + Stat Footer */}
-              <div className="relative z-10 mt-auto flex flex-col gap-2 pt-1">
+              <div className="relative z-10 mt-auto flex flex-col gap-2 pt-0.5">
                 <div
-                  className="relative px-2 py-1 min-w-0 flex items-center justify-between cursor-pointer game-chamfer-sm transition-opacity hover:opacity-90"
+                  className="relative px-2.5 py-2 min-w-0 flex items-center justify-between gap-1 cursor-pointer game-chamfer-sm border border-border/50 hover:border-border-strong transition-colors"
                   onClick={(e) => {
                     e.stopPropagation();
                     openModal(unit.id, "value");
                   }}
                   style={{
-                    background: `linear-gradient(90deg, ${tierColor}28 0%, ${tierColor}0a 65%, transparent 100%)`,
+                    background: `linear-gradient(95deg, ${tierColor}22 0%, ${tierColor}08 65%, transparent 100%)`,
                   }}
                 >
-                  <GridValueDisplay unit={unit as GridUnit} />
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className="font-mono text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground leading-none mb-1">
+                      Value
+                    </span>
+                    <GridValueDisplay unit={unit as GridUnit} />
+                  </div>
                   <div
                     className="absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none"
                     style={{
@@ -540,7 +553,7 @@ function TierGridCardImpl({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 border-t-[3px] border-border/75 pt-2 font-mono">
+                <div className="grid grid-cols-2 divide-x divide-border/75 border-t border-border-strong/75 pt-2 font-mono">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -549,10 +562,10 @@ function TierGridCardImpl({
                     }}
                     className="text-left pr-2 flex flex-col cursor-pointer hover:opacity-80 transition-opacity"
                   >
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                       Rarity
                     </span>
-                    <span className="text-[11.5px] font-black text-foreground">
+                    <span className="text-[11.5px] font-black text-foreground tabular-nums mt-0.5 leading-none">
                       {unit.rarity !== undefined && unit.rarity !== null ? unit.rarity : "N/A"}
                     </span>
                   </button>
@@ -562,12 +575,12 @@ function TierGridCardImpl({
                       e.stopPropagation();
                       openModal(unit.id, "liquidity");
                     }}
-                    className="text-left pl-2 flex flex-col cursor-pointer hover:opacity-80 transition-opacity min-w-0"
+                    className="text-left pl-2.5 flex flex-col cursor-pointer hover:opacity-80 transition-opacity min-w-0"
                   >
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                       Liquidity
                     </span>
-                    <span className="text-[11.5px] font-black text-foreground truncate">
+                    <span className="text-[11.5px] font-black text-foreground truncate mt-0.5 leading-none">
                       {unit.liquidity || "Average"}
                     </span>
                   </button>
@@ -576,12 +589,12 @@ function TierGridCardImpl({
             </div>
 
             {isInTrade && !isSelectMode && (
-              <div className="absolute inset-0 bg-[#0a0a0a]/80 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center pointer-events-none rounded-[4px]">
-                <div className="bg-[#22c55e] text-white rounded-[4px] p-2 shadow-[0_0_15px_rgba(34,197,94,0.5)] mb-1 border border-white/40">
-                  <GiCheckMark className="w-4 h-4" />
+              <div className="absolute inset-0 bg-[#0a0a0a]/82 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center pointer-events-none">
+                <div className="game-diamond bg-foreground text-background w-8 h-8 flex items-center justify-center mb-2 border border-white/60">
+                  <GiCheckMark className="w-3.5 h-3.5 game-undiamond" />
                 </div>
-                <span className="text-xs font-black italic uppercase tracking-wider text-white game-text-outline">
-                  In Trade
+                <span className="p-skew px-2.5 py-0.5 bg-foreground text-background text-[10px] font-mono font-black uppercase tracking-widest">
+                  <span className="p-unskew block">In Trade</span>
                 </span>
               </div>
             )}
@@ -592,17 +605,23 @@ function TierGridCardImpl({
       {menuOpen &&
         !isSelectMode &&
         createPortal(
-          <div className="fixed inset-0 z-[1000000] flex flex-col justify-end md:justify-center md:items-center">
+          <div className="fixed inset-0 z-[1000000] flex flex-col justify-end md:justify-center md:items-center md:p-4">
             <div
-              className="absolute inset-0 bg-black/80 transition-opacity duration-150"
+              className="absolute inset-0 bg-black/82 backdrop-blur-[2px] p-slash-bg transition-opacity duration-150"
               onClick={() => setMenuOpen(false)}
             />
 
-            <div className="relative w-full md:max-w-sm bg-popover rounded-t-[12px] md:rounded-[6px] p-5 shadow-2xl border-t md:border border-border animate-slide-up md:animate-modal-pop">
-              <div className="md:hidden absolute top-3 left-1/2 -translate-x-1/2 w-12 h-1.5 bg-border rounded-full" />
+            <div className="relative w-full md:max-w-sm">
+              <div
+                aria-hidden="true"
+                className="hidden md:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/15 border border-foreground/30 p-cut-sm pointer-events-none"
+              />
+              <div className="relative w-full bg-card p-cut-sm border-t md:border border-border-strong p-5 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)] animate-slide-up md:animate-modal-pop overflow-hidden">
+                <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 text-foreground/[0.04] -rotate-[12deg]" />
+                <div className="md:hidden absolute top-3 left-1/2 -translate-x-1/2 w-12 h-1 bg-border-strong" />
 
-              <div className="flex items-center justify-between mb-5 mt-2 md:mt-0">
-                <div className="flex items-center gap-3 min-w-0 pr-4">
+                <div className="relative z-10 flex items-center justify-between mb-5 mt-2 md:mt-0 gap-3">
+                <div className="flex items-center gap-3 min-w-0 pr-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -611,7 +630,7 @@ function TierGridCardImpl({
                     }}
                     title="Inspect full unit image"
                     aria-label={`Inspect full image for ${unit.name}`}
-                    className="group w-12 h-12 rounded-[4px] overflow-hidden bg-muted border border-border hover:border-primary shrink-0 relative cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="group w-12 h-12 rounded-[2px] overflow-hidden bg-muted border border-border-strong hover:border-foreground shrink-0 relative cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
                   >
                     <CardImage
                       unitId={unit.id}
@@ -635,19 +654,19 @@ function TierGridCardImpl({
 
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[16px] font-black text-foreground tracking-tight truncate">
+                      <span className="text-[15px] font-black italic uppercase text-foreground tracking-tight truncate">
                         {unit.name}
                       </span>
                       <button
                         onClick={handleCopyName}
-                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+                        className="p-1 rounded-[2px] text-muted-foreground hover:text-foreground hover:bg-popover transition-colors shrink-0 cursor-pointer"
                         title="Copy exact name"
                         aria-label="Copy unit name"
                       >
                         <FiCopy className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <span className="text-xs font-semibold text-muted-foreground truncate">
+                    <span className="text-[11px] font-mono text-muted-foreground truncate">
                       {unit.subtitle}
                     </span>
                   </div>
@@ -657,42 +676,49 @@ function TierGridCardImpl({
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close menu"
                   data-tooltip="Close"
-                  className="w-11 h-11 md:w-8 md:h-8 rounded-[4px] border border-transparent hover:border-border hover:bg-muted flex items-center justify-center text-muted-foreground shrink-0 focus-visible:outline-none transition-[transform,background-color] duration-150 active:scale-90"
+                  className="game-diamond w-8 h-8 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white flex items-center justify-center shrink-0 focus-visible:outline-none transition-[transform,background-color] duration-150 active:scale-90 drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] cursor-pointer"
                 >
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="w-3.5 h-3.5 game-undiamond">
                     <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
                   </svg>
                 </button>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2.5 px-1">
                 <button
                   onClick={() => handleAdd("give")}
-                  className="w-full flex items-center justify-center gap-2 bg-[#FAA61A] hover:bg-[#d98b14] active:scale-95 transition-[transform,background-color] duration-150 text-white text-[13px] font-bold h-[44px] rounded-[4px] focus-visible:outline-none shadow-sm"
+                  className="p-skew p-hard-press w-full flex items-center justify-center bg-popover hover:bg-foreground hover:text-background text-foreground border border-border-strong hover:border-foreground text-[11.5px] font-black uppercase tracking-wider h-[42px] focus-visible:outline-none cursor-pointer"
                 >
-                  <GiPayMoney className="w-4 h-4" />
-                  Add to 'You Give'
+                  <span className="p-unskew flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[#FAA61A]" />
+                    <GiPayMoney className="w-4 h-4" />
+                    Add to 'You Give'
+                  </span>
                 </button>
 
                 <button
                   onClick={() => handleAdd("get")}
-                  className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/80 active:scale-95 transition-[transform,background-color] duration-150 text-primary-foreground text-[13px] font-bold h-[44px] rounded-[4px] focus-visible:outline-none shadow-sm"
+                  className="p-skew p-hard-press w-full flex items-center justify-center bg-foreground text-background border border-foreground text-[11.5px] font-black uppercase tracking-wider h-[42px] focus-visible:outline-none p-hard-shadow-sm cursor-pointer"
                 >
-                  <GiReceiveMoney className="w-4 h-4" />
-                  Add to 'You Get'
+                  <span className="p-unskew flex items-center gap-2">
+                    <GiReceiveMoney className="w-4 h-4" />
+                    Add to 'You Get'
+                  </span>
                 </button>
 
                 <button
                   onClick={handleSaveToInventory}
                   disabled={isSaving}
-                  className="w-full flex items-center justify-center gap-2 bg-[#23a559] hover:bg-[#1f914e] active:scale-95 disabled:opacity-50 transition-[transform,background-color] duration-150 text-white text-[13px] font-bold h-[44px] rounded-[4px] focus-visible:outline-none shadow-sm"
+                  className="p-skew p-hard-press w-full flex items-center justify-center disabled:opacity-50 bg-popover hover:bg-foreground hover:text-background text-foreground border border-border-strong hover:border-foreground text-[11.5px] font-black uppercase tracking-wider h-[42px] focus-visible:outline-none cursor-pointer"
                 >
-                  {isSaving ? (
-                    <GiSpinningBlades className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <GiChest className="w-4 h-4" />
-                  )}
-                  {isSaving ? "Saving…" : "Save to My Inventory"}
+                  <span className="p-unskew flex items-center gap-2">
+                    {isSaving ? (
+                      <GiSpinningBlades className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <GiChest className="w-4 h-4" />
+                    )}
+                    {isSaving ? "Saving…" : "Save to My Inventory"}
+                  </span>
                 </button>
 
                 <button
@@ -700,14 +726,17 @@ function TierGridCardImpl({
                     setMenuOpen(false);
                     openModal(unit.id);
                   }}
-                  className="w-full flex items-center justify-center gap-2 bg-card hover:bg-muted active:scale-95 transition-[transform,background-color] duration-150 text-foreground border border-border text-[13px] font-bold h-[44px] rounded-[4px] mt-0.5 focus-visible:outline-none shadow-sm"
+                  className="p-skew p-hard-press w-full flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[11px] font-black uppercase tracking-wider h-[40px] mt-0.5 focus-visible:outline-none cursor-pointer"
                 >
-                  <GiHourglass className="w-4 h-4" />
-                  View Market History
+                  <span className="p-unskew flex items-center gap-2">
+                    <GiHourglass className="w-3.5 h-3.5" />
+                    View Market History
+                  </span>
                 </button>
               </div>
 
               <div className="w-full h-[env(safe-area-inset-bottom)] md:hidden mt-2" />
+              </div>
             </div>
           </div>,
           document.body
@@ -751,7 +780,8 @@ function areCardPropsEqual(prev: TierGridCardProps, next: TierGridCardProps) {
     prev.isSelected === next.isSelected &&
     prev.isSelectMode === next.isSelectMode &&
     prev.searchQuery === next.searchQuery &&
-    prev.onToggleSelect === next.onToggleSelect
+    prev.onToggleSelect === next.onToggleSelect &&
+    prev.index === next.index
   );
 }
 

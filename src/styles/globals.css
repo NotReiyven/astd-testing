@@ -302,4 +302,133 @@ body {
   .game-stagger-in {
     animation: game-slide-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+
+  /* ========================================================
+     MONOCHROME EDITORIAL / PERSONA-INSPIRED DESIGN PRIMITIVES
+     High-contrast, sharp-angled, restrained monochrome system
+     that adapts cleanly across Dark, Light, and Discord themes.
+     ======================================================== */
+
+  .p-panel {
+    clip-path: polygon(
+      18px 0,
+      100% 0,
+      100% calc(100% - 18px),
+      calc(100% - 18px) 100%,
+      0 100%,
+      0 18px
+    );
+  }
+
+  .p-cut-sm {
+    clip-path: polygon(
+      8px 0,
+      100% 0,
+      100% calc(100% - 8px),
+      calc(100% - 8px) 100%,
+      0 100%,
+      0 8px
+    );
+  }
+
+  .p-skew {
+    transform: skewX(-10deg);
+  }
+
+  .p-unskew {
+    transform: skewX(10deg);
+  }
+
+  .p-hard-shadow {
+    box-shadow: 5px 5px 0 color-mix(in srgb, var(--foreground) 16%, transparent);
+  }
+
+  .p-hard-shadow-sm {
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--foreground) 18%, transparent);
+  }
+
+  .p-hard-shadow-strong {
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--foreground) 24%, transparent);
+  }
+
+  .p-hard-press {
+    position: relative;
+    overflow: hidden;
+    transition:
+      transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .p-hard-press > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .p-hard-press::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      color-mix(in srgb, var(--foreground) 18%, transparent) 48%,
+      transparent 66%
+    );
+    transform: translateX(-130%);
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .p-hard-press:hover:not(:disabled)::before {
+    transform: translateX(130%);
+  }
+
+  .p-hard-press:hover:not(:disabled) {
+    transform: skewX(-10deg) translate(-2px, -2px);
+    box-shadow: 5px 5px 0 color-mix(in srgb, var(--foreground) 24%, transparent);
+  }
+
+  .p-hard-press:active:not(:disabled) {
+    transform: skewX(-10deg) translate(2px, 2px);
+    box-shadow: 1px 1px 0 color-mix(in srgb, var(--foreground) 24%, transparent);
+  }
+
+  /* Persona zine card hover: snaps flat from subtle tilt, crisp offset shadow + fast diagonal slash */
+  .p-zine-hover {
+    transition:
+      transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 170ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 150ms ease;
+  }
+
+  .p-zine-hover:hover {
+    transform: rotate(0deg) translate(-2px, -3px);
+    border-color: var(--foreground);
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--foreground) 22%, transparent);
+  }
+
+  .p-halftone {
+    background-image: radial-gradient(var(--surface-dot) 1.25px, transparent 1.25px);
+    background-size: 9px 9px;
+  }
+
+  .p-slash-bg {
+    background-image: repeating-linear-gradient(
+      -52deg,
+      transparent 0 18px,
+      var(--surface-diag) 18px 20px
+    );
+  }
+
+  .p-ghost-num {
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--foreground) 12%, transparent);
+    color: transparent;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    pointer-events: none;
+  }
 }

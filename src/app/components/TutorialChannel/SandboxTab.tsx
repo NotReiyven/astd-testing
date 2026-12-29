@@ -15,6 +15,14 @@ import { useInventoryStore } from "../../../store/useInventoryStore";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { getUnitAssetUrl, triggerHaptic } from "../../../data/helpers";
 import { TraderLicenseModal } from "./TraderLicenseModal";
+import { BrandLogo } from "../shared/BrandLogo";
+
+const CHECKLIST_ROW_CHAOS = [
+  "md:-rotate-[0.3deg]",
+  "md:rotate-[0.25deg]",
+  "md:-rotate-[0.18deg]",
+  "md:rotate-[0.32deg]",
+];
 
 interface SandboxTabProps {
   completedGuides: Record<string, boolean>;
@@ -137,9 +145,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("value-list")}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               Value List <IconArrowRight className="w-3 h-3" />
             </span>
           </button>
@@ -154,9 +162,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("value-list")}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               Value List <IconArrowRight className="w-3 h-3" />
             </span>
           </button>
@@ -171,9 +179,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={handleOpenCalc}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiAbacus className="w-3.5 h-3.5" /> Calculator
             </span>
           </button>
@@ -188,9 +196,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={handleOpenCalc}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiFairyWand className="w-3.5 h-3.5" /> Parser
             </span>
           </button>
@@ -205,9 +213,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={handleOpenCalc}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiBookmark className="w-3.5 h-3.5" /> Presets
             </span>
           </button>
@@ -222,9 +230,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={switchToSimulator}
-            className="game-skew game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:brightness-110 text-primary-foreground border border-primary text-[11px] font-black italic uppercase tracking-wider transition-[filter] cursor-pointer focus-visible:outline-none shadow-sm"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3.5 py-1.5 bg-foreground text-background border border-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none p-hard-shadow-sm"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiTrophyCup className="w-3.5 h-3.5" /> Mock Trades
             </span>
           </button>
@@ -255,9 +263,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
               triggerHaptic("medium");
               loginWithDiscord();
             }}
-            className="game-skew game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-[#5865F2] hover:brightness-110 text-white border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider transition-[filter] cursor-pointer focus-visible:outline-none shadow-sm"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3.5 py-1.5 bg-foreground text-background border border-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none p-hard-shadow-sm"
           >
-            <span className="game-unskew block">Login</span>
+            <span className="p-unskew block">Login</span>
           </button>
         ),
       },
@@ -270,9 +278,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("inventory")}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiScrollUnfurled className="w-3.5 h-3.5" /> Inventory
             </span>
           </button>
@@ -287,9 +295,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("inventory")}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiScrollUnfurled className="w-3.5 h-3.5" /> Wishlist
             </span>
           </button>
@@ -304,9 +312,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={() => handleNavigate("trading-ads")}
-            className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 text-foreground text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none"
+            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
-            <span className="game-unskew flex items-center gap-1.5">
+            <span className="p-unskew flex items-center gap-1.5">
               <GiMegaphone className="w-3.5 h-3.5" /> Board
             </span>
           </button>
@@ -338,7 +346,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
   }, [phase1Done]);
 
   return (
-    <div className="flex flex-col md:flex-row gap-8 max-w-6xl mx-auto pb-12 font-sans select-none animate-fade-in w-full">
+    <div className="flex flex-col md:flex-row gap-5 md:gap-7 max-w-6xl mx-auto pb-12 font-sans select-none animate-fade-in w-full">
       <TraderLicenseModal
         isOpen={showCertificate}
         onClose={() => setShowCertificate(false)}
@@ -371,82 +379,124 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
       />
 
       {/* SIDEBAR NAVIGATION */}
-      <nav className="hidden md:flex flex-col w-56 shrink-0 sticky top-0 self-start game-chamfer border-2 border-border bg-card p-4 shadow-sm">
-        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b-2 border-border text-foreground">
-          <GiOpenBook className="w-5 h-5 text-primary" />
-          <h2 className="text-[14px] font-black italic uppercase tracking-wider">
-            Checklist
-          </h2>
-        </div>
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => scrollToSection("fundamentals")}
-            className={`game-skew ${activeSection === "fundamentals" ? "game-sheen" : ""} text-left px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none cursor-pointer ${
-              activeSection === "fundamentals"
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
-            }`}
-          >
-            <span className="game-unskew block">Fundamentals</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection("verified")}
-            className={`game-skew ${activeSection === "verified" ? "game-sheen" : ""} text-left px-3.5 py-2 border-2 text-[12px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none cursor-pointer ${
-              activeSection === "verified"
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-popover/60 border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
-            }`}
-          >
-            <span className="game-unskew block">Verified Trader</span>
-          </button>
+      <nav className="hidden md:flex flex-col w-56 shrink-0 sticky top-0 self-start md:-rotate-[0.7deg]">
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/14 border border-foreground/28 p-cut-sm pointer-events-none"
+          />
+          <div className="relative z-10 p-cut-sm border border-border-strong bg-card overflow-hidden">
+            <div className="flex items-center gap-2.5 px-4 py-3.5 bg-background p-halftone border-b border-border-strong text-foreground">
+              <GiOpenBook className="w-4 h-4 shrink-0" />
+              <h2 className="text-[12px] font-black italic uppercase tracking-widest">
+                Checklist
+              </h2>
+            </div>
+            <div className="flex flex-col gap-2.5 p-3.5">
+              {[
+                { id: "fundamentals", idx: "01", label: "Fundamentals" },
+                { id: "verified", idx: "02", label: "Verified Trader" },
+              ].map((item, idx) => {
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => scrollToSection(item.id)}
+                    className={`p-skew p-hard-press text-left px-3 py-2 border text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer ${
+                      idx % 2 === 0 ? "-rotate-[0.6deg]" : "rotate-[0.6deg]"
+                    } ${
+                      active
+                        ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                        : "bg-popover/60 border-border-strong/60 text-muted-foreground hover:text-foreground hover:border-foreground"
+                    }`}
+                  >
+                    <span className="p-unskew flex items-center gap-2">
+                      <span className="font-mono text-[9.5px] opacity-70">{item.idx}</span>
+                      <span>{item.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </nav>
 
       {/* MAIN CHECKLIST CONTENT CONTAINER */}
-      <div className="flex-1 flex flex-col gap-6 min-w-0">
+      <div className="flex-1 flex flex-col gap-5 sm:gap-6 min-w-0">
         {/* Header & Progress */}
-        <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-md">
-          <div className="game-header-bar relative overflow-hidden px-5 py-3.5 border-b-2 border-border flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
-            <h2 className="relative z-10 text-xl md:text-2xl font-black italic uppercase tracking-wider text-white game-text-outline">
-              Academy Checklist
-            </h2>
-            <div className="relative z-10 flex items-center gap-3 w-full md:w-64 shrink-0">
-              <span className="text-[11px] font-black italic uppercase tracking-wider text-white/90">
-                Progress
-              </span>
-              <div className="flex-1 h-3 bg-black/40 border-2 border-white/25 game-chamfer-sm overflow-hidden">
-                <div
-                  className="h-full w-full bg-[#23a559] origin-left transition-transform duration-700 ease-out"
-                  style={{ transform: `scaleX(${progressPct / 100})` }}
-                />
+        <div className="relative md:rotate-[0.3deg]">
+          <div
+            aria-hidden="true"
+            className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/14 border border-foreground/28 p-panel pointer-events-none"
+          />
+          <div className="relative z-10 p-cut-sm sm:p-panel border border-border-strong bg-card overflow-hidden p-zine-hover">
+            <div className="relative overflow-hidden bg-background p-halftone px-4 sm:px-6 py-4 border-b border-border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <BrandLogo className="pointer-events-none absolute -right-8 -top-10 w-40 h-40 text-foreground/[0.045] -rotate-[12deg]" />
+              <div className="relative z-10 flex flex-col gap-0.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                  ◆ Academy / Checklist
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-foreground leading-none">
+                  Academy Checklist
+                </h2>
               </div>
-              <span className="font-mono text-xs font-black text-white tabular-nums">
-                {completedTasks}/{totalTasks}
+
+              <div className="relative z-10 flex items-center gap-3 w-full sm:w-64 shrink-0">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  Progress
+                </span>
+                <div className="flex-1 h-2.5 p-skew bg-popover border border-border-strong overflow-hidden">
+                  <div
+                    className={`h-full w-full origin-left transition-transform duration-700 ease-out ${
+                      completedTasks === totalTasks ? "bg-emerald-500" : "bg-foreground"
+                    }`}
+                    style={{ transform: `scaleX(${progressPct / 100})` }}
+                  />
+                </div>
+                <span className="font-mono text-xs font-black text-foreground tabular-nums">
+                  {completedTasks}/{totalTasks}
+                </span>
+              </div>
+
+              <span
+                aria-hidden="true"
+                className="hidden md:block absolute right-4 -bottom-5 text-[72px] font-black italic leading-none p-ghost-num opacity-45"
+              >
+                {String(completedTasks).padStart(2, "0")}
               </span>
             </div>
-          </div>
-          <div className="px-5 py-3 bg-popover/40">
-            <p className="text-muted-foreground text-[13.5px] font-medium">
-              Try each tool below to learn the ropes and unlock your Trader License.
-            </p>
+            <div className="px-4 sm:px-6 py-3 bg-card">
+              <p className="text-muted-foreground text-[13px] font-medium">
+                Try each tool below to learn the ropes and unlock your Trader License.
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Aqua Coaching Banner */}
-        <div className="bg-card border border-border rounded-[8px] p-4 flex items-start gap-4 shadow-sm">
-          <img
-            src={AQUA_AVATAR_URL}
-            alt="Goddess Aqua"
-            referrerPolicy="no-referrer"
-            className="w-12 h-12 game-chamfer-sm border-2 border-border object-cover object-top shrink-0 bg-muted"
-          />
-          <div className="flex flex-col gap-1">
-            <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
-              Goddess Aqua
-            </span>
+        <div className="relative bg-card border border-border-strong p-cut-sm p-4 flex items-start gap-3.5 sm:gap-4 p-zine-hover md:-rotate-[0.35deg] overflow-hidden">
+          <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 text-foreground/[0.035] -rotate-[12deg]" />
+          <div className="relative shrink-0 -rotate-[2.5deg]">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px]"
+            />
+            <img
+              src={AQUA_AVATAR_URL}
+              alt="Goddess Aqua"
+              referrerPolicy="no-referrer"
+              className="relative z-10 w-12 h-12 rounded-[2px] border border-border-strong object-cover object-top bg-muted"
+            />
+          </div>
+          <div className="relative z-10 flex flex-col gap-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+              <span className="text-[11px] font-black uppercase tracking-widest text-foreground">
+                Goddess Aqua
+              </span>
+            </div>
             <p className="text-[13px] text-muted-foreground leading-relaxed">
               {completedTasks === 0 &&
                 "\"Hey! Don't just stare at the list like Kazuma slacking off at the guild! Click any button below to test the Value List, the Calculator, and Mock Trades!\""}
@@ -460,66 +510,85 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         </div>
 
         {phase1Done && (
-          <div className="bg-card border border-[#23a559]/50 rounded-[8px] p-4 flex items-center justify-between shadow-sm">
+          <div className="bg-card border border-border-strong p-cut-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-hard-shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 game-chamfer-sm bg-[#23a559]/20 flex items-center justify-center border-2 border-[#23a559]/40">
-                <GiShieldEchoes className="w-4 h-4 text-[#23a559]" />
+              <div className="w-8 h-8 rounded-[2px] bg-popover flex items-center justify-center border border-border-strong shrink-0">
+                <GiShieldEchoes className="w-4 h-4 text-emerald-500" />
               </div>
-              <span className="text-[14px] font-black italic uppercase tracking-wide text-foreground">
-                Fundamentals Completed
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rotate-45 bg-emerald-500 shrink-0" />
+                <span className="text-[13px] font-black uppercase tracking-wider text-foreground">
+                  Fundamentals Completed
+                </span>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                setShowCertificate(true);
-              }}
-              className="game-skew game-sheen px-3.5 py-1.5 bg-[#23a559] text-white border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
-            >
-              <span className="game-unskew block">View Certificate</span>
-            </button>
+            <div className="px-1">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  setShowCertificate(true);
+                }}
+                className="p-skew p-hard-press w-full sm:w-auto px-4 py-1.5 bg-foreground text-background border border-foreground text-[11px] font-black uppercase tracking-wider cursor-pointer p-hard-shadow-sm"
+              >
+                <span className="p-unskew block">View Certificate</span>
+              </button>
+            </div>
           </div>
         )}
 
         {/* Phase 1 List (Fundamentals I) */}
         <div
           id="section-fundamentals"
-          className="flex flex-col gap-3 scroll-mt-6"
+          className="flex flex-col gap-2.5 scroll-mt-6"
         >
-          <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground pl-1">
-            I. Trading Fundamentals
-          </span>
-          <div className="border-2 border-border game-chamfer bg-card overflow-hidden shadow-sm flex flex-col">
+          <div className="flex items-center gap-2 px-1">
+            <span className="p-ghost-num text-[26px] font-black italic leading-none -mb-0.5">
+              01
+            </span>
+            <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground">
+              Trading Fundamentals
+            </span>
+          </div>
+          <div className="flex flex-col gap-2">
             {phase1Tasks.map((task, i) => (
               <div
                 key={task.id}
-                className={`group p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors duration-200 hover:bg-muted/30 ${
-                  i !== phase1Tasks.length - 1 ? "border-b-2 border-border" : ""
-                } ${task.isDone ? "bg-muted/25 opacity-75" : ""}`}
+                className={`group p-4 sm:p-5 p-cut-sm border flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 p-zine-hover ${
+                  CHECKLIST_ROW_CHAOS[i % CHECKLIST_ROW_CHAOS.length]
+                } ${
+                  task.isDone
+                    ? "bg-card/70 border-border"
+                    : "bg-card border-border-strong"
+                }`}
               >
-                <div className="flex-1 flex items-start gap-3.5">
+                <div className="flex-1 flex items-start gap-3 min-w-0">
                   {task.isDone ? (
-                    <IconCheckCircle className="w-5 h-5 text-[#23a559] shrink-0" />
+                    <IconCheckCircle className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
                   ) : (
-                    <IconCircle className="w-5 h-5 text-muted-foreground shrink-0" />
+                    <IconCircle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
                   )}
-                  <div className="flex flex-col">
-                    <span
-                      className={`text-[14px] font-black italic uppercase tracking-wide ${
-                        task.isDone
-                          ? "text-foreground/80 line-through decoration-foreground/30"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {task.title}
-                    </span>
-                    <span className="text-[13px] text-muted-foreground mt-0.5 leading-relaxed">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={`text-[13.5px] font-black uppercase tracking-wide ${
+                          task.isDone
+                            ? "text-muted-foreground line-through decoration-muted-foreground/50"
+                            : "text-foreground"
+                        }`}
+                      >
+                        {task.title}
+                      </span>
+                    </div>
+                    <span className="text-[12.5px] text-muted-foreground mt-0.5 leading-relaxed">
                       {task.desc}
                     </span>
                   </div>
                 </div>
-                <div className="shrink-0 sm:ml-auto">
+                <div className="shrink-0 sm:ml-auto px-1">
                   {!task.isDone && task.action}
                 </div>
               </div>
@@ -530,54 +599,66 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         {/* Phase 2 List (Verified Trader / Fundamentals II) */}
         <div
           id="section-verified"
-          className="flex flex-col gap-3 mt-2 scroll-mt-6"
+          className="flex flex-col gap-2.5 mt-1 scroll-mt-6"
         >
-          <div className="flex items-center gap-2 pl-1">
+          <div className="flex flex-wrap items-center gap-2 px-1">
+            <span className="p-ghost-num text-[26px] font-black italic leading-none -mb-0.5">
+              02
+            </span>
             <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground">
-              II. Verified Trader
+              Verified Trader
             </span>
             {!profile && (
-              <span className="game-skew bg-muted text-muted-foreground text-[10px] font-black italic uppercase px-2.5 py-0.5 border-2 border-border flex items-center gap-1 shadow-sm">
-                <span className="game-unskew flex items-center gap-1">
+              <span className="p-skew bg-popover text-muted-foreground text-[9.5px] font-black uppercase px-2.5 py-0.5 border border-border-strong inline-flex items-center">
+                <span className="p-unskew flex items-center gap-1">
                   <GiLockedFortress className="w-3 h-3" /> Login Required
                 </span>
               </span>
             )}
           </div>
           <div
-            className={`border-2 border-border game-chamfer bg-card overflow-hidden shadow-sm flex flex-col transition-opacity ${
-              !profile && !hasLogin ? "opacity-55 pointer-events-none" : ""
+            className={`flex flex-col gap-2 transition-opacity ${
+              !profile && !hasLogin ? "opacity-80" : ""
             }`}
           >
             {phase2Tasks.map((task, i) => (
               <div
                 key={task.id}
-                className={`group p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors duration-200 hover:bg-muted/30 ${
-                  i !== phase2Tasks.length - 1 ? "border-b-2 border-border" : ""
-                } ${task.isDone ? "bg-muted/25 opacity-75" : ""}`}
+                className={`group p-4 sm:p-5 p-cut-sm border flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 p-zine-hover ${
+                  CHECKLIST_ROW_CHAOS[(i + 1) % CHECKLIST_ROW_CHAOS.length]
+                } ${
+                  task.isDone
+                    ? "bg-card/70 border-border"
+                    : "bg-card border-border-strong"
+                }`}
               >
-                <div className="flex-1 flex items-start gap-3.5">
+                <div className="flex-1 flex items-start gap-3 min-w-0">
                   {task.isDone ? (
-                    <IconCheckCircle className="w-5 h-5 text-[#23a559] shrink-0" />
+                    <IconCheckCircle className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
                   ) : (
-                    <IconCircle className="w-5 h-5 text-muted-foreground shrink-0" />
+                    <IconCircle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
                   )}
-                  <div className="flex flex-col">
-                    <span
-                      className={`text-[14px] font-black italic uppercase tracking-wide ${
-                        task.isDone
-                          ? "text-foreground/80 line-through decoration-foreground/30"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {task.title}
-                    </span>
-                    <span className="text-[13px] text-muted-foreground mt-0.5 leading-relaxed">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={`text-[13.5px] font-black uppercase tracking-wide ${
+                          task.isDone
+                            ? "text-muted-foreground line-through decoration-muted-foreground/50"
+                            : "text-foreground"
+                        }`}
+                      >
+                        {task.title}
+                      </span>
+                    </div>
+                    <span className="text-[12.5px] text-muted-foreground mt-0.5 leading-relaxed">
                       {task.desc}
                     </span>
                   </div>
                 </div>
-                <div className="shrink-0 sm:ml-auto pointer-events-auto">
+                <div className="shrink-0 sm:ml-auto px-1">
                   {!task.isDone && task.action}
                 </div>
               </div>

@@ -4,7 +4,6 @@ import {
   GiCharacter,
   GiSpikedHalo,
   GiChatBubble,
-  GiTornado,
   GiGamepad,
 } from "react-icons/gi";
 import {
@@ -25,42 +24,18 @@ import { ErrorState } from "../ui/ErrorState";
 import { STATUS_COLORS, useEffectiveStatus } from "../../../hooks/usePresence";
 import { UserAvatar } from "../shared/UserAvatar";
 import { DiscordRolePill } from "../shared/DiscordRolePill";
+import { BrandLogo } from "../shared/BrandLogo";
 import { logger } from "../../../lib/logger";
 
 const STANCE_LABELS: Record<
   TradingStanceType,
-  { label: string; color: string; bg: string; border: string }
+  { label: string; dotColor: string }
 > = {
-  open: {
-    label: "Open to Offers",
-    color: "#ffffff",
-    bg: "#23a559",
-    border: "rgba(255, 255, 255, 0.2)",
-  },
-  upgrading: {
-    label: "Upgrading Only",
-    color: "#ffffff",
-    bg: "#d97706",
-    border: "rgba(255, 255, 255, 0.2)",
-  },
-  downgrading: {
-    label: "Downgrading",
-    color: "#ffffff",
-    bg: "#0284c7",
-    border: "rgba(255, 255, 255, 0.2)",
-  },
-  wishlist: {
-    label: "Hunting Wishlist",
-    color: "#ffffff",
-    bg: "#8b5cf6",
-    border: "rgba(255, 255, 255, 0.2)",
-  },
-  afk: {
-    label: "AFK / Break",
-    color: "#ffffff",
-    bg: "#475569",
-    border: "rgba(255, 255, 255, 0.2)",
-  },
+  open: { label: "Open to Offers", dotColor: "#22c55e" },
+  upgrading: { label: "Upgrading Only", dotColor: "#f59e0b" },
+  downgrading: { label: "Downgrading", dotColor: "#38bdf8" },
+  wishlist: { label: "Hunting Wishlist", dotColor: "#c084fc" },
+  afk: { label: "AFK / Break", dotColor: "#94a3b8" },
 };
 
 export function MiniProfilePopout() {
@@ -176,16 +151,16 @@ export function MiniProfilePopout() {
     if (!popoutPosition || !popoutRef.current) return;
 
     const rect = popoutRef.current.getBoundingClientRect();
-    const padding = 16;
+    const padding = 14;
 
     let { x, y } = popoutPosition;
 
     if (x + rect.width + padding > window.innerWidth) {
-      x = x - rect.width;
+      x = window.innerWidth - rect.width - padding;
     }
 
     if (y + rect.height + padding > window.innerHeight) {
-      y = y - rect.height - 40;
+      y = Math.max(padding, window.innerHeight - rect.height - padding);
     }
 
     x = Math.max(padding, x);
@@ -229,10 +204,10 @@ export function MiniProfilePopout() {
       "Hey! Saw your profile on ASTD Value List. Are you around to trade?";
     const ok = await copyTextWithFallback(greeting);
     if (ok) {
-      addToast("Copied greeting message. Opening Discord…", "info");
+      addToast("Copied greeting message. Opening Discord...", "info");
     } else {
       addToast(
-        "Could not copy greeting to clipboard. Opening Discord profile…",
+        "Could not copy greeting to clipboard. Opening Discord profile...",
         "warning"
       );
     }
@@ -249,11 +224,15 @@ export function MiniProfilePopout() {
       const stored = localStorage.getItem("astd_channel");
       if (stored) activeChannel = JSON.parse(stored);
     } catch (err) {
-      logger.warn("ASTD-UI-041", "Failed to parse active channel from localStorage", {
-        scope: "MiniProfilePopout",
-        action: "handleViewFullProfile",
-        error: err,
-      });
+      logger.warn(
+        "ASTD-UI-041",
+        "Failed to parse active channel from localStorage",
+        {
+          scope: "MiniProfilePopout",
+          action: "handleViewFullProfile",
+          error: err,
+        }
+      );
     }
 
     const safeDisplayName = resolveSafeUsername(profile.username, {
@@ -285,296 +264,302 @@ export function MiniProfilePopout() {
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[100015]" onClick={closePopout} />
+      <div className="fixed inset-0 z-[100025]" onClick={closePopout} />
 
       <div
         ref={popoutRef}
         role="dialog"
-        aria-label={profile ? `${safeDisplayName} profile card` : "Trader profile card"}
-        className="fixed z-[100020] w-[320px] bg-popover rounded-[8px] shadow-2xl border border-border flex flex-col overflow-hidden animate-fade-in"
+        aria-label={
+          profile ? `${safeDisplayName} profile card` : "Trader profile card"
+        }
+        className="fixed z-[100030] w-[328px] max-w-[calc(100vw-24px)] animate-popover-in"
         style={{
           left: bounds.left,
           top: bounds.top,
-          borderColor: profile?.accent_color
-            ? `${profile.accent_color}55`
-            : undefined,
         }}
       >
-        {!profile ? (
-          fetchError ? (
-            <ErrorState
-              compact
-              title="Profile Unavailable"
-              description="We couldn't load this trader's profile right now. Check your connection and try again."
-              isRetrying={isRetrying}
-              onRetry={handleRetryFetch}
-              secondaryAction={{ label: "Close", onClick: closePopout }}
-              className="border-none bg-transparent py-6"
-            />
-          ) : (
-            <div
-              role="status"
-              aria-live="polite"
-              className="h-[200px] flex flex-col items-center justify-center text-muted-foreground gap-3"
-            >
-              <GiTornado className="w-6 h-6 animate-pulse text-primary" />
-              <span className="text-[12px] tracking-widest">
-                Fetching Profile…
-              </span>
-            </div>
-          )
-        ) : (
-          <>
-            {/* Customized Banner */}
-            <div
-              className="h-[68px] w-full relative border-b border-border"
-              style={{
-                ...getBannerCssStyle(
-                  profile.banner_color,
-                  profile.accent_color,
-                  profile.banner_style,
-                  profile.banner_image_url
-                ),
-                contain: "paint",
-              }}
-            >
-              <div className="absolute inset-0 bg-black/20 pointer-events-none" />
-            </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 translate-x-[6px] translate-y-[6px] border border-border-strong bg-foreground/12 p-slash-bg pointer-events-none"
+        />
 
-            <div className="px-4 pb-4 relative">
+        <div className="relative bg-popover border-2 border-foreground p-cut-sm flex flex-col overflow-hidden">
+          {!profile ? (
+            fetchError ? (
+              <ErrorState
+                compact
+                title="Profile Unavailable"
+                description="Could not load this trader's profile right now."
+                isRetrying={isRetrying}
+                onRetry={handleRetryFetch}
+                secondaryAction={{ label: "Close", onClick: closePopout }}
+                className="border-none bg-transparent py-6"
+              />
+            ) : (
               <div
-                className="absolute -top-8 left-4 cursor-pointer hover:opacity-90 transition-opacity"
-                onClick={handleViewFullProfile}
-                title="View Full Profile"
+                role="status"
+                aria-live="polite"
+                className="h-[200px] flex flex-col items-center justify-center text-muted-foreground gap-3 p-halftone"
               >
-                <div className="relative">
-                  <UserAvatar
-                    avatarUrl={profile.avatar_url}
-                    username={safeDisplayName}
-                    discordId={profile.discord_id}
-                    className="w-16 h-16 rounded-[8px] border-4 border-popover shadow-md"
-                    alt={safeDisplayName}
-                  />
-                  <div
-                    className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-[3px] border-popover z-10"
-                    style={{
-                      backgroundColor: STATUS_COLORS[effectiveStatus],
-                    }}
-                    title={`Status: ${effectiveStatus.toUpperCase()}`}
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2 pl-[84px] gap-1.5 min-h-[34px] items-center flex-wrap overflow-hidden">
-                {typeof profile.join_number === "number" && (
-                  <span
-                    className="inline-flex items-center text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[4px] bg-[#475569] text-white border border-white/20 shrink-0 select-none shadow-xs"
-                    title={`User #${profile.join_number}`}
-                  >
-                    #{profile.join_number}
-                  </span>
-                )}
-
-                {(() => {
-                  const earlyRole = getEarlyUserRole(profile.join_number);
-                  if (!earlyRole) return null;
-                  return (
-                    <span
-                      className="inline-flex items-center gap-1 text-[10px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[4px] border shrink-0 shadow-xs"
-                      style={{
-                        backgroundColor: earlyRole.bg,
-                        color: earlyRole.color,
-                        borderColor: earlyRole.border,
-                      }}
-                      title={`${earlyRole.label} Community Member`}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: earlyRole.dotColor }}
-                      />
-                      {earlyRole.label}
-                    </span>
-                  );
-                })()}
-
-                <span
-                  className="inline-flex items-center gap-1 text-[10px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[4px] border shrink-0 shadow-xs"
-                  style={{
-                    backgroundColor: stanceCfg.bg,
-                    color: stanceCfg.color,
-                    borderColor: stanceCfg.border,
-                  }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: stanceCfg.color }}
-                  />
-                  {stanceCfg.label}
+                <BrandLogo className="w-8 h-8 text-foreground/40" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em]">
+                  Loading Profile...
                 </span>
               </div>
+            )
+          ) : (
+            <>
+              {/* Customized Banner */}
+              <div
+                className="h-[68px] w-full relative border-b-2 border-foreground"
+                style={{
+                  ...getBannerCssStyle(
+                    profile.banner_color,
+                    profile.accent_color,
+                    profile.banner_style,
+                    profile.banner_image_url
+                  ),
+                  contain: "paint",
+                }}
+              >
+                <div className="absolute inset-0 bg-black/25 pointer-events-none" />
+              </div>
 
-              {/* Profile Info Box */}
-              <div className="mt-2 flex flex-col bg-card p-3.5 rounded-[6px] border border-border shadow-inner gap-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2
-                    className="text-[16px] text-foreground leading-none truncate cursor-pointer hover:underline font-bold"
-                    onClick={handleViewFullProfile}
-                  >
-                    {safeDisplayName}
-                  </h2>
-                  <div
-                    className="flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[11px] font-bold shrink-0 text-white shadow-xs font-mono"
-                    style={{
-                      backgroundColor:
-                        profile.global_rep > 0
-                          ? "#23a559"
-                          : profile.global_rep < 0
-                          ? "#ef4444"
-                          : "#475569",
-                      borderColor:
-                        profile.global_rep > 0
-                          ? "rgba(35, 165, 89, 0.4)"
-                          : profile.global_rep < 0
-                          ? "rgba(239, 68, 68, 0.4)"
-                          : "rgba(255, 255, 255, 0.2)",
-                    }}
-                  >
-                    <GiSpikedHalo className="w-3 h-3 text-white" />
-                    <span>
-                      {profile.global_rep > 0 ? "+" : ""}
-                      {profile.global_rep} Rep
-                    </span>
+              <div className="px-4 pb-4 relative">
+                {/* Avatar above banner z-index */}
+                <div
+                  className="absolute -top-8 left-4 z-20 cursor-pointer hover:opacity-95 transition-opacity"
+                  onClick={handleViewFullProfile}
+                  title="View Full Profile"
+                >
+                  <div className="relative">
+                    <UserAvatar
+                      avatarUrl={profile.avatar_url}
+                      username={safeDisplayName}
+                      discordId={profile.discord_id}
+                      className="w-16 h-16 rounded-[2px] border-2 border-foreground bg-card p-hard-shadow-sm"
+                      alt={safeDisplayName}
+                    />
+                    <div
+                      className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rotate-45 border-2 border-popover z-20"
+                      style={{
+                        backgroundColor: STATUS_COLORS[effectiveStatus],
+                      }}
+                      title={`Status: ${effectiveStatus.toUpperCase()}`}
+                    />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {!profile.hide_discord_id && Boolean(profile.discord_id) && (
-                    <button
-                      type="button"
-                      className="flex items-center gap-1.5 text-foreground bg-muted px-2.5 py-1 rounded-[4px] border border-border cursor-pointer hover:bg-card transition-colors group"
-                      onClick={handleCopyDiscord}
-                      title="Copy Discord ID"
+                {/* Skewed Tag Strip */}
+                <div className="flex justify-end pt-2 pl-[82px] gap-1.5 min-h-[34px] items-center flex-wrap">
+                  {typeof profile.join_number === "number" && (
+                    <span
+                      className="p-skew px-1.5 py-0.5 bg-foreground text-background text-[9.5px] font-mono font-black shrink-0 select-none"
+                      title={`User #${profile.join_number}`}
                     >
-                      <span className="text-[11px] font-mono truncate max-w-[130px] text-foreground">
-                        {profile.discord_id}
+                      <span className="p-unskew block leading-none">
+                        #{profile.join_number}
                       </span>
-                      {copied ? (
-                        <span className="text-[10px] text-[#23a559] font-bold">
-                          Copied
-                        </span>
-                      ) : (
-                        <svg
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          className="w-3 h-3 text-muted-foreground group-hover:text-foreground"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                        >
-                          <rect x="5" y="5" width="8" height="8" rx="1.5" />
-                          <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
-                        </svg>
-                      )}
-                    </button>
-                  )}
-
-                  {profile.roblox_username && (
-                    <span className="flex items-center gap-1 text-[11px] font-mono text-foreground bg-[#1e1f22] px-2 py-1 rounded-[4px] border border-[#35373c]">
-                      <GiGamepad className="w-3.5 h-3.5 text-primary" />
-                      {profile.roblox_username}
                     </span>
                   )}
+
+                  {(() => {
+                    const earlyRole = getEarlyUserRole(profile.join_number);
+                    if (!earlyRole) return null;
+                    return (
+                      <span
+                        className="p-skew px-2 py-0.5 border text-[9.5px] font-bold font-mono uppercase tracking-wider shrink-0"
+                        style={{
+                          backgroundColor: earlyRole.bg,
+                          color: earlyRole.color,
+                          borderColor: earlyRole.border,
+                        }}
+                      >
+                        <span className="p-unskew inline-flex items-center gap-1 leading-none">
+                          <span
+                            className="w-1.5 h-1.5 rotate-45 shrink-0"
+                            style={{ backgroundColor: earlyRole.dotColor }}
+                          />
+                          {earlyRole.label}
+                        </span>
+                      </span>
+                    );
+                  })()}
+
+                  <span className="p-skew px-2 py-0.5 bg-card border border-border-strong text-foreground text-[9.5px] font-mono font-bold uppercase tracking-wider shrink-0">
+                    <span className="p-unskew inline-flex items-center gap-1 leading-none">
+                      <span
+                        className="w-1.5 h-1.5 rotate-45 shrink-0"
+                        style={{ backgroundColor: stanceCfg.dotColor }}
+                      />
+                      {stanceCfg.label}
+                    </span>
+                  </span>
                 </div>
 
-                {profile.bio && (
-                  <div className="pt-2 border-t border-border">
-                    <p className="text-[12px] text-foreground/90 leading-relaxed break-words whitespace-pre-wrap">
-                      {profile.bio}
-                    </p>
-                  </div>
-                )}
-
-                {/* Dedicated Discord Roles Section */}
-                {((profile.role_details && profile.role_details.length > 0) || (profile.role && profile.role !== "user")) && (
-                  <div className="pt-2.5 border-t border-border flex flex-col gap-1.5">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                      Roles
-                    </span>
-                    <div className="flex flex-wrap gap-1">
-                      {profile.role_details && profile.role_details.length > 0 ? (
-                        <>
-                          {profile.role_details.slice(0, 3).map((r) => (
-                            <DiscordRolePill
-                              key={r.name}
-                              name={r.name}
-                              label={r.label}
-                              color={r.color}
-                              size="sm"
-                            />
-                          ))}
-                          {profile.role_details.length > 3 && (
-                            <span
-                              onClick={handleViewFullProfile}
-                              className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] bg-[#2b2d31] hover:bg-[#35373c] border border-[#35373c] text-[10.5px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                              title={`+${profile.role_details.length - 3} more roles (View Full Profile)`}
-                            >
-                              +{profile.role_details.length - 3}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <DiscordRolePill
-                          name={profile.role}
-                          size="sm"
+                {/* Profile Dossier Box */}
+                <div className="mt-2.5 flex flex-col bg-card p-3 border border-border-strong gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2
+                      className="text-[16px] font-black italic uppercase tracking-tight text-foreground leading-none truncate cursor-pointer hover:underline"
+                      onClick={handleViewFullProfile}
+                    >
+                      {safeDisplayName}
+                    </h2>
+                    <div className="p-skew px-2 py-0.5 border border-border-strong bg-background text-[10px] font-mono font-black shrink-0">
+                      <span className="p-unskew inline-flex items-center gap-1 leading-none">
+                        <GiSpikedHalo
+                          className={`w-3 h-3 ${
+                            profile.global_rep > 0
+                              ? "text-emerald-500"
+                              : profile.global_rep < 0
+                              ? "text-[#dc2626]"
+                              : "text-muted-foreground"
+                          }`}
                         />
-                      )}
+                        <span className="text-foreground">
+                          {profile.global_rep > 0 ? "+" : ""}
+                          {profile.global_rep} Rep
+                        </span>
+                      </span>
                     </div>
                   </div>
-                )}
-              </div>
 
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleViewFullProfile}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-[5px] bg-muted hover:bg-card border border-border text-foreground text-[12px] transition-colors focus-visible:outline-none cursor-pointer font-medium"
-                >
-                  <GiCharacter className="w-4 h-4" /> Full Profile
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    navigator.clipboard.writeText(
-                      `${window.location.origin}/profile/${profile.id}`
-                    );
-                    addToast("Unique profile link copied!", "success");
-                  }}
-                  className="p-2 rounded-[5px] bg-[#1e1f22] hover:bg-[#2b2d31] border border-[#35373c] text-foreground transition-colors cursor-pointer shrink-0"
-                  title="Share Unique Profile Link"
-                  aria-label="Share Unique Profile Link"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    className="w-4 h-4"
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!profile.hide_discord_id && Boolean(profile.discord_id) && (
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 text-foreground bg-background px-2 py-1 border border-border-strong hover:border-foreground cursor-pointer transition-colors group"
+                        onClick={handleCopyDiscord}
+                        title="Copy Discord ID"
+                      >
+                        <span className="text-[10.5px] font-mono truncate max-w-[130px] text-foreground">
+                          {profile.discord_id}
+                        </span>
+                        {copied ? (
+                          <span className="text-[9.5px] font-mono text-emerald-500 font-bold uppercase">
+                            Copied
+                          </span>
+                        ) : (
+                          <svg
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className="w-3 h-3 text-muted-foreground group-hover:text-foreground"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                          >
+                            <rect x="5" y="5" width="8" height="8" rx="1" />
+                            <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
+                          </svg>
+                        )}
+                      </button>
+                    )}
+
+                    {profile.roblox_username && (
+                      <span className="flex items-center gap-1 text-[10.5px] font-mono text-foreground bg-background px-2 py-1 border border-border-strong">
+                        <GiGamepad className="w-3.5 h-3.5 text-muted-foreground" />
+                        {profile.roblox_username}
+                      </span>
+                    )}
+                  </div>
+
+                  {profile.bio && (
+                    <div className="pt-2 border-t border-border">
+                      <p className="text-[12px] text-muted-foreground leading-relaxed break-words whitespace-pre-wrap">
+                        {profile.bio}
+                      </p>
+                    </div>
+                  )}
+
+                  {((profile.role_details && profile.role_details.length > 0) ||
+                    (profile.role && profile.role !== "user")) && (
+                    <div className="pt-2 border-t border-border flex flex-col gap-1.5">
+                      <span className="text-[9.5px] font-mono font-bold text-muted-foreground uppercase tracking-[0.16em]">
+                        Roles
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {profile.role_details &&
+                        profile.role_details.length > 0 ? (
+                          <>
+                            {profile.role_details.slice(0, 3).map((r) => (
+                              <DiscordRolePill
+                                key={r.name}
+                                name={r.name}
+                                label={r.label}
+                                color={r.color}
+                                size="sm"
+                              />
+                            ))}
+                            {profile.role_details.length > 3 && (
+                              <span
+                                onClick={handleViewFullProfile}
+                                className="p-skew px-1.5 py-0.5 bg-background border border-border-strong text-[10px] font-mono font-bold text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                              >
+                                <span className="p-unskew block">
+                                  +{profile.role_details.length - 3}
+                                </span>
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <DiscordRolePill name={profile.role} size="sm" />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Blades */}
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleViewFullProfile}
+                    className="p-skew p-hard-press flex-1 flex items-center justify-center py-2 bg-card hover:bg-muted border border-border-strong hover:border-foreground text-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
                   >
-                    <path d="M6 9a3 3 0 0 0 4.24 0l2-2a3 3 0 0 0-4.24-4.24L7 3.76" />
-                    <path d="M10 7a3 3 0 0 0-4.24 0l-2 2a3 3 0 0 0 4.24 4.24L9 12.24" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleContact}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-[5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12px] transition-colors shadow-sm focus-visible:outline-none cursor-pointer font-medium"
-                >
-                  <GiChatBubble className="w-4 h-4" /> Message
-                </button>
+                    <span className="p-unskew flex items-center gap-1.5">
+                      <GiCharacter className="w-3.5 h-3.5" /> Profile
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("light");
+                      void copyTextWithFallback(
+                        `${window.location.origin}/profile/${profile.id}`
+                      );
+                      addToast("Profile link copied.", "success");
+                    }}
+                    className="p-skew p-hard-press px-2.5 bg-card hover:bg-muted border border-border-strong hover:border-foreground text-foreground cursor-pointer shrink-0"
+                    title="Copy Profile Link"
+                    aria-label="Copy Profile Link"
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      className="w-3.5 h-3.5 p-unskew"
+                    >
+                      <path d="M6 9a3 3 0 0 0 4.24 0l2-2a3 3 0 0 0-4.24-4.24L7 3.76" />
+                      <path d="M10 7a3 3 0 0 0-4.24 0l-2 2a3 3 0 0 0 4.24 4.24L9 12.24" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleContact}
+                    className="p-skew p-hard-press p-hard-shadow-sm flex-1 flex items-center justify-center py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
+                  >
+                    <span className="p-unskew flex items-center gap-1.5">
+                      <GiChatBubble className="w-3.5 h-3.5" /> Message
+                    </span>
+                  </button>
+                </div>
               </div>
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </>,
     document.body

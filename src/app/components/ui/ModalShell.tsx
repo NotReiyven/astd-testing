@@ -3,8 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import {
-  FADE_VARIANTS,
-  MODAL_VARIANTS,
+  MOTION_EASING_ARRAY,
   usePrefersReducedMotion,
 } from "../../../lib/motionTokens";
 import { cn } from "./utils";
@@ -14,7 +13,6 @@ export interface ModalShellProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
-  /** Optional: render title in Luckiest Guy display font for prominent branded modals. */
   displayTitle?: boolean;
   ariaLabel?: string;
   headerLeading?: React.ReactNode;
@@ -40,7 +38,6 @@ export function ModalShell({
   onClose,
   title,
   subtitle,
-  displayTitle = false,
   ariaLabel,
   headerLeading,
   headerActions,
@@ -123,7 +120,7 @@ export function ModalShell({
       {isOpen && (
         <div
           className={cn(
-            "fixed inset-0 z-[100000] flex justify-center",
+            "fixed inset-0 z-[100030] flex justify-center",
             mobileSheet
               ? "items-end md:items-center md:p-4"
               : "items-center p-4"
@@ -133,90 +130,88 @@ export function ModalShell({
           aria-label={ariaLabel || title || "Dialog"}
         >
           <motion.div
-            variants={reducedMotion ? undefined : FADE_VARIANTS}
-            initial={reducedMotion ? undefined : "hidden"}
-            animate={reducedMotion ? undefined : "visible"}
-            exit={reducedMotion ? undefined : "exit"}
-            className="absolute inset-0 bg-black/65"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: "none" }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.12 }}
+            className="absolute inset-0 bg-black/78"
             onClick={closeOnBackdrop ? onClose : undefined}
             aria-hidden="true"
           />
 
           <motion.div
             ref={dialogRef}
-            variants={reducedMotion ? undefined : MODAL_VARIANTS}
-            initial={reducedMotion ? undefined : "hidden"}
-            animate={reducedMotion ? undefined : "visible"}
-            exit={reducedMotion ? undefined : "exit"}
-            className={cn(
-              "relative z-10 w-full flex flex-col bg-popover text-popover-foreground border border-border-strong shadow-2xl overflow-hidden max-h-[90dvh]",
-              mobileSheet
-                ? "rounded-t-[12px] md:rounded-[12px] border-b-0 md:border-b"
-                : "rounded-[12px]",
-              SIZE_CLASSES[size],
-              className
-            )}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={{
+              duration: reducedMotion ? 0.01 : 0.15,
+              ease: MOTION_EASING_ARRAY.easeOut,
+            }}
+            style={{ willChange: "transform, opacity" }}
+            className={cn("relative z-10 w-full", SIZE_CLASSES[size])}
           >
-            {mobileSheet && (
-              <div
-                aria-hidden="true"
-                className="md:hidden w-10 h-1 rounded-full bg-border-strong mx-auto mt-2.5 shrink-0"
-              />
-            )}
-
-            {(title || headerLeading || headerActions) && (
-              <div className="flex items-center justify-between gap-3 px-4 md:px-5 py-3.5 border-b border-border shrink-0">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  {headerLeading}
-                  <div className="flex flex-col min-w-0">
-                    {title && (
-                      <h2
-                        className={cn(
-                          "text-foreground truncate leading-tight",
-                          displayTitle
-                            ? "font-display text-[19px] tracking-[0.02em]"
-                            : "font-sans font-semibold text-[15px] tracking-[-0.01em]"
-                        )}
-                      >
-                        {title}
-                      </h2>
-                    )}
-                    {subtitle && (
-                      <p className="text-[12px] text-muted-foreground truncate mt-0.5">
-                        {subtitle}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {headerActions}
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close dialog"
-                    className="w-8 h-8 rounded-[6px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <X className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <div
+              aria-hidden="true"
+              className="hidden md:block absolute inset-0 translate-x-[6px] translate-y-[6px] border border-foreground/30 bg-foreground/12 p-slash-bg pointer-events-none"
+            />
 
             <div
               className={cn(
-                "flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 md:p-5",
-                bodyClassName
+                "relative w-full flex flex-col bg-card text-foreground border-2 border-foreground p-cut-sm overflow-hidden max-h-[90dvh]",
+                className
               )}
             >
-              {children}
-            </div>
+              {(title || headerLeading || headerActions) && (
+                <div className="flex items-center justify-between gap-3 px-4 md:px-5 py-3.5 border-b-2 border-foreground bg-background p-halftone shrink-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {headerLeading}
+                    <div className="flex flex-col min-w-0">
+                      {title && (
+                        <h2 className="font-black italic uppercase tracking-tight text-[15px] text-foreground truncate leading-tight">
+                          {title}
+                        </h2>
+                      )}
+                      {subtitle && (
+                        <p className="text-[11.5px] font-mono text-muted-foreground truncate mt-0.5">
+                          {subtitle}
+                        </p>
+                      )}
+                    </div>
+                  </div>
 
-            {footer && (
-              <div className="px-4 md:px-5 py-3 border-t border-border bg-card/60 flex items-center justify-end gap-2 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                {footer}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {headerActions}
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label="Close dialog"
+                      className="game-diamond w-7 h-7 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    >
+                      <X
+                        className="w-3.5 h-3.5 game-undiamond"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div
+                className={cn(
+                  "flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 md:p-5",
+                  bodyClassName
+                )}
+              >
+                {children}
               </div>
-            )}
+
+              {footer && (
+                <div className="px-4 md:px-5 py-3 border-t-2 border-foreground bg-background flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  {footer}
+                </div>
+              )}
+            </div>
           </motion.div>
         </div>
       )}

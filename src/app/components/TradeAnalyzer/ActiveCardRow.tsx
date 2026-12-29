@@ -119,8 +119,8 @@ export const ActiveCardRow = memo(function ActiveCardRow({
     masterData?.valueDisplay === "O/C";
 
   const pinButtonClass = (compact: boolean) =>
-    `flex items-center justify-center transition-[transform,background-color,border-color,color] duration-150 flex-shrink-0 active:scale-90 rounded-[4px] focus-visible:outline-none cursor-pointer ${
-      compact ? "w-7 h-7" : "w-8 h-8"
+    `p-skew flex items-center justify-center transition-[transform,background-color,border-color,color] duration-150 flex-shrink-0 active:scale-95 focus-visible:outline-none cursor-pointer ${
+      compact ? "w-7 h-7" : "w-8 h-7"
     }`;
 
   return (
@@ -130,9 +130,13 @@ export const ActiveCardRow = memo(function ActiveCardRow({
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
       }}
-      className={`flex flex-col w-full min-w-0 max-w-full bg-card hover:bg-muted/70 game-chamfer-sm border-2 transition-[background-color,border-color] duration-150 animate-fade-in group ${
+      className={`flex flex-col w-full min-w-0 max-w-full bg-background hover:bg-card p-cut-sm border transition-[background-color,border-color,transform,box-shadow] duration-150 animate-fade-in group hover:-translate-y-[1px] ${
         qtyOpen ? "p-2.5" : "px-2.5 py-1.5"
-      } ${isPinned ? "border-primary" : "border-border"}`}
+      } ${
+        isPinned
+          ? "border-foreground p-hard-shadow-sm"
+          : "border-border-strong hover:border-foreground"
+      }`}
     >
       {/* ── Top Row: Drag Handle / Avatar / Name / Value / Toggle ── */}
       <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
@@ -218,8 +222,8 @@ export const ActiveCardRow = memo(function ActiveCardRow({
               title="Owner's Choice (O/C)"
               tip="This unit is so rare the owner dictates the price. Value depends entirely on what they want."
             >
-              <span className="bg-foreground text-background px-1.5 py-0.5 rounded-[2px] text-[10px] uppercase">
-                O/C
+              <span className="p-skew inline-block bg-foreground text-background px-1.5 py-0.5 text-[10px] font-black uppercase">
+                <span className="p-unskew block">O/C</span>
               </span>
             </JargonWrap>
           ) : (
@@ -270,14 +274,14 @@ export const ActiveCardRow = memo(function ActiveCardRow({
               <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto w-full min-w-0">
                 <QuantitySelector qty={card.qty} onChange={handleQtyInput} minQty={1} />
                 
-                <div className="flex items-center shrink-0 gap-1 ml-1">
+                <div className="flex items-center shrink-0 gap-1.5 ml-1">
                   <button
                     onClick={handleAddToVault}
                     aria-label="Add 1 to Vault"
                     data-tooltip="Add 1 to Vault"
-                    className={`${pinButtonClass(false)} bg-popover text-muted-foreground border border-border hover:bg-muted hover:text-foreground`}
+                    className={`${pinButtonClass(false)} bg-card text-foreground border border-border-strong hover:bg-foreground hover:text-background hover:border-foreground`}
                   >
-                    <GiChest className="w-4 h-4" />
+                    <GiChest className="w-3.5 h-3.5 p-unskew" />
                   </button>
                   
                   <button
@@ -286,13 +290,13 @@ export const ActiveCardRow = memo(function ActiveCardRow({
                     data-tooltip={isPinned ? "Unpin unit" : "Pin unit (prevents clearing)"}
                     className={`${pinButtonClass(false)} ${
                       isPinned
-                        ? "bg-primary text-primary-foreground border border-primary"
-                        : "bg-popover text-muted-foreground border border-border hover:bg-muted hover:text-foreground"
+                        ? "bg-foreground text-background border border-foreground"
+                        : "bg-card text-foreground border border-border-strong hover:bg-foreground hover:text-background hover:border-foreground"
                     }`}
                   >
                     <svg
                       viewBox="0 0 16 16"
-                      className="w-3.5 h-3.5"
+                      className="w-3.5 h-3.5 p-unskew"
                       fill={isPinned ? "currentColor" : "none"}
                       stroke="currentColor"
                       strokeWidth="1.6"
@@ -307,14 +311,14 @@ export const ActiveCardRow = memo(function ActiveCardRow({
                     onClick={handleRemove}
                     aria-label="Remove unit from trade"
                     data-tooltip="Remove unit"
-                    className={`${pinButtonClass(false)} bg-popover border border-border hover:bg-destructive hover:text-destructive-foreground text-muted-foreground`}
+                    className={`${pinButtonClass(false)} bg-card border border-border-strong hover:bg-destructive hover:text-destructive-foreground hover:border-destructive text-foreground`}
                   >
                     <svg
                       viewBox="0 0 16 16"
                       fill="none"
-                      className="w-3.5 h-3.5"
+                      className="w-3.5 h-3.5 p-unskew"
                       stroke="currentColor"
-                      strokeWidth="1.8"
+                      strokeWidth="1.9"
                       strokeLinecap="round"
                     >
                       <path d="M4 4L12 12M12 4L4 12" />

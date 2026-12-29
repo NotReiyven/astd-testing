@@ -431,14 +431,14 @@ export function TradeAnalyzerPanel({
         onToggle();
       }}
       disabled={disabled}
-      className={`flex items-center justify-between gap-3 w-full p-2.5 rounded-[6px] border text-left transition-colors cursor-pointer focus-visible:outline-none ${
+      className={`flex items-center justify-between gap-3 w-full px-3 py-2.5 rounded-[2px] border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground ${
         disabled
-          ? "opacity-40 cursor-not-allowed bg-popover/30 border-border/50"
-          : "bg-popover hover:bg-muted/60 border-border"
+          ? "opacity-40 cursor-not-allowed bg-background/40 border-border/50"
+          : "bg-background hover:bg-muted/50 border-border-strong"
       }`}
     >
       <div className="flex flex-col min-w-0 pr-2">
-        <span className="text-[12.5px] font-bold text-foreground leading-tight">
+        <span className="text-[12px] font-bold uppercase tracking-wide text-foreground leading-tight">
           {label}
         </span>
         <span className="text-[10.5px] text-muted-foreground font-medium mt-0.5 leading-snug">
@@ -446,15 +446,15 @@ export function TradeAnalyzerPanel({
         </span>
       </div>
       <div
-        className={`w-8 h-4.5 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+        className={`p-skew w-9 h-5 p-0.5 transition-colors shrink-0 flex items-center border ${
           checked
-            ? "bg-primary justify-end"
-            : "bg-muted border border-border justify-start"
+            ? "bg-foreground border-foreground justify-end"
+            : "bg-card border-border-strong justify-start"
         }`}
       >
         <div
-          className={`w-3.5 h-3.5 rounded-full transition-transform ${
-            checked ? "bg-primary-foreground" : "bg-muted-foreground"
+          className={`w-3.5 h-3.5 transition-transform ${
+            checked ? "bg-background" : "bg-muted-foreground"
           }`}
         />
       </div>
@@ -463,14 +463,17 @@ export function TradeAnalyzerPanel({
 
   const renderCalculatorContent = () => (
     <>
-      <div className="flex-shrink-0 flex items-center gap-2 px-2.5 @[28rem]/analyzer:px-3.5 h-[52px] border-b border-border relative z-20 game-header-bar min-w-0">
-        <div className="absolute inset-0 game-halftone pointer-events-none opacity-20" />
-        <div className="relative z-10 w-8 h-8 flex-shrink-0 game-chamfer-sm flex items-center justify-center bg-primary border border-primary shadow-sm">
-          <GiAbacus className="w-4 h-4 text-primary-foreground" />
+      <div className="flex-shrink-0 flex items-center gap-2 px-2.5 @[28rem]/analyzer:px-3.5 h-[56px] border-b border-border-strong bg-background p-halftone relative z-20 min-w-0">
+        <div
+          aria-hidden="true"
+          className="absolute top-0 left-0 right-0 h-[2px] bg-foreground/90 pointer-events-none"
+        />
+        <div className="relative z-10 w-8 h-8 flex-shrink-0 p-skew flex items-center justify-center bg-foreground border border-foreground p-hard-shadow-sm">
+          <GiAbacus className="w-4 h-4 text-background p-unskew" />
         </div>
 
         <div className="relative z-10 hidden @[38rem]/analyzer:flex items-center min-w-0 shrink-0 pr-2">
-          <span className="text-[14px] font-black italic uppercase tracking-wider text-foreground select-none whitespace-nowrap truncate">
+          <span className="text-[13.5px] font-black italic uppercase tracking-[0.06em] text-foreground select-none whitespace-nowrap truncate">
             Trade Analyzer
           </span>
         </div>
@@ -483,12 +486,14 @@ export function TradeAnalyzerPanel({
                 triggerHaptic("medium");
                 handleUndo();
               }}
-              className="flex-shrink-0 flex items-center justify-center gap-1 px-2 h-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-colors active:scale-95 text-destructive-foreground bg-destructive hover:bg-destructive/80 focus-visible:outline-none relative z-35 pointer-events-auto shadow-sm cursor-pointer"
+              className="flex-shrink-0 flex items-center justify-center gap-1 px-2.5 h-8 p-skew p-hard-press text-[11px] font-black italic uppercase tracking-wider text-destructive-foreground bg-destructive border border-destructive focus-visible:outline-none relative z-35 pointer-events-auto cursor-pointer"
               title="Undo Clear"
               aria-label="Undo Clear"
             >
-              <GiCycle className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden @[38rem]/analyzer:inline">Undo</span>
+              <span className="p-unskew flex items-center gap-1">
+                <GiCycle className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden @[38rem]/analyzer:inline">Undo</span>
+              </span>
             </button>
           )}
 
@@ -500,17 +505,17 @@ export function TradeAnalyzerPanel({
               setIsPresetsOpen(false);
               setIsSettingsOpen(false);
             }}
-            className={`game-sheen flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
+            className={`game-sheen p-skew p-hard-press flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center transition-colors focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
               isWandTarget
-                ? "bg-primary text-primary-foreground border-primary z-[100005] animate-pulse shadow-[0_0_15px_var(--primary)]"
+                ? "bg-foreground text-background border-foreground z-[100005] p-hard-shadow-sm"
                 : smartMenuOpen
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-popover/95 border-border text-foreground hover:bg-accent hover:border-border-strong hover:-translate-y-0.5"
+                ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                : "bg-card border-border-strong text-foreground hover:border-foreground"
             }`}
             title="Smart Parser"
             aria-label="Smart Parser"
           >
-            <GiFairyWand className="w-4 h-4" />
+            <GiFairyWand className="w-4 h-4 p-unskew" />
           </button>
 
           <button
@@ -521,15 +526,15 @@ export function TradeAnalyzerPanel({
               setSmartMenuOpen(false);
               setIsSettingsOpen(false);
             }}
-            className={`game-sheen flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
+            className={`game-sheen p-skew p-hard-press flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center transition-colors focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
               isPresetsOpen
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-popover/95 border-border text-foreground hover:bg-accent hover:border-border-strong hover:-translate-y-0.5"
+                ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                : "bg-card border-border-strong text-foreground hover:border-foreground"
             }`}
             title="Saved Loadouts"
             aria-label="Saved Loadouts"
           >
-            <GiBookmark className="w-4 h-4" />
+            <GiBookmark className="w-4 h-4 p-unskew" />
           </button>
 
           <button
@@ -540,15 +545,15 @@ export function TradeAnalyzerPanel({
               setSmartMenuOpen(false);
               setIsPresetsOpen(false);
             }}
-            className={`game-sheen flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
+            className={`game-sheen p-skew p-hard-press flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center transition-colors focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
               isSettingsOpen
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-popover/95 border-border text-foreground hover:bg-accent hover:border-border-strong hover:-translate-y-0.5"
+                ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                : "bg-card border-border-strong text-foreground hover:border-foreground"
             }`}
             title="Analyzer Layout Settings"
             aria-label="Analyzer Layout Settings"
           >
-            <GiSettingsKnobs className="w-4 h-4" />
+            <GiSettingsKnobs className="w-4 h-4 p-unskew" />
           </button>
 
           <button
@@ -557,48 +562,48 @@ export function TradeAnalyzerPanel({
               triggerHaptic("medium");
               handleSafeClear();
             }}
-            className={`game-sheen flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center rounded-[4px] transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
-              isClearTarget
-                ? "bg-destructive text-destructive-foreground border-destructive z-[100005] animate-pulse"
-                : confirmClear
-                ? "bg-destructive text-destructive-foreground border-destructive animate-pulse"
-                : "bg-popover/95 border-border text-foreground hover:bg-destructive hover:text-white hover:border-destructive hover:-translate-y-0.5"
+            className={`game-sheen p-skew p-hard-press flex-1 max-w-[44px] min-w-[30px] @[38rem]/analyzer:flex-none @[38rem]/analyzer:w-8 h-8 flex items-center justify-center transition-colors focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
+              isClearTarget || confirmClear
+                ? "bg-destructive text-destructive-foreground border-destructive z-[100005] p-hard-shadow-sm"
+                : "bg-card border-border-strong text-foreground hover:bg-destructive hover:text-destructive-foreground hover:border-destructive"
             }`}
             title={confirmClear ? "Click again to confirm" : "Clear trade"}
             aria-label={confirmClear ? "Confirm clear trade" : "Clear trade"}
           >
             {confirmClear ? (
-              <GiCheckMark className="w-4 h-4" />
+              <GiCheckMark className="w-4 h-4 p-unskew" />
             ) : (
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              <svg className="w-4 h-4 p-unskew" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             )}
           </button>
 
           <button
             type="button"
             onClick={handleShare}
-            className={`game-sheen flex-1 max-w-[44px] min-w-[30px] @[40rem]/analyzer:flex-none @[40rem]/analyzer:max-w-none @[40rem]/analyzer:px-2.5 flex items-center justify-center gap-1.5 h-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-all active:scale-95 focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer shadow-sm ${
+            className={`game-sheen p-skew p-hard-press flex-1 max-w-[44px] min-w-[30px] @[40rem]/analyzer:flex-none @[40rem]/analyzer:max-w-none @[40rem]/analyzer:px-3 flex items-center justify-center h-8 text-[11px] font-black italic uppercase tracking-wider transition-colors focus-visible:outline-none border relative z-35 pointer-events-auto cursor-pointer ${
               copied
-                ? "bg-[#23a559] text-white border-[#23a559]"
-                : "bg-popover/95 border-border text-foreground hover:bg-accent hover:border-border-strong hover:-translate-y-0.5"
+                ? "bg-success text-success-foreground border-success p-hard-shadow-sm"
+                : "bg-card border-border-strong text-foreground hover:border-foreground"
             }`}
             title="Share formatted trade string"
             aria-label={copied ? "Copied" : "Share"}
           >
-            {copied ? (
-              <GiCheckMark className="w-3.5 h-3.5 text-white shrink-0" />
-            ) : (
-              <GiShare className="w-3.5 h-3.5 text-foreground shrink-0" />
-            )}
-            <span className="hidden @[40rem]/analyzer:inline whitespace-nowrap">
-              {copied ? "Copied!" : "Share"}
+            <span className="p-unskew flex items-center gap-1.5">
+              {copied ? (
+                <GiCheckMark className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <GiShare className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden @[40rem]/analyzer:inline whitespace-nowrap">
+                {copied ? "Copied" : "Share"}
+              </span>
             </span>
           </button>
 
           <button
             type="button"
             onClick={handleAdvertise}
-            className="flex-1 max-w-[44px] min-w-[30px] @[40rem]/analyzer:flex-none @[40rem]/analyzer:max-w-none @[40rem]/analyzer:px-2.5 flex items-center justify-center gap-1.5 h-8 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-colors active:scale-95 text-white bg-[#5865F2] hover:bg-[#4752c4] focus-visible:outline-none border border-white/25 relative z-35 pointer-events-auto shadow-sm cursor-pointer"
+            className="game-sheen p-skew p-hard-press p-hard-shadow-sm flex-1 max-w-[44px] min-w-[30px] @[40rem]/analyzer:flex-none @[40rem]/analyzer:max-w-none @[40rem]/analyzer:px-3.5 flex items-center justify-center h-8 text-[11px] font-black italic uppercase tracking-wider text-background bg-foreground border border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground relative z-35 pointer-events-auto cursor-pointer"
             title={
               profile
                 ? "Post this trade as an advertisement"
@@ -608,9 +613,11 @@ export function TradeAnalyzerPanel({
               profile ? "Advertise" : "Advertise (Sign in required)"
             }
           >
-            <GiMegaphone className="w-4 h-4 shrink-0" />
-            <span className="hidden @[40rem]/analyzer:inline whitespace-nowrap">
-              {profile ? "Advertise" : "Advertise · Sign In"}
+            <span className="p-unskew flex items-center gap-1.5">
+              <GiMegaphone className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden @[40rem]/analyzer:inline whitespace-nowrap">
+                {profile ? "Advertise" : "Sign In"}
+              </span>
             </span>
           </button>
         </div>
@@ -619,38 +626,41 @@ export function TradeAnalyzerPanel({
           <>
             <span
               aria-hidden="true"
-              className="relative z-10 h-5 w-px bg-border shrink-0"
+              className="relative z-10 h-5 w-px bg-border-strong shrink-0 mx-0.5"
             />
             <button
               type="button"
               onClick={closeSheet}
               aria-label="Close Analyzer"
-              className="relative z-35 flex-shrink-0 w-7 h-7 mr-1 flex items-center justify-center rounded-[3px] bg-gradient-to-b from-[#f87171] to-[#dc2626] text-white border border-white/60 shadow-[0_2px_8px_rgba(220,38,38,0.45)] hover:brightness-110 active:scale-95 transition-[transform,filter] focus-visible:outline-none pointer-events-auto cursor-pointer game-diamond"
+              className="relative z-35 flex-shrink-0 w-7 h-7 mr-1 flex items-center justify-center bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white active:scale-95 transition-[transform,background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] pointer-events-auto cursor-pointer game-diamond drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)]"
               title="Close Analyzer"
             >
-              <svg className="w-3.5 h-3.5 game-undiamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              <svg className="w-3.5 h-3.5 game-undiamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </>
         )}
       </div>
 
       {!profile && !isGuestHintDismissed && (
-        <div className="px-2 @[28rem]/analyzer:px-3 py-1.5 bg-popover/60 border-b border-border flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-          <span>Sign in with Discord to post trades to the public feed.</span>
+        <div className="px-2.5 @[28rem]/analyzer:px-3.5 py-2 bg-background border-b border-border flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-2 min-w-0 truncate">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground/60 shrink-0" />
+            <span className="truncate">Sign in with Discord to post trades to the public feed.</span>
+          </span>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => void loginWithDiscord()}
-              className="font-bold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[3px] px-1.5 py-0.5 cursor-pointer"
+              className="p-skew px-2.5 py-0.5 bg-foreground text-background text-[10px] font-mono font-black uppercase tracking-wider cursor-pointer hover:opacity-90 transition-opacity"
             >
-              Sign In
+              <span className="p-unskew block">Sign In</span>
             </button>
             <button
               type="button"
               onClick={handleDismissGuestHint}
               aria-label="Dismiss sign-in hint for this session"
               title="Dismiss for this session"
-              className="w-6 h-6 flex items-center justify-center rounded-[3px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="w-6 h-6 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none cursor-pointer"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
@@ -672,356 +682,397 @@ export function TradeAnalyzerPanel({
         )}
 
         {isPresetsOpen && (
-          <div className="absolute top-[var(--gap-sm)] left-[var(--gap-sm)] right-[var(--gap-sm)] z-50 p-[var(--panel-p)] bg-card border border-border rounded-[8px] animate-fade-in shadow-[0_15px_40px_rgba(0,0,0,0.6)] flex flex-col gap-3.5 max-h-[calc(100vh-160px)] overflow-y-auto custom-scrollbar">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <span className="text-[var(--ui-text-sm)] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <GiBookmark className="w-4 h-4 text-primary" /> Saved Loadouts
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsPresetsOpen(false)}
-                aria-label="Close Saved Loadouts"
-                className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none rounded-[3px] p-1 cursor-pointer"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSavePreset();
-              }}
-              noValidate
-              className="flex flex-col gap-1.5"
-            >
-              <label
-                htmlFor="new-preset-name-input"
-                className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-              >
-                Save Current Trade as Loadout
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="new-preset-name-input"
-                  name="new_preset_name"
-                  ref={presetInputRef}
-                  value={newPresetName}
-                  onChange={(e) => {
-                    setNewPresetName(e.target.value);
-                    if (presetNameError) setPresetNameError(null);
-                  }}
-                  placeholder="e.g. High Tier Offer…"
-                  aria-invalid={Boolean(presetNameError)}
-                  aria-describedby={
-                    presetNameError ? "preset-name-error" : undefined
-                  }
-                  className={`flex-1 bg-input border rounded-[4px] px-3 py-2 text-base md:text-[var(--ui-text-base)] text-foreground outline-none placeholder-muted-foreground focus:ring-1 transition-colors shadow-inner ${
-                    presetNameError
-                      ? "border-destructive focus:ring-destructive"
-                      : "border-border focus:ring-primary"
-                  }`}
-                />
+          <div className="absolute top-3 left-2.5 right-2.5 md:left-3.5 md:right-3.5 z-50 animate-popover-in">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[5px] translate-y-[5px] border border-border-strong bg-foreground/12 p-slash-bg pointer-events-none"
+            />
+            <div className="relative bg-card border-2 border-foreground p-cut-sm flex flex-col max-h-[calc(100vh-150px)] overflow-y-auto custom-scrollbar">
+              <div className="flex items-center justify-between px-4 py-3 border-b-2 border-foreground bg-background p-halftone shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="p-skew w-7 h-7 bg-foreground text-background flex items-center justify-center shrink-0">
+                    <GiBookmark className="w-3.5 h-3.5 p-unskew" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground leading-none">
+                      LOADOUTS
+                    </span>
+                    <span className="text-[12.5px] font-black italic text-foreground uppercase tracking-[0.06em] block leading-tight mt-0.5">
+                      Saved Loadouts
+                    </span>
+                  </div>
+                </div>
                 <button
-                  type="submit"
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-[4px] text-[var(--ui-text-sm)] font-bold transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
+                  type="button"
+                  onClick={() => setIsPresetsOpen(false)}
+                  aria-label="Close Saved Loadouts"
+                  className="w-7 h-7 flex items-center justify-center game-diamond bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] cursor-pointer shrink-0"
                 >
-                  Save Loadout
+                  <svg className="w-3.5 h-3.5 game-undiamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
               </div>
-              {presetNameError && (
-                <p
-                  id="preset-name-error"
-                  role="alert"
-                  className="text-[11.5px] font-medium text-destructive leading-snug"
+
+              <div className="p-4 flex flex-col gap-3.5">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSavePreset();
+                  }}
+                  noValidate
+                  className="flex flex-col gap-1.5"
                 >
-                  {presetNameError}
-                </p>
-              )}
-            </form>
-
-            {hasActiveTrade && presets.length > 0 && (
-              <InlineHint variant="warning">
-                Loading a loadout replaces your current trade (
-                {giveItems.length}&nbsp;Give, {getItems.length}&nbsp;Get). You
-                can undo immediately after loading.
-              </InlineHint>
-            )}
-
-            <div className="flex flex-col gap-2 flex-1 overflow-y-auto custom-scrollbar pr-1">
-              {presets.length === 0 ? (
-                <p className="text-[var(--ui-text-sm)] text-muted-foreground italic text-center py-4 bg-muted rounded-[6px] border border-border">
-                  No saved loadouts yet. Add units to Give or Get above and save
-                  a loadout for quick reuse.
-                </p>
-              ) : (
-                presets.map((p, idx) => {
-                  const isRenaming = renamingPresetId === p.id;
-                  return (
-                    <div
-                      key={p.id}
-                      className="flex flex-col gap-2 bg-popover p-2.5 rounded-[6px] border border-border group hover:border-primary/50 transition-colors shadow-sm"
+                  <label
+                    htmlFor="new-preset-name-input"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground"
+                  >
+                    Save Current Trade as Loadout
+                  </label>
+                  <div className="flex flex-col @[26rem]/analyzer:flex-row gap-2">
+                    <input
+                      id="new-preset-name-input"
+                      name="new_preset_name"
+                      ref={presetInputRef}
+                      value={newPresetName}
+                      onChange={(e) => {
+                        setNewPresetName(e.target.value);
+                        if (presetNameError) setPresetNameError(null);
+                      }}
+                      placeholder="e.g. High Tier Offer..."
+                      aria-invalid={Boolean(presetNameError)}
+                      aria-describedby={
+                        presetNameError ? "preset-name-error" : undefined
+                      }
+                      className={`flex-1 min-w-0 bg-input p-cut-sm border px-3 py-2 text-base md:text-[13px] text-foreground outline-none placeholder:text-muted-foreground transition-colors ${
+                        presetNameError
+                          ? "border-destructive"
+                          : "border-border-strong focus:border-foreground"
+                      }`}
+                    />
+                    <button
+                      type="submit"
+                      className="p-skew p-hard-press p-hard-shadow-sm bg-foreground text-background border border-foreground px-4 py-2 text-[11px] font-black italic uppercase tracking-wider cursor-pointer shrink-0 w-full @[26rem]/analyzer:w-auto"
                     >
-                      {isRenaming ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            handleConfirmRename(p);
-                          }}
-                          noValidate
-                          className="flex flex-col gap-1.5"
+                      <span className="p-unskew block whitespace-nowrap">
+                        Save Loadout
+                      </span>
+                    </button>
+                  </div>
+                  {presetNameError && (
+                    <p
+                      id="preset-name-error"
+                      role="alert"
+                      className="text-[11px] font-medium text-destructive leading-snug"
+                    >
+                      {presetNameError}
+                    </p>
+                  )}
+                </form>
+
+                {hasActiveTrade && presets.length > 0 && (
+                  <InlineHint variant="warning">
+                    Loading a loadout replaces your current trade (
+                    {giveItems.length}&nbsp;Give, {getItems.length}&nbsp;Get).
+                    You can undo immediately after loading.
+                  </InlineHint>
+                )}
+
+                <div className="flex flex-col gap-2 flex-1 overflow-y-auto custom-scrollbar pr-0.5">
+                  {presets.length === 0 ? (
+                    <p className="text-[12px] font-mono text-muted-foreground text-center py-5 px-3 bg-background border border-dashed border-border-strong">
+                      No saved loadouts yet. Add units to Give or Get and save a
+                      loadout for quick reuse.
+                    </p>
+                  ) : (
+                    presets.map((p, idx) => {
+                      const isRenaming = renamingPresetId === p.id;
+                      return (
+                        <div
+                          key={p.id}
+                          className="flex flex-col gap-2 bg-background p-2.5 border border-border-strong hover:border-foreground transition-colors"
                         >
-                          <label
-                            htmlFor={`rename-preset-${p.id}`}
-                            className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-                          >
-                            Rename Loadout
-                          </label>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              id={`rename-preset-${p.id}`}
-                              name="renamed_preset_name"
-                              ref={renameInputRef}
-                              value={renameValue}
-                              onChange={(e) => {
-                                setRenameValue(e.target.value);
-                                if (renameError) setRenameError(null);
+                          {isRenaming ? (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                handleConfirmRename(p);
                               }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Escape") {
-                                  e.stopPropagation();
-                                  setRenamingPresetId(null);
-                                  setRenameError(null);
-                                }
-                              }}
-                              placeholder="Loadout name…"
-                              aria-invalid={Boolean(renameError)}
-                              aria-describedby={
-                                renameError
-                                  ? `rename-preset-error-${p.id}`
-                                  : undefined
-                              }
-                              className={`flex-1 min-w-0 bg-input border rounded-[4px] px-2.5 py-1.5 text-base md:text-xs text-foreground outline-none focus:ring-1 ${
-                                renameError
-                                  ? "border-destructive focus:ring-destructive"
-                                  : "border-border focus:ring-primary"
-                              }`}
-                            />
-                            <button
-                              type="submit"
-                              className="px-2.5 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-[4px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer shrink-0"
+                              noValidate
+                              className="flex flex-col gap-1.5"
                             >
-                              Save
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRenamingPresetId(null);
-                                setRenameError(null);
-                              }}
-                              className="px-2 py-1.5 bg-muted hover:bg-card text-muted-foreground hover:text-foreground text-xs font-bold rounded-[4px] border border-border transition-colors focus-visible:outline-none cursor-pointer shrink-0"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                          {renameError && (
-                            <p
-                              id={`rename-preset-error-${p.id}`}
-                              role="alert"
-                              className="text-[11px] font-medium text-destructive leading-snug"
-                            >
-                              {renameError}
-                            </p>
+                              <label
+                                htmlFor={`rename-preset-${p.id}`}
+                                className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground"
+                              >
+                                Rename Loadout
+                              </label>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  id={`rename-preset-${p.id}`}
+                                  name="renamed_preset_name"
+                                  ref={renameInputRef}
+                                  value={renameValue}
+                                  onChange={(e) => {
+                                    setRenameValue(e.target.value);
+                                    if (renameError) setRenameError(null);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Escape") {
+                                      e.stopPropagation();
+                                      setRenamingPresetId(null);
+                                      setRenameError(null);
+                                    }
+                                  }}
+                                  placeholder="Loadout name..."
+                                  aria-invalid={Boolean(renameError)}
+                                  aria-describedby={
+                                    renameError
+                                      ? `rename-preset-error-${p.id}`
+                                      : undefined
+                                  }
+                                  className={`flex-1 min-w-0 bg-input border px-2.5 py-1.5 text-base md:text-xs text-foreground outline-none ${
+                                    renameError
+                                      ? "border-destructive"
+                                      : "border-border-strong focus:border-foreground"
+                                  }`}
+                                />
+                                <button
+                                  type="submit"
+                                  className="p-skew px-2.5 py-1.5 bg-foreground text-background border border-foreground text-[10.5px] font-black italic uppercase cursor-pointer shrink-0"
+                                >
+                                  <span className="p-unskew block">Save</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRenamingPresetId(null);
+                                    setRenameError(null);
+                                  }}
+                                  className="p-skew px-2 py-1.5 bg-card text-muted-foreground hover:text-foreground text-[10.5px] font-bold uppercase border border-border-strong cursor-pointer shrink-0"
+                                >
+                                  <span className="p-unskew block">Cancel</span>
+                                </button>
+                              </div>
+                              {renameError && (
+                                <p
+                                  id={`rename-preset-error-${p.id}`}
+                                  role="alert"
+                                  className="text-[11px] font-medium text-destructive leading-snug"
+                                >
+                                  {renameError}
+                                </p>
+                              )}
+                            </form>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex flex-col min-w-0 pr-2">
+                                <span className="text-[13px] font-black italic uppercase tracking-tight text-foreground truncate">
+                                  {p.name}
+                                </span>
+                                <span className="text-[10.5px] font-mono text-muted-foreground truncate tabular-nums">
+                                  {p.give.length}&nbsp;Give · {p.get.length}
+                                  &nbsp;Get
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleLoadPreset(p)}
+                                  className="p-skew p-hard-press px-2.5 py-1 bg-foreground text-background border border-foreground text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer"
+                                  title={
+                                    hasActiveTrade
+                                      ? `Replace current trade with “${p.name}”`
+                                      : `Load “${p.name}”`
+                                  }
+                                >
+                                  <span className="p-unskew block">
+                                    {hasActiveTrade ? "Replace" : "Load"}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartRename(p)}
+                                  className="p-skew px-2 py-1 bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-[10px] font-mono font-bold uppercase border border-border-strong hover:border-foreground cursor-pointer"
+                                  title={`Rename “${p.name}”`}
+                                >
+                                  <span className="p-unskew block">Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDeletePresetWithUndo(p, idx)
+                                  }
+                                  aria-label={`Delete loadout ${p.name}`}
+                                  className="p-skew w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-white bg-card hover:bg-[#b91c1c] border border-border-strong hover:border-[#dc2626] transition-colors cursor-pointer"
+                                  title={`Delete “${p.name}”`}
+                                >
+                                  <GiTrashCan className="w-3.5 h-3.5 p-unskew" />
+                                </button>
+                              </div>
+                            </div>
                           )}
-                        </form>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex flex-col min-w-0 pr-2">
-                            <span className="text-[var(--ui-text-base)] font-bold text-foreground truncate">
-                              {p.name}
-                            </span>
-                            <span className="text-[var(--ui-text-xs)] font-medium text-muted-foreground truncate tabular-nums">
-                              {p.give.length}&nbsp;Give • {p.get.length}
-                              &nbsp;Get
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleLoadPreset(p)}
-                              className="px-2.5 py-1.5 bg-muted hover:bg-primary hover:text-primary-foreground text-foreground text-[var(--ui-text-sm)] font-bold rounded-[4px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer border border-border hover:border-primary"
-                              title={
-                                hasActiveTrade
-                                  ? `Replace current trade with “${p.name}”`
-                                  : `Load “${p.name}”`
-                              }
-                            >
-                              {hasActiveTrade ? "Replace" : "Load"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStartRename(p)}
-                              className="px-2 py-1.5 bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-bold rounded-[4px] border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                              title={`Rename “${p.name}”`}
-                            >
-                              Rename…
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePresetWithUndo(p, idx)}
-                              aria-label={`Delete loadout ${p.name}`}
-                              className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-[4px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive cursor-pointer"
-                              title={`Delete “${p.name}”`}
-                            >
-                              <GiTrashCan className="w-4 h-4" />
-                            </button>
-                          </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
+                      );
+                    })
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         )}
 
         {isSettingsOpen && (
-          <div className="absolute top-[var(--gap-sm)] left-[var(--gap-sm)] right-[var(--gap-sm)] z-50 p-4 bg-card border border-border rounded-[8px] animate-fade-in shadow-[0_15px_40px_rgba(0,0,0,0.65)] flex flex-col gap-4 max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar">
-            <div className="flex items-center justify-between border-b border-border pb-2.5">
-              <span className="text-[12px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <GiSettingsKnobs className="w-4 h-4 text-primary" /> Analyzer
-                Display
-              </span>
-              <button
-                type="button"
-                aria-label="Close Analyzer Display Settings"
-                onClick={() => setIsSettingsOpen(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none rounded-[4px] p-1 cursor-pointer"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-0.5">
-                Unit Cards
-              </span>
-              {renderToggleRow(
-                "Compact Unit Rows",
-                "Collapse unit QTY & controls into a single compact line",
-                settings.collapseUnitsByDefault,
-                () =>
-                  updateAnalyzerSettings({
-                    collapseUnitsByDefault: !settings.collapseUnitsByDefault,
-                  })
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-0.5">
-                Summary Metrics
-              </span>
-              {renderToggleRow(
-                "Forecast & Metrics Row",
-                "Show ST Flip, LT Hold, Rarity, and Liquidity below totals",
-                settings.showSummaryMetrics,
-                () =>
-                  updateAnalyzerSettings({
-                    showSummaryMetrics: !settings.showSummaryMetrics,
-                  })
-              )}
-
-              {settings.showSummaryMetrics && (
-                <div className="grid grid-cols-4 gap-1.5 pt-0.5">
-                  {(
-                    [
-                      { key: "showStFlip", label: "ST Flip" },
-                      { key: "showLtHold", label: "LT Hold" },
-                      { key: "showRarity", label: "Rarity" },
-                      { key: "showLiquidity", label: "Liquidity" },
-                    ] as const
-                  ).map((m) => {
-                    const active = settings[m.key];
-                    return (
-                      <button
-                        key={m.key}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic("light");
-                          updateAnalyzerSettings({ [m.key]: !active });
-                        }}
-                        className={`py-1.5 px-2 rounded-[5px] text-[10.5px] font-bold border transition-colors cursor-pointer ${
-                          active
-                            ? "bg-primary/15 border-primary text-primary"
-                            : "bg-popover border-border text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    );
-                  })}
+          <div className="absolute top-3 left-2.5 right-2.5 md:left-3.5 md:right-3.5 z-50 animate-popover-in">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[5px] translate-y-[5px] border border-border-strong bg-foreground/12 p-slash-bg pointer-events-none"
+            />
+            <div className="relative bg-card border-2 border-foreground p-cut-sm flex flex-col max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar">
+              <div className="flex items-center justify-between px-4 py-3 border-b-2 border-foreground bg-background p-halftone shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="p-skew w-7 h-7 bg-foreground text-background flex items-center justify-center shrink-0">
+                    <GiSettingsKnobs className="w-3.5 h-3.5 p-unskew" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground leading-none">
+                      DISPLAY
+                    </span>
+                    <span className="text-[12.5px] font-black italic text-foreground uppercase tracking-[0.06em] block leading-tight mt-0.5">
+                      Analyzer Display
+                    </span>
+                  </div>
                 </div>
-              )}
-            </div>
+                <button
+                  type="button"
+                  aria-label="Close Analyzer Display Settings"
+                  onClick={() => setIsSettingsOpen(false)}
+                  className="w-7 h-7 flex items-center justify-center game-diamond bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] cursor-pointer shrink-0"
+                >
+                  <svg className="w-3.5 h-3.5 game-undiamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
 
-            <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-0.5">
-                Trade Notices
-              </span>
-              {renderToggleRow(
-                "Show Trade Notices",
-                "Master toggle for the entire Trade Notices box",
-                settings.showTradeNotices,
-                () =>
-                  updateAnalyzerSettings({
-                    showTradeNotices: !settings.showTradeNotices,
-                  })
-              )}
+              <div className="p-4 flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    ◆ Unit Cards
+                  </span>
+                  {renderToggleRow(
+                    "Compact Unit Rows",
+                    "Collapse unit QTY & controls into a single compact line",
+                    settings.collapseUnitsByDefault,
+                    () =>
+                      updateAnalyzerSettings({
+                        collapseUnitsByDefault: !settings.collapseUnitsByDefault,
+                      })
+                  )}
+                </div>
 
-              {renderToggleRow(
-                "Status Momentum Summary",
-                "Show the Give → Get market status tag counts",
-                settings.showMomentumSummary,
-                () =>
-                  updateAnalyzerSettings({
-                    showMomentumSummary: !settings.showMomentumSummary,
-                  }),
-                !settings.showTradeNotices
-              )}
+                <div className="flex flex-col gap-2">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    ◆ Summary Metrics
+                  </span>
+                  {renderToggleRow(
+                    "Forecast & Metrics Row",
+                    "Show ST Flip, LT Hold, Rarity, and Liquidity below totals",
+                    settings.showSummaryMetrics,
+                    () =>
+                      updateAnalyzerSettings({
+                        showSummaryMetrics: !settings.showSummaryMetrics,
+                      })
+                  )}
 
-              {renderToggleRow(
-                "You Give Notices",
-                "Show unit copy counts & notes for your Offering side",
-                settings.showGiveNotices,
-                () =>
-                  updateAnalyzerSettings({
-                    showGiveNotices: !settings.showGiveNotices,
-                  }),
-                !settings.showTradeNotices
-              )}
+                  {settings.showSummaryMetrics && (
+                    <div className="grid grid-cols-2 @[26rem]/analyzer:grid-cols-4 gap-2 pt-0.5 px-1">
+                      {(
+                        [
+                          { key: "showStFlip", label: "ST Flip" },
+                          { key: "showLtHold", label: "LT Hold" },
+                          { key: "showRarity", label: "Rarity" },
+                          { key: "showLiquidity", label: "Liquidity" },
+                        ] as const
+                      ).map((m) => {
+                        const active = settings[m.key];
+                        return (
+                          <button
+                            key={m.key}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("light");
+                              updateAnalyzerSettings({ [m.key]: !active });
+                            }}
+                            className={`p-skew py-1.5 px-2 text-[10px] font-mono font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                              active
+                                ? "bg-foreground border-foreground text-background p-hard-shadow-sm"
+                                : "bg-background border-border-strong text-muted-foreground hover:text-foreground hover:border-foreground"
+                            }`}
+                          >
+                            <span className="p-unskew block">{m.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
-              {renderToggleRow(
-                "You Get Notices",
-                "Show unit copy counts & notes for your Requesting side",
-                settings.showGetNotices,
-                () =>
-                  updateAnalyzerSettings({
-                    showGetNotices: !settings.showGetNotices,
-                  }),
-                !settings.showTradeNotices
-              )}
+                <div className="flex flex-col gap-2">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    ◆ Trade Notices
+                  </span>
+                  {renderToggleRow(
+                    "Show Trade Notices",
+                    "Master toggle for the entire Trade Notices box",
+                    settings.showTradeNotices,
+                    () =>
+                      updateAnalyzerSettings({
+                        showTradeNotices: !settings.showTradeNotices,
+                      })
+                  )}
 
-              {renderToggleRow(
-                "Terms in this Trade",
-                "Show definitions for market tags present in the trade",
-                settings.showTermsInTrade,
-                () =>
-                  updateAnalyzerSettings({
-                    showTermsInTrade: !settings.showTermsInTrade,
-                  }),
-                !settings.showTradeNotices
-              )}
+                  {renderToggleRow(
+                    "Status Momentum Summary",
+                    "Show the Give → Get market status tag counts",
+                    settings.showMomentumSummary,
+                    () =>
+                      updateAnalyzerSettings({
+                        showMomentumSummary: !settings.showMomentumSummary,
+                      }),
+                    !settings.showTradeNotices
+                  )}
+
+                  {renderToggleRow(
+                    "You Give Notices",
+                    "Show unit copy counts & notes for your Offering side",
+                    settings.showGiveNotices,
+                    () =>
+                      updateAnalyzerSettings({
+                        showGiveNotices: !settings.showGiveNotices,
+                      }),
+                    !settings.showTradeNotices
+                  )}
+
+                  {renderToggleRow(
+                    "You Get Notices",
+                    "Show unit copy counts & notes for your Requesting side",
+                    settings.showGetNotices,
+                    () =>
+                      updateAnalyzerSettings({
+                        showGetNotices: !settings.showGetNotices,
+                      }),
+                    !settings.showTradeNotices
+                  )}
+
+                  {renderToggleRow(
+                    "Terms in this Trade",
+                    "Show definitions for market tags present in the trade",
+                    settings.showTermsInTrade,
+                    () =>
+                      updateAnalyzerSettings({
+                        showTermsInTrade: !settings.showTermsInTrade,
+                      }),
+                    !settings.showTradeNotices
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -1114,7 +1165,7 @@ export function TradeAnalyzerPanel({
 
           <div className="relative mx-[var(--panel-p)] flex items-center justify-center my-[var(--gap-sm)]">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-border" />
+              <div className="w-full border-t border-border-strong" />
             </div>
             <button
               type="button"
@@ -1123,10 +1174,10 @@ export function TradeAnalyzerPanel({
                 triggerHaptic("light");
                 swap();
               }}
-              className="relative flex items-center justify-center w-11 h-11 md:w-8 md:h-8 rounded-full transition-colors z-10 bg-muted border border-border text-muted-foreground hover:text-foreground hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation cursor-pointer"
+              className="relative flex items-center justify-center w-10 h-10 md:w-8 md:h-8 game-diamond transition-[background-color,border-color,color,transform] z-10 bg-background border border-border-strong text-foreground hover:bg-foreground hover:text-background hover:border-foreground p-hard-shadow-sm active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground touch-manipulation cursor-pointer"
               title="Swap Give and Get"
             >
-              <GiTrade className="w-5 h-5 md:w-4 md:h-4" />
+              <GiTrade className="w-4 h-4 md:w-3.5 md:h-3.5 game-undiamond" />
             </button>
           </div>
 
@@ -1210,7 +1261,7 @@ export function TradeAnalyzerPanel({
       <>
         {/* Minimized bottom tab */}
         <div
-          className={`fixed left-0 right-0 bottom-0 bg-card border-t border-border transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-safe
+          className={`fixed left-0 right-0 bottom-0 bg-background p-halftone border-t border-border-strong transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-safe
           ${
             isOpen
               ? "translate-y-[100%] opacity-0 pointer-events-none z-[80]"
@@ -1218,28 +1269,28 @@ export function TradeAnalyzerPanel({
           } 
           ${
             isElevated && !isOpen
-              ? "!z-[100005] ring-2 ring-primary shadow-lg"
+              ? "!z-[100005] ring-2 ring-foreground shadow-lg"
               : "z-[80]"
           }`}
         >
           <div 
-            className="flex items-center justify-between px-3 py-2 pb-safe cursor-pointer"
+            className="flex items-center justify-between px-3 py-2 pb-safe cursor-pointer gap-2"
             onClick={openSheet}
           >
-            <div className="flex flex-col min-w-0 flex-1 border-r border-border pr-2">
-              <span className="text-[11px] font-medium text-muted-foreground mb-[1px] flex items-center gap-1.5 uppercase tracking-wider">
-                <div className="w-1.5 h-1.5 rounded-[2px] bg-[#FAA61A]" /> Give
+            <div className="flex flex-col min-w-0 flex-1 border-r border-border-strong pr-2">
+              <span className="text-[10px] font-mono font-black text-foreground mb-[1px] flex items-center gap-1.5 uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#FAA61A]" /> Give
               </span>
-              <span className="text-[13px] font-black text-foreground font-mono truncate">
+              <span className="text-[13px] font-black text-foreground font-mono truncate tabular-nums">
                 <RollingNumber value={giveTotal} />
               </span>
             </div>
 
-            <div className="flex flex-col min-w-0 flex-1 pl-3 pr-2">
-              <span className="text-[11px] font-medium text-muted-foreground mb-[1px] flex items-center gap-1.5 uppercase tracking-wider">
-                <div className="w-1.5 h-1.5 rounded-[2px] bg-primary" /> Get
+            <div className="flex flex-col min-w-0 flex-1 pl-1 pr-2">
+              <span className="text-[10px] font-mono font-black text-muted-foreground mb-[1px] flex items-center gap-1.5 uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rotate-45 bg-foreground" /> Get
               </span>
-              <span className="text-[13px] font-black text-foreground font-mono truncate">
+              <span className="text-[13px] font-black text-foreground font-mono truncate tabular-nums">
                 <RollingNumber value={getTotal} />
               </span>
             </div>
@@ -1251,11 +1302,11 @@ export function TradeAnalyzerPanel({
                  triggerHaptic("medium");
                  handleSafeClear();
               }}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] flex flex-shrink-0 items-center justify-center bg-muted text-muted-foreground hover:bg-destructive hover:text-destructive-foreground rounded-[6px] border border-border touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              className="w-10 h-10 min-w-[40px] min-h-[40px] p-skew flex flex-shrink-0 items-center justify-center bg-card text-foreground hover:bg-destructive hover:text-destructive-foreground hover:border-destructive border border-border-strong touch-manipulation focus-visible:outline-none cursor-pointer"
               title={confirmClear ? "Click again to confirm clear" : "Clear Trade"}
               aria-label={confirmClear ? "Confirm clear trade" : "Clear Trade"}
             >
-              {confirmClear ? <GiCheckMark className="w-4 h-4" /> : <GiTrashCan className="w-4 h-4" />}
+              {confirmClear ? <GiCheckMark className="w-4 h-4 p-unskew" /> : <GiTrashCan className="w-4 h-4 p-unskew" />}
             </button>
           </div>
         </div>
@@ -1303,7 +1354,7 @@ export function TradeAnalyzerPanel({
           <div className="w-full h-full">
             <div
               ref={panelRef}
-              className="flex flex-col h-full w-full select-none border-l border-border bg-card relative shadow-[-10px_0_30px_rgba(0,0,0,0.35)]"
+              className="flex flex-col h-full w-full select-none border-l border-border-strong bg-card relative shadow-[-10px_0_30px_rgba(0,0,0,0.45)]"
               style={{
                 width: `${panelWidth}px`,
                 minWidth: "320px",
@@ -1311,7 +1362,7 @@ export function TradeAnalyzerPanel({
               }}
             >
               <div
-                className="absolute top-0 left-0 w-2 h-full cursor-col-resize hover:bg-primary z-[100000] transition-colors"
+                className="absolute top-0 left-0 w-1.5 h-full cursor-col-resize hover:bg-foreground/60 z-[100000] transition-colors"
                 onMouseDown={startResize}
                 title="Drag to resize panel"
               />

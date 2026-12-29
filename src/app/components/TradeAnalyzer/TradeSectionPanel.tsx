@@ -50,19 +50,16 @@ function MagneticCTA({ children, onClick, ariaLabel }: { children: React.ReactNo
 
   return (
     <motion.button
-      className="text-[10px] font-bold uppercase tracking-wider transition-colors focus-visible:outline-none rounded-[4px] px-3 py-1.5 bg-muted border border-border hover:bg-destructive hover:text-destructive-foreground hover:border-destructive text-muted-foreground cursor-pointer"
+      className="game-sheen text-[10px] font-mono font-black uppercase tracking-wider px-3 py-1 bg-background border border-border-strong hover:bg-destructive hover:text-destructive-foreground hover:border-destructive hover:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_20%,transparent)] text-muted-foreground cursor-pointer focus-visible:outline-none transition-[background-color,border-color,color,box-shadow]"
       onClick={onClick}
       aria-label={ariaLabel}
-      // `as any` retains the framer-motion type escape hatch for onMouseMove.
-      // The previous `@ts-expect-error` was removed because framer-motion v11
-      // types already accept this handler (TS2578: unused directive).
       onMouseMove={handleMouseMove as any}
       onMouseLeave={handleMouseLeave}
-      style={{ x, y }}
-      whileTap={!prefersReducedMotion ? { scale: 0.98 } : undefined}
+      style={{ x, y, skewX: -10 }}
+      whileTap={!prefersReducedMotion ? { scale: 0.96 } : undefined}
       transition={{ type: "spring", stiffness: 400, damping: 25 }}
     >
-      {children}
+      <span className="p-unskew block">{children}</span>
     </motion.button>
   );
 }
@@ -267,16 +264,16 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
   const accentColorHex = isGive ? "#FAA61A" : "var(--primary)";
 
   let dropZoneClasses =
-    "flex flex-col justify-center rounded-[6px] transition-colors duration-150 w-full min-w-0 ";
+    "relative flex flex-col justify-center rounded-[2px] transition-colors duration-150 w-full min-w-0 ";
   const dropZoneStyle: React.CSSProperties = {
     minHeight: items.length === 0 ? "90px" : "auto",
   };
 
   if (isDraggingGlobal) {
-    dropZoneClasses += "bg-popover border-2";
+    dropZoneClasses += "bg-background border-2 border-dashed";
     dropZoneStyle.borderColor = accentColorHex;
   } else if (items.length === 0) {
-    dropZoneClasses += "bg-muted border border-border";
+    dropZoneClasses += "bg-background/70 p-halftone border border-dashed border-border-strong";
   } else {
     dropZoneClasses += "bg-transparent border border-transparent";
   }
@@ -300,20 +297,22 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
 
   return (
     <div className="px-[var(--panel-p)] py-[calc(var(--panel-p)*0.75)] w-full min-w-0">
-      <div className="flex items-baseline justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: accentColorHex }}
-          />
-          <p
-            className="text-sm font-extrabold uppercase tracking-widest text-foreground"
-            style={{ fontFamily: "var(--font-sans)" }}
+      <div className="flex items-center justify-between mb-3 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`p-skew inline-flex items-center gap-1.5 px-2.5 py-0.5 border text-[11px] font-black italic uppercase tracking-[0.08em] ${
+              isGive
+                ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                : "bg-background text-foreground border-foreground/60 p-hard-shadow-sm"
+            }`}
           >
-            {label}
-          </p>
-          <span className="hidden md:inline-flex px-1.5 py-[2px] bg-muted rounded-[2px] text-[9px] font-semibold text-muted-foreground ml-1 border border-border">
-            Press {isGive ? "/" : "\\"}
+            <span className="p-unskew flex items-center gap-1.5">
+              {isGive && <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block" />}
+              {label}
+            </span>
+          </span>
+          <span className="hidden md:inline-flex p-skew px-1.5 py-[1px] bg-background text-[9px] font-mono font-bold text-muted-foreground ml-1 border border-border-strong">
+            <span className="p-unskew">{isGive ? "/" : "\\"}</span>
           </span>
         </div>
 
@@ -331,11 +330,11 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
 
       <div className="relative mb-[var(--gap-sm)] w-full min-w-0">
         <div
-          className="flex items-center gap-2 px-3 h-[var(--ui-height-input)] rounded-[4px] focus-within:border-primary bg-input transition-colors duration-100 w-full min-w-0"
+          className="flex items-center gap-2 px-3 h-[var(--ui-height-input)] rounded-[2px] bg-input transition-[border-color,box-shadow] duration-150 w-full min-w-0 focus-within:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_16%,transparent)]"
           style={{
             border: open
-              ? `1px solid ${accentColorHex}`
-              : "1px solid var(--border)",
+              ? `1px solid var(--foreground)`
+              : "1px solid var(--border-strong)",
           }}
         >
           <GiMagnifyingGlass className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
@@ -406,10 +405,10 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
 
         {open && (results.length > 0 || query.trim().length > 0) && (
           <div
-            className="absolute left-0 right-0 mt-1 rounded-[6px] overflow-hidden bg-card border border-border shadow-lg z-[999999] w-full max-w-full"
+            className="absolute left-0 right-0 mt-1 rounded-[2px] overflow-hidden bg-card border border-border-strong p-hard-shadow z-[999999] w-full max-w-full"
             onMouseDown={(e) => e.preventDefault()}
           >
-            <p className="px-3 pt-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-muted border-b border-border">
+            <p className="px-3 pt-2 pb-1.5 text-[9.5px] font-mono font-bold uppercase tracking-[0.16em] text-muted-foreground bg-background border-b border-border-strong">
               Quick Add
             </p>
             {results.length === 0 ? (

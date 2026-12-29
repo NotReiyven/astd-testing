@@ -9,7 +9,9 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { GiCheckMark } from "react-icons/gi";
+import { usePrefersReducedMotion } from "../../../../lib/motionTokens";
 import { useHistoryModalStore } from "../../../../store/useHistoryModalStore";
 import {
   useUnitHistory,
@@ -21,6 +23,7 @@ import { useInventoryStore } from "../../../../store/useInventoryStore";
 import { useToastStore } from "../../../../store/useToastStore";
 import { useShowDelay } from "../../../../hooks/useShowDelay";
 import { UnitImageLightbox } from "../../shared/UnitImageLightbox";
+import { BrandLogo } from "../../shared/BrandLogo";
 import { logger } from "../../../../lib/logger";
 import {
   TIER_CONFIG,
@@ -72,19 +75,19 @@ const METRIC_CONFIGS: Record<
 > = {
   value: {
     label: "Value History",
-    color: "var(--primary)",
+    color: "var(--foreground)",
     gradientId: "valueGrad",
     unitLabel: "Value",
   },
   rarity: {
     label: "Rarity History",
-    color: "#4DB6AC",
+    color: "#94a3b8",
     gradientId: "rarityGrad",
     unitLabel: "Rarity",
   },
   liquidity: {
     label: "Liquidity History",
-    color: "#81C784",
+    color: "#34d399",
     gradientId: "liqGrad",
     unitLabel: "Liquidity",
   },
@@ -138,6 +141,7 @@ function computeMeanStd(history: HistorySnapshot[]): {
 }
 
 export function HistoryModal() {
+  const reducedMotion = usePrefersReducedMotion();
   const isOpen = useHistoryModalStore((s) => s.isOpen);
   const unitId = useHistoryModalStore((s) => s.unitId);
   const closeModal = useHistoryModalStore((s) => s.closeModal);
@@ -161,7 +165,8 @@ export function HistoryModal() {
   const { units } = useUnits();
 
   const [isScrolled, setIsScrolled] = useState(false);
-  const [RechartsLib, setRechartsLib] = useState<any>(null);
+  const [RechartsLib, setRechartsLib] = useState<typeof import("recharts") | null>(null);
+  const [chartReady, setChartReady] = useState(false);
   const [rangeFilter, setRangeFilter] = useState<RangeKey>("ALL");
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>("All");
   const [selectedSnapId, setSelectedSnapId] = useState<string | null>(null);
@@ -214,8 +219,16 @@ export function HistoryModal() {
       closeBtnRef.current?.focus();
     }, 30);
 
+    setChartReady(false);
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => setChartReady(true));
+    });
+
     return () => {
       window.clearTimeout(timer);
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
       previousFocusRef.current?.focus();
     };
   }, [isOpen, unitId]);
@@ -332,13 +345,14 @@ export function HistoryModal() {
     };
   }, [isOpen, handleModalClose, selectedSnapId, isImageLightboxOpen]);
 
+  const currentUnitId = currentUnit?.id;
   useEffect(() => {
-    if (!isOpen || !currentUnit) return;
-    const targetPath = `/unit/${currentUnit.id}`;
+    if (!isOpen || !currentUnitId) return;
+    const targetPath = `/unit/${currentUnitId}`;
     if (window.location.pathname !== targetPath) {
       window.history.pushState(null, "", targetPath);
     }
-  }, [isOpen, currentUnit?.id]);
+  }, [isOpen, currentUnitId]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -687,7 +701,7 @@ export function HistoryModal() {
 
   const tierKey = getTier(currentUnit);
   const tierCfg = TIER_CONFIG[tierKey] || {
-    badgeColor: "#5865F2",
+    badgeColor: "#71717a",
     label: tierKey,
   };
   const proxyUrl = getProxyImage(currentUnit.id, currentUnit.imageUrl);
@@ -876,399 +890,494 @@ export function HistoryModal() {
   };
 
   return (
-    <div
-      ref={dialogRef}
-      className="fixed inset-0 z-[1000000] flex items-center justify-center p-0 sm:p-4 md:p-6 animate-fade-in"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${currentUnit.name} market history`}
-      aria-labelledby="history-modal-title"
-    >
-      <div
-        className="absolute inset-0 bg-black/85 transition-opacity"
-        onClick={handleModalClose}
-      />
-
-      <div className="bg-card border-2 border-border rounded-none sm:game-chamfer w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[92vh] flex flex-col relative shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden animate-slide-up">
-        <header
-          className={`relative px-4 sm:px-6 py-4 shrink-0 z-[100] overflow-hidden transition-shadow ${
-            isScrolled ? "border-b border-border shadow-md" : ""
-          }`}
-          style={{
-            background: `linear-gradient(180deg, color-mix(in srgb, ${tierCfg.badgeColor} 22%, transparent) 0%, color-mix(in srgb, ${tierCfg.badgeColor} 8%, transparent) 60%, transparent 100%)`,
+    <AnimatePresence>
+      {isOpen && unitId && currentUnit && (
+        <motion.div
+          key="history-modal-overlay"
+          ref={dialogRef}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, pointerEvents: "auto" }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+          transition={{ duration: reducedMotion ? 0.01 : 0.12 }}
+          className="fixed inset-0 z-[1000000] flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/80 select-none font-sans"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${currentUnit.name} market history`}
+          aria-labelledby="history-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleModalClose();
           }}
         >
+          {/* Subtle ASTD Star watermark behind modal */}
           <div
-            className="absolute inset-0 game-halftone pointer-events-none opacity-45"
-            style={{
-              maskImage:
-                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)",
-              WebkitMaskImage:
-                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)",
-            }}
-          />
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center justify-between sm:justify-start gap-4 min-w-0">
-              <div className="flex items-center gap-4 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setIsImageLightboxOpen(true);
-                  }}
-                  title="Inspect full unit image"
-                  aria-label={`Inspect full image for ${currentUnit.name}`}
-                  className="group relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border-2 w-14 h-14 game-chamfer-sm shrink-0 shadow-sm cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  style={{ borderColor: tierCfg.badgeColor }}
-                >
-                  <div
-                    className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg z-0"
-                    style={getAvatarStyle(currentUnit.name)}
-                  >
-                    {getInitials(currentUnit.name)}
-                  </div>
-                  {proxyUrl && (
-                    <img
-                      src={proxyUrl}
-                      alt={currentUnit.name}
-                      className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-200 group-hover:scale-110"
-                      style={{ objectPosition: "center 15%" }}
-                      onError={(e) => handleImageError(e, currentUnit.id)}
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors z-20 flex items-center justify-center">
-                    <svg
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"
-                    >
-                      <path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5" />
-                    </svg>
-                  </div>
-                </button>
+            aria-hidden="true"
+            className="pointer-events-none select-none fixed -right-24 -bottom-24 opacity-[0.045] -rotate-12 text-white"
+          >
+            <BrandLogo className="w-[460px] h-[460px] sm:w-[620px] sm:h-[620px]" />
+          </div>
 
-                <div className="flex flex-col min-w-0 gap-1">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2
-                      id="history-modal-title"
-                      className="text-foreground text-[20px] sm:text-[24px] font-black italic uppercase tracking-tight truncate leading-none game-text-outline"
+          <motion.div
+            initial={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 10 }
+            }
+            animate={
+              reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }
+            }
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 8 }
+            }
+            transition={{
+              duration: reducedMotion ? 0.01 : 0.15,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            style={{ willChange: "transform, opacity" }}
+            className="relative w-full h-full sm:h-auto sm:max-w-[1160px] sm:max-h-[92dvh] flex flex-col"
+          >
+            {/* Hard cutout offset backing frame matching AdComposerModal */}
+            <div
+              aria-hidden="true"
+              className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[8px] translate-y-[8px] bg-foreground/15 border border-foreground/25 p-slash-bg p-panel"
+            />
+
+            {/* Main Clipped Dossier Slab */}
+            <div className="relative bg-card border-0 sm:border border-border-strong rounded-none sm:p-panel w-full h-full sm:h-auto sm:max-h-[92dvh] flex flex-col overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="h-[2px] w-full bg-foreground shrink-0"
+              />
+
+              {/* Persona Editorial Hero Header */}
+              <header
+                className={`relative px-4 sm:px-6 py-4 sm:py-5 shrink-0 z-[100] overflow-hidden bg-background p-halftone border-b border-border-strong transition-shadow ${
+                  isScrolled ? "shadow-lg" : ""
+                }`}
+              >
+                {/* Clean angled stage framing just the portrait column (no mid-word cut) */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block pointer-events-none absolute inset-y-0 left-0 w-[132px] -skew-x-12 -translate-x-5 bg-card border-r border-border-strong/80"
+                />
+
+                {/* Oversized ASTD star logo watermark guiding eye across header */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none hidden sm:block absolute -right-10 -top-14 opacity-[0.065] -rotate-12 text-foreground"
+                >
+                  <BrandLogo className="w-64 h-64" />
+                </div>
+
+                {/* Giant ghost tier letter watermark */}
+                <span
+                  aria-hidden="true"
+                  className="hidden md:block pointer-events-none absolute right-28 -bottom-7 text-[118px] font-black italic leading-none p-ghost-num opacity-30"
+                >
+                  {tierKey}
+                </span>
+
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
+                    <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+                      {/* Oversized Cutout Unit Portrait Frame */}
+                      <div className="relative shrink-0 sm:-rotate-[2.5deg] p-zine-hover">
+                        <div
+                          aria-hidden="true"
+                          className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/20 border border-foreground/30 p-cut-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("light");
+                            setIsImageLightboxOpen(true);
+                          }}
+                          title="Inspect full unit image"
+                          aria-label={`Inspect full image for ${currentUnit.name}`}
+                          className="group relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border border-border-strong w-16 h-16 sm:w-[82px] sm:h-[82px] p-cut-sm shrink-0 cursor-pointer transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                        >
+                          <div
+                            className="absolute inset-0 flex items-center justify-center text-white font-black text-xl z-0"
+                            style={getAvatarStyle(currentUnit.name)}
+                          >
+                            {getInitials(currentUnit.name)}
+                          </div>
+                          {proxyUrl && (
+                            <img
+                              src={proxyUrl}
+                              alt={currentUnit.name}
+                              className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-200 group-hover:scale-110"
+                              style={{ objectPosition: "center 15%" }}
+                              onError={(e) =>
+                                handleImageError(e, currentUnit.id)
+                              }
+                            />
+                          )}
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors z-20 flex items-center justify-center">
+                            <svg
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"
+                            >
+                              <path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5" />
+                            </svg>
+                          </div>
+                        </button>
+                      </div>
+
+                      {/* Headline Stack */}
+                      <div className="flex flex-col min-w-0 gap-1">
+                        <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex-wrap">
+                          <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                          <span>Archive</span>
+                          <span className="opacity-45">/</span>
+                          <span className="text-foreground font-black">
+                            Tier {tierKey}
+                          </span>
+                          {currentUnit.obtainability && (
+                            <>
+                              <span className="opacity-45">/</span>
+                              <span>{currentUnit.obtainability}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <h2
+                            id="history-modal-title"
+                            className="text-foreground text-[22px] sm:text-[30px] font-black italic uppercase tracking-tight truncate leading-[0.98]"
+                          >
+                            {currentUnit.name}
+                          </h2>
+                          {statusCfg && (
+                            <span
+                              className="game-skew game-sheen text-[10px] font-bold font-mono tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] border inline-flex items-center leading-none select-none shrink-0"
+                              style={{
+                                backgroundColor: statusCfg.bg,
+                                color: "#ffffff",
+                                borderColor: statusCfg.border,
+                                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${statusCfg.bg} 35%, transparent)`,
+                              }}
+                            >
+                              <span className="game-unskew leading-none game-text-outline">
+                                {statusCfg.label}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="text-[12px] sm:text-[13px] font-medium text-muted-foreground truncate">
+                          {currentUnit.subtitle || "Official Unit"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mobile Crimson Diamond Close */}
+                    <button
+                      type="button"
+                      onClick={handleModalClose}
+                      aria-label="Close"
+                      className="sm:hidden game-diamond w-8 h-8 mt-1 mr-1 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 flex items-center justify-center drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] cursor-pointer transition-[transform,background-color] active:scale-95 shrink-0"
                     >
-                      {currentUnit.name}
-                    </h2>
-                    {statusCfg && (
-                      <span
-                        className="game-skew game-sheen text-[10px] font-bold font-mono tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] border inline-flex items-center leading-none select-none transition-transform duration-150 hover:scale-105"
-                        style={{
-                          backgroundColor: statusCfg.bg,
-                          color: "#ffffff",
-                          borderColor: statusCfg.border,
-                          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${statusCfg.bg} 35%, transparent)`,
-                        }}
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="w-3.5 h-3.5 game-undiamond"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        aria-hidden="true"
                       >
-                        <span className="game-unskew leading-none game-text-outline">
-                          {statusCfg.label}
-                        </span>
-                      </span>
-                    )}
+                        <path d="M4 4L12 12M12 4L4 12" />
+                      </svg>
+                    </button>
                   </div>
-                  <div className="flex items-center gap-2 text-[13px] text-muted-foreground truncate font-medium">
-                    <span className="truncate">
-                      {currentUnit.subtitle || "Official Unit"}
-                    </span>
-                    <span className="text-border">•</span>
-                    <span
-                      className="font-bold"
-                      style={{ color: tierCfg.badgeColor }}
+
+                  {/* Monochrome Command Action Strip */}
+                  <div
+                    className="flex items-center gap-2 sm:gap-2.5 flex-wrap shrink-0 px-0.5 sm:pr-1"
+                    aria-live="polite"
+                  >
+                    <AsyncButton
+                      type="button"
+                      size="sm"
+                      preserveTransform
+                      onClick={handleAddToVault}
+                      isLoading={isVaultPending}
+                      className="p-skew p-hard-press px-3.5 py-2 border border-foreground bg-foreground text-background hover:opacity-90 text-[10.5px] font-black font-mono uppercase tracking-wider tabular-nums p-hard-shadow-sm cursor-pointer"
+                      title={
+                        profile
+                          ? "Add 1 copy to your Vault"
+                          : "Sign in with Discord to save to your Vault"
+                      }
                     >
-                      Tier {tierKey}
-                    </span>
-                    {currentUnit.obtainability && (
-                      <>
-                        <span className="text-border">•</span>
-                        <span className="text-muted-foreground truncate">
-                          {currentUnit.obtainability}
-                        </span>
-                      </>
-                    )}
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        {vaultQty > 0 && (
+                          <span className="w-1.5 h-1.5 rotate-45 bg-emerald-500 shrink-0" />
+                        )}
+                        +Vault{vaultQty > 0 ? ` (${vaultQty})` : ""}
+                      </span>
+                    </AsyncButton>
+
+                    <AsyncButton
+                      type="button"
+                      size="sm"
+                      preserveTransform
+                      variant={isWishlisted ? "default" : "outline"}
+                      onClick={handleToggleWishlist}
+                      isLoading={isWishlistPending}
+                      aria-pressed={isWishlisted}
+                      className={`p-skew p-hard-press px-3.5 py-2 border text-[10.5px] font-black font-mono uppercase tracking-wider cursor-pointer ${
+                        isWishlisted
+                          ? "border-foreground bg-popover text-foreground"
+                          : "border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground"
+                      }`}
+                      title={
+                        profile
+                          ? isWishlisted
+                            ? "Remove from Target Wishlist"
+                            : "Add to Target Wishlist"
+                          : "Sign in with Discord to manage your Wishlist"
+                      }
+                    >
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        <svg
+                          className={`w-3.5 h-3.5 ${
+                            isWishlisted ? "fill-current" : ""
+                          }`}
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                        <span>{isWishlisted ? "Saved" : "Wishlist"}</span>
+                      </span>
+                    </AsyncButton>
+
+                    <button
+                      type="button"
+                      onClick={handleShareUnitLink}
+                      className="p-skew p-hard-press px-3 py-2 border border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
+                      title="Copy shareable link"
+                    >
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        {shareLinkCopied ? (
+                          <>
+                            <GiCheckMark className="w-3 h-3 text-emerald-500" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <svg
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              className="w-3.5 h-3.5 shrink-0"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M6.5 9.5a3.5 3.5 0 0 0 4.95 0l2-2a3.5 3.5 0 0 0-4.95-4.95l-1 1" />
+                              <path d="M9.5 6.5a3.5 3.5 0 0 0-4.95 0l-2 2a3.5 3.5 0 0 0 4.95 4.95l1-1" />
+                            </svg>
+                            <span className="hidden lg:inline">Share</span>
+                          </>
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopySummary}
+                      className="p-skew p-hard-press px-3 py-2 border border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
+                      title="Copy market summary"
+                    >
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        {copyState === "copied" ? (
+                          <span className="text-emerald-500">Copied</span>
+                        ) : copyState === "error" ? (
+                          <span className="text-red-400">Failed</span>
+                        ) : (
+                          <>
+                            <svg
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              className="w-3.5 h-3.5 shrink-0"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect x="5" y="5" width="8" height="8" rx="1" />
+                              <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
+                            </svg>
+                            <span className="hidden lg:inline">Summary</span>
+                          </>
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      ref={closeBtnRef}
+                      type="button"
+                      onClick={handleModalClose}
+                      aria-label="Close"
+                      className="hidden sm:inline-flex items-center justify-center w-8 h-8 ml-2 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 active:scale-95 transition-[transform,background-color] shrink-0 cursor-pointer game-diamond drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)]"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="w-4 h-4 game-undiamond"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 4L12 12M12 4L4 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </header>
+
+              {/* Asymmetric Body: Command Rail (34%) + Data Stage (66%) */}
+              <div
+                ref={scrollRef}
+                onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 10)}
+                className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar bg-card w-full max-w-full"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                <div className="flex flex-col lg:grid lg:grid-cols-[34%_66%] w-full min-w-0">
+                  <MarketStatsPanel
+                    activeMetric={activeMetric}
+                    setActiveMetric={setActiveMetric}
+                    currentUnit={currentUnit}
+                    latestSnap={latestSnap}
+                    currentValFormatted={currentValFormatted}
+                    currentRarityVal={currentRarityVal}
+                    currentLiqVal={currentLiqVal}
+                    rangeSummary={rangeSummary}
+                    rangeFilter={rangeFilter}
+                    diffSinceLastVisit={diffSinceLastVisit}
+                    profile={profile}
+                    currentUnitId={currentUnit.id}
+                    alertValue={alertValue}
+                    setAlertValue={setAlertValue}
+                    activeShiftEvent={activeShiftEvent}
+                    selectedPoint={selectedPoint}
+                    displayHistoryLength={displayHistory.length}
+                    isCompareOpen={isCompareOpen}
+                    setIsCompareOpen={setIsCompareOpen}
+                    compareMode={compareMode}
+                    setCompareMode={setCompareMode}
+                    compareTargetCurr={compareTargetCurr}
+                    compareTargetPrev={compareTargetPrev}
+                    onResetSelection={() => setSelectedSnapId(null)}
+                    hasUnitContext={hasUnitContext}
+                    sparklineValues={sparklineValues}
+                    sparklineBaseline={baseline7dValue}
+                    sparklineBand={sparklineBand}
+                  />
+
+                  <div className="p-4 sm:p-6 flex flex-col gap-6 min-w-0 bg-card">
+                    <HistoricalChart
+                      activeMetric={activeMetric}
+                      setActiveMetric={setActiveMetric}
+                      currentConfig={currentConfig}
+                      filteredHistory={filteredHistory}
+                      chartData={chartData}
+                      plottableChartData={plottableChartData}
+                      rangeSummary={rangeSummary}
+                      ocSnapshotCount={ocSnapshotCount}
+                      rangeFilter={rangeFilter}
+                      setRangeFilter={setRangeFilter}
+                      displayHistoryLength={displayHistory.length}
+                      rangeCounts={rangeCounts}
+                      selectedSnapId={selectedSnapId}
+                      setSelectedSnapId={setSelectedSnapId}
+                      selectedPoint={selectedPoint}
+                      handleSelectSnapshot={handleSelectSnapshot}
+                      RechartsLib={chartReady ? RechartsLib : null}
+                      showChartSkeleton={showChartSkeleton}
+                      error={error}
+                      handleChartKeyDown={handleChartKeyDown}
+                      handleStepSnapshot={handleStepSnapshot}
+                      baseline7dValue={baseline7dValue}
+                      mean30d={mean30d}
+                      std30d={std30d}
+                    />
+
+                    <AuditTimeline
+                      filteredTimeline={filteredTimeline}
+                      groupedTimeline={groupedTimeline}
+                      timelineFilter={timelineFilter}
+                      setTimelineFilter={setTimelineFilter}
+                      fieldFilterCounts={fieldFilterCounts}
+                      totalTimelineCount={timeline.length}
+                      rangeFilter={rangeFilter}
+                      selectedSnapId={selectedSnapId}
+                      handleSelectSnapshot={handleSelectSnapshot}
+                      expandedEventIds={expandedEventIds}
+                      setExpandedEventIds={setExpandedEventIds}
+                      timelineRefs={timelineRefs}
+                      unitName={currentUnit.name}
+                    />
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleModalClose}
-                aria-label="Close"
-                className="sm:hidden text-muted-foreground hover:text-foreground hover:bg-muted p-2 rounded-[6px] transition-colors shrink-0 cursor-pointer"
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  className="w-5 h-5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 4L12 12M12 4L4 12" />
-                </svg>
-              </button>
+              {/* Minimal Atlus-Style Keycap Footer */}
+              <div className="hidden sm:flex items-center justify-between gap-4 px-5 py-2.5 bg-background border-t border-border-strong font-mono text-[9.5px] uppercase tracking-widest text-muted-foreground shrink-0">
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1.5">
+                    <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                      ESC
+                    </kbd>
+                    Close
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                      ← →
+                    </kbd>
+                    Step Snapshots
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                      CLICK
+                    </kbd>
+                    Inspect Point
+                  </span>
+                </div>
+                <span className="font-bold text-foreground/75 tabular-nums">
+                  {displayHistory.length} records saved
+                </span>
+              </div>
             </div>
+          </motion.div>
 
-            <div
-              className="flex items-center gap-2 flex-wrap shrink-0"
-              aria-live="polite"
-            >
-              <AsyncButton
-                type="button"
-                size="sm"
-                onClick={handleAddToVault}
-                isLoading={isVaultPending}
-                className="game-skew px-3.5 py-2 rounded-[3px] border border-[#23a559]/60 bg-[#23a559] hover:bg-[#1f934f] text-white text-[12px] font-black italic font-mono uppercase tracking-wider tabular-nums transition-colors shadow-sm active:scale-95"
-                title={
-                  profile
-                    ? "Add 1 copy to your Vault"
-                    : "Sign in with Discord to save to your Vault"
-                }
-              >
-                <span className="game-unskew block">
-                  +Vault{vaultQty > 0 ? ` (${vaultQty})` : ""}
-                </span>
-              </AsyncButton>
-
-              <AsyncButton
-                type="button"
-                size="sm"
-                variant={isWishlisted ? "default" : "outline"}
-                onClick={handleToggleWishlist}
-                isLoading={isWishlistPending}
-                aria-pressed={isWishlisted}
-                className={`game-skew px-3.5 py-2 rounded-[3px] text-[12px] font-black italic font-mono uppercase tracking-wider transition-colors shadow-sm active:scale-95 ${
-                  isWishlisted
-                    ? "border-[#8b5cf6]/60 bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
-                    : "border-border bg-card hover:bg-muted text-foreground"
-                }`}
-                title={
-                  profile
-                    ? isWishlisted
-                      ? "Remove from Target Wishlist"
-                      : "Add to Target Wishlist"
-                    : "Sign in with Discord to manage your Wishlist"
-                }
-              >
-                <span className="game-unskew flex items-center gap-1.5">
-                  <svg
-                    className={`w-3.5 h-3.5 ${
-                      isWishlisted
-                        ? "text-amber-300"
-                        : "text-muted-foreground"
-                    }`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                  <span>{isWishlisted ? "Wishlisted" : "Wishlist"}</span>
-                </span>
-              </AsyncButton>
-
-              <button
-                type="button"
-                onClick={handleShareUnitLink}
-                className={`game-skew px-3.5 py-2 rounded-[3px] border text-[12px] font-black italic uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95 ${
-                  shareLinkCopied
-                    ? "border-[#23a559]/40 bg-[#23a559]/10 text-[#23a559]"
-                    : "border-border bg-card hover:bg-muted text-foreground"
-                }`}
-                title="Copy shareable link"
-              >
-                <span className="game-unskew flex items-center gap-1.5">
-                  {shareLinkCopied ? (
-                    <>
-                      <GiCheckMark className="w-3.5 h-3.5 text-[#23a559]" />
-                      <span className="font-semibold text-[#23a559]">
-                        Copied
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        className="w-3.5 h-3.5 shrink-0"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M6.5 9.5a3.5 3.5 0 0 0 4.95 0l2-2a3.5 3.5 0 0 0-4.95-4.95l-1 1" />
-                        <path d="M9.5 6.5a3.5 3.5 0 0 0-4.95 0l-2 2a3.5 3.5 0 0 0 4.95 4.95l1-1" />
-                      </svg>
-                      <span className="hidden md:inline">Share</span>
-                    </>
-                  )}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopySummary}
-                className="game-skew px-3.5 py-2 rounded-[3px] border border-border bg-card hover:bg-muted text-foreground text-[12px] font-black italic uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 active:scale-95"
-                title="Copy market summary"
-              >
-                <span className="game-unskew flex items-center gap-1.5">
-                  {copyState === "copied" ? (
-                    <span className="text-[#23a559] font-semibold">Copied</span>
-                  ) : copyState === "error" ? (
-                    <span className="text-destructive font-semibold">
-                      Failed
-                    </span>
-                  ) : (
-                    <>
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        className="w-3.5 h-3.5 shrink-0"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="5" y="5" width="8" height="8" rx="1.5" />
-                        <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
-                      </svg>
-                      <span className="hidden md:inline">Copy Summary</span>
-                    </>
-                  )}
-                </span>
-              </button>
-
-              <button
-                ref={closeBtnRef}
-                type="button"
-                onClick={handleModalClose}
-                aria-label="Close"
-                className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-destructive text-destructive-foreground border-2 border-white/75 hover:brightness-110 active:scale-95 transition-[transform,filter] shrink-0 cursor-pointer ml-2 game-diamond shadow-sm"
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  className="w-4 h-4 game-undiamond"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 4L12 12M12 4L4 12" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <div
-          ref={scrollRef}
-          onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 10)}
-          className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar p-4 sm:p-6 flex flex-col gap-8 bg-background w-full max-w-full"
-          style={{ fontVariantNumeric: "tabular-nums" }}
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full max-w-full min-w-0">
-            <MarketStatsPanel
-              activeMetric={activeMetric}
-              setActiveMetric={setActiveMetric}
-              currentUnit={currentUnit}
-              latestSnap={latestSnap}
-              currentValFormatted={currentValFormatted}
-              currentRarityVal={currentRarityVal}
-              currentLiqVal={currentLiqVal}
-              rangeSummary={rangeSummary}
-              rangeFilter={rangeFilter}
-              diffSinceLastVisit={diffSinceLastVisit}
-              profile={profile}
-              currentUnitId={currentUnit.id}
-              alertValue={alertValue}
-              setAlertValue={setAlertValue}
-              activeShiftEvent={activeShiftEvent}
-              selectedPoint={selectedPoint}
-              displayHistoryLength={displayHistory.length}
-              isCompareOpen={isCompareOpen}
-              setIsCompareOpen={setIsCompareOpen}
-              compareMode={compareMode}
-              setCompareMode={setCompareMode}
-              compareTargetCurr={compareTargetCurr}
-              compareTargetPrev={compareTargetPrev}
-              onResetSelection={() => setSelectedSnapId(null)}
-              hasUnitContext={hasUnitContext}
-              sparklineValues={sparklineValues}
-              sparklineBaseline={baseline7dValue}
-              sparklineBand={sparklineBand}
-            />
-
-            <HistoricalChart
-              activeMetric={activeMetric}
-              setActiveMetric={setActiveMetric}
-              currentConfig={currentConfig}
-              filteredHistory={filteredHistory}
-              chartData={chartData}
-              plottableChartData={plottableChartData}
-              rangeSummary={rangeSummary}
-              ocSnapshotCount={ocSnapshotCount}
-              rangeFilter={rangeFilter}
-              setRangeFilter={setRangeFilter}
-              displayHistoryLength={displayHistory.length}
-              rangeCounts={rangeCounts}
-              selectedSnapId={selectedSnapId}
-              setSelectedSnapId={setSelectedSnapId}
-              selectedPoint={selectedPoint}
-              handleSelectSnapshot={handleSelectSnapshot}
-              RechartsLib={RechartsLib}
-              showChartSkeleton={showChartSkeleton}
-              error={error}
-              handleChartKeyDown={handleChartKeyDown}
-              handleStepSnapshot={handleStepSnapshot}
-              baseline7dValue={baseline7dValue}
-              mean30d={mean30d}
-              std30d={std30d}
-            />
-          </div>
-
-          <AuditTimeline
-            filteredTimeline={filteredTimeline}
-            groupedTimeline={groupedTimeline}
-            timelineFilter={timelineFilter}
-            setTimelineFilter={setTimelineFilter}
-            fieldFilterCounts={fieldFilterCounts}
-            totalTimelineCount={timeline.length}
-            rangeFilter={rangeFilter}
-            selectedSnapId={selectedSnapId}
-            handleSelectSnapshot={handleSelectSnapshot}
-            expandedEventIds={expandedEventIds}
-            setExpandedEventIds={setExpandedEventIds}
-            timelineRefs={timelineRefs}
+          <UnitImageLightbox
+            isOpen={isImageLightboxOpen}
+            onClose={() => setIsImageLightboxOpen(false)}
+            unitId={currentUnit.id}
             unitName={currentUnit.name}
+            imageUrl={currentUnit.imageUrl}
+            tierKey={tierKey}
+            tierColor={tierCfg.badgeColor}
+            status={currentUnit.status}
+            valueLabel={currentValFormatted}
+            obtainability={currentUnit.obtainability}
           />
-        </div>
-      </div>
-
-      <UnitImageLightbox
-        isOpen={isImageLightboxOpen}
-        onClose={() => setIsImageLightboxOpen(false)}
-        unitId={currentUnit.id}
-        unitName={currentUnit.name}
-        imageUrl={currentUnit.imageUrl}
-        tierKey={tierKey}
-        tierColor={tierCfg.badgeColor}
-        status={currentUnit.status}
-        valueLabel={currentValFormatted}
-        obtainability={currentUnit.obtainability}
-      />
-    </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

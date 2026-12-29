@@ -121,11 +121,11 @@ const NotFoundChannel = lazy(() =>
 const CHANNEL_INFO: Record<string, { title: string; subtitle: string }> = {
   home: {
     title: "Home",
-    subtitle: "Market announcements, value updates, and platform news",
+    subtitle: "Value updates, announcements, and credits",
   },
   "value-list": {
     title: "Value List",
-    subtitle: "Live ASTD unit values, demand tags, and tier rankings",
+    subtitle: "Live ASTD unit values, demand tags, and tiers",
   },
   "trading-ads": {
     title: "Trading Ads",
@@ -133,31 +133,31 @@ const CHANNEL_INFO: Record<string, { title: string; subtitle: string }> = {
   },
   tutorial: {
     title: "Academy",
-    subtitle: "Interactive trading guides, mock trade simulator, and glossary",
+    subtitle: "Trading guides, mock trade battles, and slang",
   },
   inventory: {
     title: "My Vault",
-    subtitle: "Personal unit collection, portfolio value, and wishlist",
+    subtitle: "Your owned units, total value, and wishlist",
   },
   profile: {
     title: "Trader Profile",
-    subtitle: "Public trader identity, active listings, and workspace settings",
+    subtitle: "Your profile, active ads, trade journal, and settings",
   },
   users: {
     title: "Trader Profile",
-    subtitle: "Public trader identity, collection, and active listings",
+    subtitle: "Trader profile, collection, and active ads",
   },
   notifications: {
     title: "Notifications",
-    subtitle: "Trade replies, value alerts, and system updates",
+    subtitle: "Replies, upvotes, and value updates",
   },
   "extra-notices": {
     title: "Extra Notices",
-    subtitle: "Market exceptions, trading rules, and staff advisories",
+    subtitle: "Trading rules, warnings, and staff notes",
   },
   "terms-of-service": {
     title: "Terms of Service",
-    subtitle: "Platform rules and community usage guidelines",
+    subtitle: "Site rules and usage guidelines",
   },
   "privacy-policy": {
     title: "Privacy Policy",
@@ -165,7 +165,7 @@ const CHANNEL_INFO: Record<string, { title: string; subtitle: string }> = {
   },
   "admin-panel": {
     title: "Admin Panel",
-    subtitle: "Moderation queue, user management, and audit logs",
+    subtitle: "Moderation, user management, and activity logs",
   },
 };
 
@@ -547,7 +547,7 @@ export default function App() {
     : "z-10";
   const calcHeaderZ = isGuestStep3
     ? "!z-[99999] shadow-[0_0_50px_rgba(0,0,0,0.8)] relative"
-    : "z-30";
+    : "z-40";
   const analyzerZ = isGuestStep4
     ? "!z-[100000] shadow-[-20px_0_50px_rgba(0,0,0,0.8)]"
     : "z-50 xl:z-20";

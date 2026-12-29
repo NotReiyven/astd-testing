@@ -1,6 +1,7 @@
 import { BulkSelectionDock } from "./shared/BulkSelectionDock";
 import { ViewingUserBar } from "./shared/ViewingUserBar";
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   GiChest,
   GiPadlock,
@@ -9,6 +10,11 @@ import {
   GiEyeTarget,
   GiHourglass,
 } from "react-icons/gi";
+import {
+  usePrefersReducedMotion,
+  MOTION_SPRING,
+  MOTION_EASING_ARRAY,
+} from "../../lib/motionTokens";
 import { useUnits } from "../../context/UnitContext";
 import { useShowDelay } from "../../hooks/useShowDelay";
 import { EmptyState } from "./ui/EmptyState";
@@ -187,7 +193,20 @@ import { useInventoryStore } from "../../store/useInventoryStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { InventoryVaultSkeleton } from "./InventoryChannel/InventoryVaultSkeleton";
 
+const VAULT_ROW_CHAOS = [
+  "md:-rotate-[0.45deg]",
+  "md:rotate-[0.4deg]",
+  "md:-rotate-[0.25deg]",
+  "md:rotate-[0.5deg]",
+];
+
+const VAULT_TAB_CHAOS = [
+  "md:-rotate-[0.8deg]",
+  "md:rotate-[0.7deg]",
+];
+
 export function InventoryChannel() {
+  const prefersReduced = usePrefersReducedMotion();
   const { units: ALL_UNITS, isLoading: isUnitsLoading } = useUnits();
   const isInventoryLoading = useInventoryStore((s) => s.isLoading);
   const fetchInventory = useInventoryStore((s) => s.fetchInventory);
@@ -299,7 +318,7 @@ export function InventoryChannel() {
         value: data.value,
         count: data.count,
         pct: (data.value / totalVal) * 100,
-        color: TIER_CONFIG[tier]?.badgeColor || "#5865F2",
+        color: TIER_CONFIG[tier]?.badgeColor || "#71717a",
       }))
       .sort((a, b) => b.value - a.value);
 
@@ -500,6 +519,10 @@ export function InventoryChannel() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-canvas-dots">
+      {/* Ambient BrandLogo star watermarks */}
+      <BrandLogo className="pointer-events-none absolute -bottom-24 -right-20 w-[520px] h-[520px] text-foreground/[0.032] -rotate-[14deg] z-0" />
+      <BrandLogo className="pointer-events-none hidden lg:block absolute top-28 -left-16 w-[250px] h-[250px] text-foreground/[0.022] rotate-[12deg] z-0" />
+
       {/* Read-Only Viewing Header Bar */}
       {isReadOnly && (
         <ViewingUserBar
@@ -517,54 +540,63 @@ export function InventoryChannel() {
       )}
 
       {/* Master Tabs + Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-popover/85 backdrop-blur-sm border-b border-border shrink-0 z-30 relative">
-        <div className="flex items-center gap-2 px-0.5">
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("light");
-              handleTabSwitch("owned");
-            }}
-            className={`game-skew px-3.5 sm:px-4 py-1.5 rounded-[3px] text-xs font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 focus-visible:outline-none cursor-pointer active:scale-95 border ${
-              vaultView === "owned"
-                ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                : "bg-input text-muted-foreground hover:text-foreground hover:bg-muted border-border"
-            }`}
-          >
-            <span className="game-unskew flex items-center gap-1.5 leading-none">
-              <span>{isReadOnly ? "Vault" : "My Vault"}</span>
-              {vaultView === "owned" && metrics.totalQuantity > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-black/25 text-[10px] font-mono not-italic leading-none">
-                  {metrics.totalQuantity}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-background/95 p-halftone border-b border-border-strong shrink-0 z-30 relative">
+        <div className="flex items-center gap-2 px-1">
+          {[
+            {
+              id: "owned" as const,
+              label: isReadOnly ? "Vault" : "My Vault",
+              count: vaultView === "owned" ? metrics.totalQuantity : 0,
+            },
+            {
+              id: "wishlist" as const,
+              label: "Wishlist",
+              count: vaultView === "wishlist" ? displayInventory.length : 0,
+            },
+          ].map((tab, idx) => {
+            const active = vaultView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  handleTabSwitch(tab.id);
+                }}
+                className={`relative p-skew overflow-hidden px-3.5 sm:px-4 py-1.5 text-[11.5px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer border transition-[transform,color,border-color,box-shadow] duration-150 ${
+                  VAULT_TAB_CHAOS[idx % VAULT_TAB_CHAOS.length]
+                } ${
+                  active
+                    ? "text-background border-foreground p-hard-shadow-sm"
+                    : "bg-card text-muted-foreground hover:text-foreground hover:border-foreground border-border-strong hover:-translate-y-[1px]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="vault-master-tab-plate"
+                    transition={MOTION_SPRING.tabIndicator}
+                    className="absolute inset-0 bg-foreground z-0"
+                  />
+                )}
+                <span className="relative z-10 p-unskew flex items-center gap-1.5 leading-none">
+                  <span>{tab.label}</span>
+                  {tab.count > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 text-[10px] font-mono not-italic leading-none tabular-nums ${
+                        active ? "bg-background/20" : "bg-muted text-foreground"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("light");
-              handleTabSwitch("wishlist");
-            }}
-            className={`game-skew px-3.5 sm:px-4 py-1.5 rounded-[3px] text-xs font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 focus-visible:outline-none cursor-pointer active:scale-95 border ${
-              vaultView === "wishlist"
-                ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                : "bg-input/60 text-muted-foreground hover:text-foreground hover:bg-muted border-transparent hover:border-border"
-            }`}
-          >
-            <span className="game-unskew flex items-center gap-1.5 leading-none">
-              <span>Wishlist</span>
-              {vaultView === "wishlist" && displayInventory.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-black/25 text-[10px] font-mono not-italic leading-none">
-                  {displayInventory.length}
-                </span>
-              )}
-            </span>
-          </button>
+              </button>
+            );
+          })}
         </div>
 
         {/* Right Quick Utility Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 px-1">
           {!isReadOnly && vaultView !== "wishlist" && (
             <button
               type="button"
@@ -573,14 +605,14 @@ export function InventoryChannel() {
                 setIsSelectMode(!isSelectMode);
                 setSelectedUnits(new Set());
               }}
-              className={`game-skew flex items-center justify-center px-3 h-[30px] rounded-[3px] text-[11px] font-black italic uppercase tracking-wider transition-colors shrink-0 focus-visible:outline-none border cursor-pointer shadow-xs active:scale-95 ${
+              className={`p-skew p-hard-press flex items-center justify-center px-3 h-[30px] text-[10.5px] font-black italic uppercase tracking-wider shrink-0 focus-visible:outline-none border cursor-pointer ${
                 isSelectMode
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-input text-foreground border-border hover:bg-muted"
+                  ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                  : "bg-card text-foreground border-border-strong hover:border-foreground"
               }`}
               title="Toggle Bulk Select Mode"
             >
-              <span className="game-unskew flex items-center gap-1.5">
+              <span className="p-unskew flex items-center gap-1.5">
                 <IconBulkSelect className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline leading-none">Bulk Select</span>
               </span>
@@ -590,10 +622,10 @@ export function InventoryChannel() {
           <button
             type="button"
             onClick={handleCopyVault}
-            className="w-[30px] h-[30px] shrink-0 bg-input hover:bg-muted text-muted-foreground hover:text-foreground rounded-[4px] flex items-center justify-center transition-colors focus-visible:outline-none border border-border cursor-pointer shadow-xs active:scale-95"
+            className="p-skew p-hard-press w-[30px] h-[30px] shrink-0 bg-card hover:bg-foreground text-foreground hover:text-background flex items-center justify-center focus-visible:outline-none border border-border-strong hover:border-foreground cursor-pointer"
             title={`Copy ${vaultView === "wishlist" ? "Wishlist" : "Vault"} Summary`}
           >
-            <IconCopy className="w-3.5 h-3.5" />
+            <IconCopy className="w-3.5 h-3.5 p-unskew" />
           </button>
 
           {!isReadOnly && vaultView !== "wishlist" && (
@@ -601,18 +633,18 @@ export function InventoryChannel() {
               <button
                 type="button"
                 onClick={() => setManageOpen(!manageOpen)}
-                className={`w-[30px] h-[30px] shrink-0 flex items-center justify-center rounded-[4px] transition-colors focus-visible:outline-none border cursor-pointer shadow-xs active:scale-95 ${
+                className={`p-skew p-hard-press w-[30px] h-[30px] shrink-0 flex items-center justify-center focus-visible:outline-none border cursor-pointer ${
                   manageOpen || confirmClear
-                    ? "bg-card text-foreground border-primary/50"
-                    : "bg-input text-muted-foreground hover:text-foreground hover:bg-muted border-border"
+                    ? "bg-foreground text-background border-foreground"
+                    : "bg-card text-foreground border-border-strong hover:border-foreground"
                 }`}
                 title="Inventory Options"
               >
-                <IconSettings className="w-3.5 h-3.5" />
+                <IconSettings className="w-3.5 h-3.5 p-unskew" />
               </button>
 
               {manageOpen && (
-                <div className="absolute top-full right-0 mt-2 w-[260px] bg-popover border border-border shadow-2xl rounded-[6px] p-1.5 z-50 flex flex-col">
+                <div className="absolute top-full right-0 mt-2 w-[260px] bg-popover border border-border-strong p-hard-shadow-sm p-cut-sm p-1.5 z-50 flex flex-col">
                   {confirmClear ? (
                     <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-[4px] flex flex-col gap-3">
                       <span className="text-[12.5px] text-foreground font-medium leading-snug">
@@ -716,7 +748,7 @@ export function InventoryChannel() {
 
       {/* Header Controls Bar (Collapsible on Mobile, Responsive 2-Group Layout) */}
       <div
-        className={`flex-shrink-0 flex flex-col bg-card border-b border-border shadow-sm z-20 relative overflow-visible ${
+        className={`flex-shrink-0 flex flex-col bg-card/95 border-b border-border-strong z-20 relative overflow-visible ${
           importMenuOpen ? "opacity-30 pointer-events-none" : ""
         }`}
       >
@@ -728,20 +760,20 @@ export function InventoryChannel() {
           }`}
         >
           {/* Filter Toggles Row */}
-          <div className="flex gap-1.5 w-full xl:flex-1 overflow-x-auto hide-scrollbar items-center min-w-0 overscroll-x-contain touch-pan-x px-0.5 py-0.5">
+          <div className="flex gap-1.5 w-full xl:flex-1 overflow-x-auto hide-scrollbar items-center min-w-0 overscroll-x-contain touch-pan-x px-1 py-1">
             <button
               type="button"
               onClick={() => {
                 triggerHaptic("light");
                 setActiveTierFilter("All");
               }}
-              className={`game-skew flex-shrink-0 px-3 h-[30px] rounded-[3px] text-[11px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 focus-visible:outline-none cursor-pointer active:scale-95 flex items-center justify-center border ${
+              className={`p-skew p-hard-press flex-shrink-0 px-3 h-[28px] text-[10.5px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer flex items-center justify-center border md:-rotate-[0.6deg] ${
                 activeTierFilter === "All"
-                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                  : "bg-input text-muted-foreground border-border hover:text-foreground hover:bg-muted"
+                  ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                  : "bg-background text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
               }`}
             >
-              <span className="game-unskew leading-none">All</span>
+              <span className="p-unskew leading-none">All</span>
             </button>
             {vaultView !== "wishlist" && (
               <button
@@ -750,20 +782,14 @@ export function InventoryChannel() {
                   triggerHaptic("light");
                   setActiveTierFilter("Pinned");
                 }}
-                className={`game-skew flex-shrink-0 flex items-center px-3 h-[30px] rounded-[3px] text-[11px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 focus-visible:outline-none cursor-pointer active:scale-95 justify-center border ${
+                className={`p-skew p-hard-press flex-shrink-0 flex items-center px-3 h-[28px] text-[10.5px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer justify-center border md:rotate-[0.5deg] ${
                   activeTierFilter === "Pinned"
-                    ? "bg-[#FAA61A] text-black border-[#FAA61A] shadow-sm"
-                    : "bg-input text-muted-foreground border-border hover:text-foreground hover:bg-muted"
+                    ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                    : "bg-background text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
                 }`}
               >
-                <span className="game-unskew flex items-center gap-1.5">
-                  <GiPadlock
-                    className={`w-3 h-3 fill-current shrink-0 ${
-                      activeTierFilter === "Pinned"
-                        ? "text-black"
-                        : "text-[#FAA61A]"
-                    }`}
-                  />{" "}
+                <span className="p-unskew flex items-center gap-1.5">
+                  <GiPadlock className="w-3 h-3 fill-current shrink-0 text-[#FAA61A]" />
                   <span className="leading-none">Locked</span>
                 </span>
               </button>
@@ -772,9 +798,10 @@ export function InventoryChannel() {
               (f) =>
                 f !== "All" &&
                 (f !== "New" || ALL_UNITS.some((u) => getTier(u) === "New"))
-            ).map((f) => {
+            ).map((f, fIdx) => {
               const isActive = activeTierFilter === f;
-              const pillColor = TIER_CONFIG[f]?.badgeColor || "var(--primary)";
+              const pillColor = TIER_CONFIG[f]?.badgeColor || "#71717a";
+              const contrast = getContrastTextColor(pillColor);
               return (
                 <button
                   key={f}
@@ -783,23 +810,35 @@ export function InventoryChannel() {
                     triggerHaptic("light");
                     setActiveTierFilter(f);
                   }}
-                  className={`game-skew flex-shrink-0 px-3 h-[30px] rounded-[3px] text-[11px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 focus-visible:outline-none cursor-pointer active:scale-95 flex items-center justify-center border ${
+                  className={`p-skew p-hard-press flex-shrink-0 px-3 h-[28px] text-[10.5px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer flex items-center justify-center border ${
+                    fIdx % 2 === 0 ? "md:-rotate-[0.55deg]" : "md:rotate-[0.5deg]"
+                  } ${
                     isActive
-                      ? "text-white shadow-sm"
-                      : "bg-input text-muted-foreground border-border hover:text-foreground hover:bg-muted"
+                      ? "p-hard-shadow-sm border-transparent"
+                      : "bg-background text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
                   }`}
                   style={
                     isActive
                       ? {
                           backgroundColor: pillColor,
-                          borderColor: pillColor,
-                          boxShadow: `0 2px 10px color-mix(in srgb, ${pillColor} 35%, transparent)`,
+                          color: contrast,
+                          borderColor:
+                            contrast === "#000000"
+                              ? "rgba(0,0,0,0.3)"
+                              : "rgba(255,255,255,0.28)",
                         }
                       : undefined
                   }
                 >
-                  <span className={`game-unskew leading-none ${isActive ? "game-text-outline" : ""}`}>
-                    {f}
+                  <span className="p-unskew flex items-center gap-1.5 leading-none">
+                    {!isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rotate-45 shrink-0"
+                        style={{ backgroundColor: pillColor }}
+                      />
+                    )}
+                    <span>{f}</span>
                   </span>
                 </button>
               );
@@ -837,7 +876,7 @@ export function InventoryChannel() {
                       ? "Search wishlist..."
                       : "Search units..."
                   }
-                  className="w-full bg-input border border-border rounded-[4px] pl-9 pr-8 py-1 text-[13px] text-foreground outline-none placeholder-muted-foreground focus:border-foreground transition-colors h-[34px] sm:h-[32px]"
+                  className="w-full bg-input border border-border-strong rounded-[2px] pl-9 pr-8 py-1 text-[13px] text-foreground outline-none placeholder-muted-foreground focus:border-foreground focus:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_14%,transparent)] transition-[border-color,box-shadow] h-[34px] sm:h-[32px]"
                 />
                 {searchQuery && (
                   <button
@@ -864,7 +903,7 @@ export function InventoryChannel() {
                   aria-label="Unit search results"
                   onMouseDown={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 sm:left-0 sm:right-auto max-w-[calc(100vw-24px)] w-[min(380px,calc(100vw-24px))] sm:w-[380px] mt-1.5 max-h-[380px] overflow-y-auto custom-scrollbar bg-popover border border-border rounded-[8px] shadow-2xl z-[100] flex flex-col p-1.5 text-left"
+                  className="absolute top-full left-0 sm:left-0 sm:right-auto max-w-[calc(100vw-24px)] w-[min(380px,calc(100vw-24px))] sm:w-[380px] mt-1.5 max-h-[380px] overflow-y-auto custom-scrollbar bg-popover border border-border-strong p-cut-sm p-hard-shadow z-[100] flex flex-col p-1.5 text-left"
                 >
                   <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border/50 mb-1 flex items-center justify-between shrink-0 select-none">
                     <span>
@@ -889,7 +928,7 @@ export function InventoryChannel() {
                       const ownedQty = ownedItem ? ownedItem.quantity : 0;
                       const tier = getTier(u);
                       const tierColor =
-                        TIER_CONFIG[tier]?.badgeColor || "#5865F2";
+                        TIER_CONFIG[tier]?.badgeColor || "#71717a";
                       const unitVal = getUnitConservativeValue(u);
 
                       return (
@@ -1121,49 +1160,70 @@ export function InventoryChannel() {
             <>
               {/* Vault Insights Dashboard */}
               {!isReadOnly && viewedProfileData?.vault_view_count > 0 && (
-                <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col gap-3 mb-8 shadow-sm">
-                  <div className="flex items-center gap-2 border-b border-border pb-2.5">
-                    <GiEyeTarget className="w-4 h-4 text-primary" />
-                    <h3 className="text-[13px] font-bold text-foreground uppercase tracking-wider">
+                <div className="relative bg-card border border-border-strong p-cut-sm p-4 sm:p-5 flex flex-col gap-3 mb-8 p-zine-hover md:-rotate-[0.25deg] overflow-hidden">
+                  <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-[160px] h-[160px] text-foreground/[0.035] -rotate-[12deg]" />
+                  <div className="relative z-10 flex items-center gap-2 border-b border-border-strong pb-2.5">
+                    <GiEyeTarget className="w-4 h-4 text-foreground" />
+                    <h3 className="text-[12px] font-black italic text-foreground uppercase tracking-[0.14em]">
                       Vault Insights
                     </h3>
                   </div>
-                  
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+                  <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex flex-col gap-1">
                       <p className="text-[13px] text-foreground">
-                        Your Vault was inspected <strong className="font-bold">{viewedProfileData.vault_view_count.toLocaleString()}</strong> times this week.
+                        Your Vault was inspected{" "}
+                        <strong className="font-mono font-black tabular-nums">
+                          {viewedProfileData.vault_view_count.toLocaleString()}
+                        </strong>{" "}
+                        times this week.
                       </p>
                       <p className="text-[12px] text-muted-foreground leading-relaxed">
-                        People are looking at your units. Consider posting a Trade Ad for them to capitalize on this interest.
+                        Traders are checking your units. Post a Trade Ad to put
+                        them on the board.
                       </p>
                     </div>
 
-                    {viewedProfileData.vault_view_stats && Object.keys(viewedProfileData.vault_view_stats).length > 0 && (
-                      <div className="bg-popover rounded-[6px] border border-border p-3 flex flex-col gap-1 min-w-[220px] shrink-0">
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">
-                          Most Inspected Units
-                        </span>
-                        {Object.entries(viewedProfileData.vault_view_stats)
-                          .sort(([, a]: any, [, b]: any) => b - a)
-                          .slice(0, 3)
-                          .map(([unitId, count]: any) => {
-                            const master = ALL_UNITS.find(u => u.id === unitId);
-                            if (!master) return null;
-                            return (
-                              <div key={unitId} className="flex items-center justify-between text-[11px] py-1.5 border-t border-border/50 first:border-0">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-5 h-5 rounded-[2px] overflow-hidden bg-muted border border-border relative shrink-0">
-                                    <UnitAvatar unitId={master.id} unitName={master.name} imageUrl={master.imageUrl} />
+                    {viewedProfileData.vault_view_stats &&
+                      Object.keys(viewedProfileData.vault_view_stats).length >
+                        0 && (
+                        <div className="bg-background p-halftone rounded-[2px] border border-border-strong p-3 flex flex-col gap-1 min-w-[220px] shrink-0">
+                          <span className="text-[9.5px] font-mono font-black text-muted-foreground uppercase tracking-[0.16em] mb-1">
+                            Most Inspected
+                          </span>
+                          {Object.entries(viewedProfileData.vault_view_stats)
+                            .sort(([, a]: any, [, b]: any) => b - a)
+                            .slice(0, 3)
+                            .map(([unitId, count]: any) => {
+                              const master = ALL_UNITS.find(
+                                (u) => u.id === unitId
+                              );
+                              if (!master) return null;
+                              return (
+                                <div
+                                  key={unitId}
+                                  className="flex items-center justify-between text-[11px] py-1.5 border-t border-border first:border-0"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-5 h-5 rounded-[2px] overflow-hidden bg-muted border border-border-strong relative shrink-0">
+                                      <UnitAvatar
+                                        unitId={master.id}
+                                        unitName={master.name}
+                                        imageUrl={master.imageUrl}
+                                      />
+                                    </div>
+                                    <span className="text-foreground font-black italic uppercase truncate max-w-[120px]">
+                                      {master.name}
+                                    </span>
                                   </div>
-                                  <span className="text-foreground font-bold truncate max-w-[120px]">{master.name}</span>
+                                  <span className="text-foreground font-mono font-bold tabular-nums shrink-0">
+                                    {count}
+                                  </span>
                                 </div>
-                                <span className="text-primary font-mono font-bold">{count} views</span>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    )}
+                              );
+                            })}
+                        </div>
+                      )}
                   </div>
                 </div>
               )}
@@ -1172,320 +1232,382 @@ export function InventoryChannel() {
               {!searchQuery &&
                 activeTierFilter === "All" &&
                 (vaultView === "wishlist" ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 mb-8">
-                    <div className="bg-card border border-border rounded-[8px] p-5 sm:p-6 flex flex-col justify-center relative shadow-sm">
-                      <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-4">
-                        {isReadOnly && viewingUsername
-                          ? `${viewingUsername}'s Wishlist Progress`
-                          : "Wishlist Goal Progress"}
-                      </h3>
-                      <div className="flex justify-between items-end mb-3">
-                        <div className="flex flex-col">
-                          <span className="text-[28px] md:text-[36px] font-black text-foreground font-mono leading-none">
-                            {vaultTotalValue.toLocaleString()}{" "}
-                            <span className="text-muted-foreground text-[16px] md:text-[20px]">
-                              / {metrics.estimatedValue.toLocaleString()}
+                  <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5 mb-8">
+                    <div className="relative flex flex-col md:-rotate-[0.45deg]">
+                      <div
+                        aria-hidden="true"
+                        className="hidden sm:block absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/12 border border-foreground/25 p-cut-sm pointer-events-none"
+                      />
+                      <div className="relative bg-card border border-border-strong p-cut-sm p-5 sm:p-6 flex flex-col justify-center overflow-hidden p-zine-hover flex-1">
+                        <div className="p-halftone pointer-events-none absolute top-0 left-0 right-0 h-24 opacity-80" />
+                        <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-[180px] h-[180px] text-foreground/[0.04] -rotate-[12deg]" />
+                        <div className="relative z-10 flex items-center gap-2 mb-3">
+                          <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
+                            01
+                          </span>
+                          <h3 className="text-[11px] font-black italic uppercase tracking-[0.16em] text-muted-foreground">
+                            {isReadOnly && viewingUsername
+                              ? `${viewingUsername}'s Goal`
+                              : "Wishlist Goal Progress"}
+                          </h3>
+                        </div>
+                        <div className="relative z-10 flex justify-between items-end gap-3 mb-3 flex-wrap">
+                          <div className="flex flex-col">
+                            <span className="text-[28px] md:text-[36px] font-black italic text-foreground font-mono leading-none tabular-nums">
+                              {vaultTotalValue.toLocaleString()}{" "}
+                              <span className="text-muted-foreground text-[15px] md:text-[18px] not-italic">
+                                / {metrics.estimatedValue.toLocaleString()}
+                              </span>
+                            </span>
+                            <span className="text-[11px] font-mono text-muted-foreground mt-2">
+                              Vault Net Worth vs Target Value
+                            </span>
+                          </div>
+                          <span className="p-skew px-2.5 py-1 bg-foreground text-background text-[18px] font-mono font-black italic tabular-nums">
+                            <span className="p-unskew block leading-none">
+                              {goalProgress.toFixed(1)}%
                             </span>
                           </span>
-                          <span className="text-[12px] text-muted-foreground mt-2 font-medium">
-                            Vault Net Worth vs Wishlist Target Value
-                          </span>
                         </div>
-                        <span className="text-[24px] font-black text-foreground">
-                          {goalProgress.toFixed(1)}%
-                        </span>
-                      </div>
-                      <div className="w-full h-3 bg-muted rounded-[2px] overflow-hidden border border-border">
-                        <div
-                          className="h-full bg-foreground transition-[width] duration-1000 ease-out"
-                          style={{ width: `${goalProgress}%` }}
-                        />
+                        <div className="relative z-10 w-full h-3 p-skew bg-background overflow-hidden border border-border-strong">
+                          <div
+                            className="h-full bg-foreground transition-[width] duration-700 ease-out"
+                            style={{ width: `${goalProgress}%` }}
+                          />
+                        </div>
                       </div>
                     </div>
-                    <div className="bg-card border border-border rounded-[8px] p-5 sm:p-6 flex flex-col shadow-sm">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">
-                        Most Expensive Targets
-                      </span>
-                      <div className="flex flex-col gap-3 flex-1 justify-center">
-                        {top3Units.map((item, idx) => {
-                          const proxyUrl = getProxyImage(
-                            item.master.id,
-                            item.master.imageUrl
-                          );
-                          const unitVal = getUnitConservativeValue(item.master);
-                          return (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between p-3 rounded-[4px] bg-muted border border-border"
-                            >
-                              <div className="flex items-center gap-3 min-w-0 pr-2">
-                                <span className="font-mono font-black text-[12px] text-muted-foreground w-6 text-center shrink-0 py-0.5">
-                                  #{idx + 1}
-                                </span>
-                                <div className="w-8 h-8 rounded-[2px] bg-popover border border-border overflow-hidden shrink-0 flex items-center justify-center relative">
-                                  <span
-                                    className="text-[9px] font-bold text-white z-0"
-                                    style={getAvatarStyle(item.master.name)}
-                                  >
-                                    {getInitials(item.master.name)}
+
+                    <div className="relative flex flex-col md:rotate-[0.45deg]">
+                      <div
+                        aria-hidden="true"
+                        className="hidden sm:block absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/12 border border-foreground/25 p-cut-sm pointer-events-none"
+                      />
+                      <div className="relative bg-card border border-border-strong p-cut-sm p-4 sm:p-5 flex flex-col overflow-hidden flex-1">
+                        <div className="flex items-center gap-2 mb-3 border-b border-border-strong pb-2">
+                          <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
+                            02
+                          </span>
+                          <span className="text-[11px] font-black italic uppercase tracking-[0.16em] text-muted-foreground">
+                            Top Targets
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-2 flex-1 justify-center">
+                          {top3Units.map((item, idx) => {
+                            const proxyUrl = getProxyImage(
+                              item.master.id,
+                              item.master.imageUrl
+                            );
+                            const unitVal = getUnitConservativeValue(item.master);
+                            return (
+                              <div
+                                key={item.id}
+                                className={`flex items-center justify-between p-2.5 p-cut-sm bg-background border border-border-strong p-zine-hover ${
+                                  VAULT_ROW_CHAOS[idx % VAULT_ROW_CHAOS.length]
+                                }`}
+                              >
+                                <div className="flex items-center gap-3 min-w-0 pr-2">
+                                  <span className="font-mono font-black italic text-[14px] text-muted-foreground w-6 text-center shrink-0 tabular-nums">
+                                    {String(idx + 1).padStart(2, "0")}
                                   </span>
-                                  {proxyUrl && (
-                                    <img
-                                      src={proxyUrl}
-                                      alt={item.master.name}
-                                      className="absolute inset-0 w-full h-full object-cover z-10"
-                                      style={{ objectPosition: "center 15%" }}
-                                      onError={(e) =>
-                                        handleImageError(e, item.master.id)
-                                      }
-                                    />
-                                  )}
+                                  <div className="w-9 h-9 rounded-[2px] bg-popover border border-border-strong overflow-hidden shrink-0 flex items-center justify-center relative">
+                                    <span
+                                      className="text-[9px] font-bold text-white z-0"
+                                      style={getAvatarStyle(item.master.name)}
+                                    >
+                                      {getInitials(item.master.name)}
+                                    </span>
+                                    {proxyUrl && (
+                                      <img
+                                        src={proxyUrl}
+                                        alt={item.master.name}
+                                        className="absolute inset-0 w-full h-full object-cover z-10"
+                                        style={{ objectPosition: "center 15%" }}
+                                        onError={(e) =>
+                                          handleImageError(e, item.master.id)
+                                        }
+                                      />
+                                    )}
+                                  </div>
+                                  <span className="text-[12.5px] font-black italic uppercase text-foreground truncate leading-tight">
+                                    {item.master.name}
+                                  </span>
                                 </div>
-                                <span className="text-[13px] font-bold text-foreground truncate leading-tight">
-                                  {item.master.name}
-                                </span>
+                                <div className="text-right shrink-0">
+                                  <span className="text-[13px] font-mono font-black italic text-foreground tabular-nums">
+                                    {unitVal.toLocaleString()}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="text-right shrink-0">
-                                <span className="text-[13px] font-mono font-bold text-foreground">
-                                  {unitVal.toLocaleString()}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-4 mb-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-5 mb-7">
                     {/* Left Panel: Net Worth & Breakdown */}
-                    <div className="flex flex-col">
-                      <div className="flex items-center justify-between mb-[-1px] px-1">
-                        <div className="game-skew bg-primary px-3.5 py-1 rounded-t-[2px] shadow-xs">
-                          <span className="game-unskew block text-[10px] font-black italic uppercase tracking-widest text-primary-foreground leading-none">
+                    <div className="relative flex flex-col md:-rotate-[0.4deg]">
+                      <div className="relative z-10 flex items-center justify-between mb-[-1px] px-1">
+                        <div className="p-skew bg-foreground px-3.5 py-1 md:-rotate-[0.8deg]">
+                          <span className="p-unskew block text-[10px] font-mono font-black uppercase tracking-widest text-background leading-none">
                             {isReadOnly && viewingUsername
                               ? `${viewingUsername}'s Vault`
                               : "My Vault"}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-muted-foreground pb-1">
-                          {metrics.totalQuantity} units · {metrics.uniqueCount} unique
+                        <span className="text-[10px] font-mono text-muted-foreground pb-1 tabular-nums">
+                          {metrics.totalQuantity} units · {metrics.uniqueCount}{" "}
+                          unique
                         </span>
                       </div>
 
-                      <div className="game-chamfer bg-card border-2 border-border overflow-hidden shadow-md relative p-4 sm:p-5 flex flex-col justify-between gap-4 flex-1">
-                        {/* Top Accent Stripe */}
-                        <div className="absolute top-0 left-0 right-0 h-[2px] bg-primary/70 pointer-events-none z-10" />
+                      <div className="relative flex-1 flex flex-col">
+                        <div
+                          aria-hidden="true"
+                          className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/14 border border-foreground/28 p-cut-sm pointer-events-none"
+                        />
+                        <div className="relative z-10 p-cut-sm bg-card border border-border-strong overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-4 flex-1 p-zine-hover">
+                          {/* Crisp 2px monochrome top edge */}
+                          <div className="absolute top-0 left-0 right-0 h-[2px] bg-foreground pointer-events-none z-10" />
 
-                        {/* Subtle halftone backdrop behind hero */}
-                        <div className="game-halftone pointer-events-none absolute top-0 left-0 right-0 h-28 opacity-40" />
+                          {/* Subtle halftone + BrandLogo watermark behind hero */}
+                          <div className="p-halftone pointer-events-none absolute top-0 left-0 right-0 h-28 opacity-85" />
+                          <BrandLogo className="pointer-events-none absolute -right-10 -bottom-12 w-[210px] h-[210px] text-foreground/[0.04] -rotate-[12deg] z-0" />
+                          <span
+                            aria-hidden="true"
+                            className="p-ghost-num hidden sm:block absolute right-4 top-10 text-[76px] font-black italic leading-none tracking-tighter opacity-40"
+                          >
+                            01
+                          </span>
 
-                        {/* Hero Net Worth Row */}
-                        <div className="relative z-10 flex items-start justify-between gap-3 flex-wrap">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-[10px] font-black italic uppercase tracking-widest text-muted-foreground">
-                                Net Worth
-                              </span>
-                              {metrics.marketMomentum.net > 0 ? (
-                                <span className="game-skew bg-[#34a853] text-white flex items-center px-2 py-0.5 rounded-[2px] font-mono font-bold text-[9px] uppercase select-none">
-                                  <span className="game-unskew flex items-center gap-1 leading-none">
-                                    <IconTrendingUp className="w-2.5 h-2.5 shrink-0" />
-                                    +{metrics.marketMomentum.net} Rising
+                          {/* Hero Net Worth Row */}
+                          <div className="relative z-10 flex items-start justify-between gap-3 flex-wrap">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                                <span className="text-[10px] font-mono font-black uppercase tracking-[0.16em] text-muted-foreground">
+                                  ◆ Net Worth
+                                </span>
+                                {metrics.marketMomentum.net > 0 ? (
+                                  <span className="p-skew bg-background border border-success/55 text-success flex items-center px-2 py-0.5 font-mono font-bold text-[9px] uppercase select-none">
+                                    <span className="p-unskew flex items-center gap-1 leading-none">
+                                      <IconTrendingUp className="w-2.5 h-2.5 shrink-0" />
+                                      +{metrics.marketMomentum.net} Rising
+                                    </span>
                                   </span>
-                                </span>
-                              ) : metrics.marketMomentum.net < 0 ? (
-                                <span className="game-skew bg-[#ff0000] text-white flex items-center px-2 py-0.5 rounded-[2px] font-mono font-bold text-[9px] uppercase select-none">
-                                  <span className="game-unskew flex items-center gap-1 leading-none">
-                                    <IconTrendingDown className="w-2.5 h-2.5 shrink-0" />
-                                    {Math.abs(metrics.marketMomentum.net)} Dropping
+                                ) : metrics.marketMomentum.net < 0 ? (
+                                  <span className="p-skew bg-background border border-destructive/55 text-destructive flex items-center px-2 py-0.5 font-mono font-bold text-[9px] uppercase select-none">
+                                    <span className="p-unskew flex items-center gap-1 leading-none">
+                                      <IconTrendingDown className="w-2.5 h-2.5 shrink-0" />
+                                      {Math.abs(metrics.marketMomentum.net)}{" "}
+                                      Dropping
+                                    </span>
                                   </span>
+                                ) : (
+                                  <span className="p-skew bg-background border border-border-strong text-muted-foreground px-2 py-0.5 uppercase font-mono font-bold text-[9px] select-none">
+                                    <span className="p-unskew block leading-none">
+                                      Stable
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setBreakdownModalOpen(true)}
+                                className="text-left group cursor-pointer focus-visible:outline-none"
+                                title="Open Wealth Distribution"
+                              >
+                                <h2 className="text-[36px] sm:text-[46px] font-black italic text-foreground tracking-tight leading-none font-mono transition-transform duration-150 group-hover:translate-x-1 tabular-nums">
+                                  {metrics.estimatedValue.toLocaleString()}
+                                </h2>
+                              </button>
+                              <div className="mt-1.5 text-[11px] font-mono text-muted-foreground">
+                                Avg{" "}
+                                <span className="text-foreground font-bold tabular-nums">
+                                  {vaultInsights.avgUnitValue.toLocaleString()}
                                 </span>
-                              ) : (
-                                <span className="game-skew bg-[#ffe599] text-white px-2 py-0.5 rounded-[2px] uppercase font-mono font-bold text-[9px] select-none">
-                                  <span className="game-unskew block leading-none game-text-outline">Stable</span>
-                                </span>
-                              )}
+                                /unit
+                              </div>
                             </div>
 
                             <button
                               type="button"
-                              onClick={() => setBreakdownModalOpen(true)}
-                              className="text-left group cursor-pointer focus-visible:outline-none"
-                              title="Open Wealth Distribution"
+                              onClick={() => {
+                                triggerHaptic("light");
+                                setBreakdownModalOpen(true);
+                              }}
+                              className="p-skew p-hard-press p-hard-shadow-sm px-4 py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer md:rotate-[0.8deg]"
                             >
-                              <h2 className="text-[36px] sm:text-[44px] font-black italic text-foreground tracking-tight leading-none font-mono group-hover:text-primary transition-all duration-200 group-hover:translate-x-0.5">
-                                {metrics.estimatedValue.toLocaleString()}
-                              </h2>
+                              <span className="p-unskew flex items-center gap-1.5 leading-none">
+                                <IconBarChart className="w-3.5 h-3.5" />
+                                Breakdown
+                              </span>
                             </button>
-                            <div className="mt-1 text-[11px] font-mono text-muted-foreground">
-                              Avg{" "}
-                              <span className="text-foreground font-bold">
-                                {vaultInsights.avgUnitValue.toLocaleString()}
+                          </div>
+
+                          {/* Horizontal 4-Stat Strip */}
+                          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 border-y border-border-strong py-3 gap-3">
+                            <div className="sm:pr-3 flex flex-col">
+                              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                                Liquid
                               </span>
-                              /unit
+                              <span className="text-[14.5px] font-black italic text-foreground font-mono mt-0.5 leading-tight tabular-nums">
+                                {metrics.liquidValue.toLocaleString()}
+                              </span>
+                            </div>
+
+                            <div className="sm:px-3 flex flex-col">
+                              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                                Unobtainable
+                              </span>
+                              <span className="text-[14.5px] font-black italic text-foreground font-mono mt-0.5 leading-tight tabular-nums">
+                                {metrics.unobPercentage.toFixed(0)}%
+                                <span className="text-[10px] font-normal not-italic text-muted-foreground ml-1">
+                                  ({vaultInsights.unobCount})
+                                </span>
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic("light");
+                                setActiveTierFilter("Pinned");
+                              }}
+                              className="text-left sm:px-3 flex flex-col group cursor-pointer"
+                              title="Filter locked units"
+                            >
+                              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-1">
+                                <GiPadlock className="w-2.5 h-2.5 text-[#FAA61A]" />
+                                Locked
+                              </span>
+                              <span className="text-[14.5px] font-black italic text-foreground font-mono mt-0.5 leading-tight tabular-nums">
+                                {vaultInsights.lockedValue.toLocaleString()}
+                                <span className="text-[10px] font-normal not-italic text-muted-foreground ml-1">
+                                  ({vaultInsights.lockedCount})
+                                </span>
+                              </span>
+                            </button>
+
+                            <div className="sm:pl-3 flex flex-col">
+                              <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                                Avg Rarity
+                              </span>
+                              <span className="text-[14.5px] font-black italic text-foreground font-mono mt-0.5 leading-tight tabular-nums">
+                                {vaultInsights.avgRarity.toFixed(1)}
+                                <span className="text-[10px] font-normal not-italic text-muted-foreground">
+                                  /20
+                                </span>
+                              </span>
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic("light");
-                              setBreakdownModalOpen(true);
-                            }}
-                            className="game-skew game-sheen px-3.5 py-2 rounded-[2px] bg-primary text-primary-foreground text-[10px] font-black italic uppercase tracking-wider transition-transform duration-150 cursor-pointer active:scale-95 hover:-translate-y-0.5 shadow-sm"
-                          >
-                            <span className="game-unskew flex items-center gap-1.5 leading-none">
-                              <IconBarChart className="w-3.5 h-3.5" />
-                              Breakdown
-                            </span>
-                          </button>
-                        </div>
-
-                        {/* Horizontal 4-Stat Strip */}
-                        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 border-y-2 border-border/60 py-3 gap-3">
-                          <div className="sm:pr-3 flex flex-col transition-transform duration-150 hover:-translate-y-0.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                              Liquid
-                            </span>
-                            <span className="text-[14px] font-black text-foreground font-mono mt-0.5 leading-tight">
-                              {metrics.liquidValue.toLocaleString()}
-                            </span>
-                          </div>
-
-                          <div className="sm:px-3 flex flex-col transition-transform duration-150 hover:-translate-y-0.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                              Unobtainable
-                            </span>
-                            <span className="text-[14px] font-black text-foreground font-mono mt-0.5 leading-tight">
-                              {metrics.unobPercentage.toFixed(0)}%
-                              <span className="text-[10px] font-normal text-muted-foreground ml-1">
-                                ({vaultInsights.unobCount})
-                              </span>
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic("light");
-                              setActiveTierFilter("Pinned");
-                            }}
-                            className="text-left sm:px-3 flex flex-col group cursor-pointer transition-transform duration-150 hover:-translate-y-0.5"
-                            title="Filter locked units"
-                          >
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground group-hover:text-[#FAA61A] transition-colors flex items-center gap-1">
-                              <GiPadlock className="w-2.5 h-2.5 text-[#FAA61A]" />
-                              Locked
-                            </span>
-                            <span className="text-[14px] font-black text-foreground font-mono mt-0.5 leading-tight group-hover:text-[#FAA61A] transition-colors">
-                              {vaultInsights.lockedValue.toLocaleString()}
-                              <span className="text-[10px] font-normal text-muted-foreground ml-1">
-                                ({vaultInsights.lockedCount})
-                              </span>
-                            </span>
-                          </button>
-
-                          <div className="sm:pl-3 flex flex-col transition-transform duration-150 hover:-translate-y-0.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                              Avg Rarity
-                            </span>
-                            <span className="text-[14px] font-black text-foreground font-mono mt-0.5 leading-tight">
-                              {vaultInsights.avgRarity.toFixed(1)}
-                              <span className="text-[10px] font-normal text-muted-foreground">
-                                /20
-                              </span>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Angled Tier & Demand Bars */}
-                        <div className="relative z-10 flex flex-col gap-3">
-                          {vaultInsights.tierBreakdown.length > 0 && (
-                            <div className="flex flex-col gap-1.5">
-                              <div className="w-full h-2.5 -skew-x-12 bg-muted overflow-hidden flex gap-[2px] px-[1px]">
-                                {vaultInsights.tierBreakdown.map((t) => (
-                                  <div
-                                    key={t.tier}
-                                    className="h-full transition-[width,filter,transform] duration-300 cursor-pointer hover:brightness-125"
-                                    style={{
-                                      width: `${Math.max(t.pct, 2)}%`,
-                                      backgroundColor: t.color,
-                                    }}
-                                    title={`${t.tier}: ${t.value.toLocaleString()} (${t.pct.toFixed(1)}%)`}
-                                    onClick={() => {
-                                      triggerHaptic("light");
-                                      setActiveTierFilter(
-                                        (activeTierFilter === t.tier
-                                          ? "All"
-                                          : t.tier) as Parameters<typeof setActiveTierFilter>[0]
-                                      );
-                                    }}
-                                  />
-                                ))}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono">
-                                {vaultInsights.tierBreakdown.slice(0, 5).map((t) => (
-                                  <button
-                                    key={t.tier}
-                                    type="button"
-                                    onClick={() => {
-                                      triggerHaptic("light");
-                                      setActiveTierFilter(
-                                        (activeTierFilter === t.tier
-                                          ? "All"
-                                          : t.tier) as Parameters<typeof setActiveTierFilter>[0]
-                                      );
-                                    }}
-                                    className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
-                                  >
-                                    <span
-                                      className="w-2 h-2 -skew-x-12 shrink-0 transition-transform group-hover:scale-125"
-                                      style={{ backgroundColor: t.color }}
+                          {/* Angled Tier & Demand Bars */}
+                          <div className="relative z-10 flex flex-col gap-3">
+                            {vaultInsights.tierBreakdown.length > 0 && (
+                              <div className="flex flex-col gap-1.5">
+                                <div className="w-full h-2.5 p-skew bg-muted overflow-hidden flex gap-[2px] px-[1px] border border-border">
+                                  {vaultInsights.tierBreakdown.map((t) => (
+                                    <div
+                                      key={t.tier}
+                                      className="h-full transition-[width,filter] duration-300 cursor-pointer hover:brightness-125"
+                                      style={{
+                                        width: `${Math.max(t.pct, 2)}%`,
+                                        backgroundColor: t.color,
+                                      }}
+                                      title={`${t.tier}: ${t.value.toLocaleString()} (${t.pct.toFixed(
+                                        1
+                                      )}%)`}
+                                      onClick={() => {
+                                        triggerHaptic("light");
+                                        setActiveTierFilter(
+                                          (activeTierFilter === t.tier
+                                            ? "All"
+                                            : t.tier) as Parameters<
+                                            typeof setActiveTierFilter
+                                          >[0]
+                                        );
+                                      }}
                                     />
-                                    <span className="font-bold text-foreground">
-                                      {t.tier}
-                                    </span>
-                                    <span>{t.pct.toFixed(0)}%</span>
-                                  </button>
-                                ))}
+                                  ))}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono">
+                                  {vaultInsights.tierBreakdown
+                                    .slice(0, 5)
+                                    .map((t) => (
+                                      <button
+                                        key={t.tier}
+                                        type="button"
+                                        onClick={() => {
+                                          triggerHaptic("light");
+                                          setActiveTierFilter(
+                                            (activeTierFilter === t.tier
+                                              ? "All"
+                                              : t.tier) as Parameters<
+                                              typeof setActiveTierFilter
+                                            >[0]
+                                          );
+                                        }}
+                                        className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
+                                      >
+                                        <span
+                                          className="w-2 h-2 rotate-45 shrink-0 transition-transform group-hover:scale-125"
+                                          style={{ backgroundColor: t.color }}
+                                        />
+                                        <span className="font-bold text-foreground">
+                                          {t.tier}
+                                        </span>
+                                        <span className="tabular-nums">
+                                          {t.pct.toFixed(0)}%
+                                        </span>
+                                      </button>
+                                    ))}
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            )}
 
-                          <div className="flex flex-col gap-1.5">
-                            <div className="w-full h-1.5 -skew-x-12 bg-muted overflow-hidden flex gap-[2px]">
-                              <div
-                                className="h-full bg-[#4DB6AC] transition-[width] duration-500"
-                                style={{ width: `${metrics.highPct}%` }}
-                                title={`High Demand: ${metrics.highPct.toFixed(0)}%`}
-                              />
-                              <div
-                                className="h-full bg-foreground/75 transition-[width] duration-500"
-                                style={{ width: `${metrics.avgPct}%` }}
-                                title={`Average Demand: ${metrics.avgPct.toFixed(0)}%`}
-                              />
-                              <div
-                                className="h-full bg-destructive transition-[width] duration-500"
-                                style={{ width: `${metrics.lowPct}%` }}
-                                title={`Low Demand: ${metrics.lowPct.toFixed(0)}%`}
-                              />
-                            </div>
-                            <div className="flex justify-between items-center text-[10px] font-mono text-muted-foreground">
-                              <span>Demand</span>
-                              <div className="flex items-center gap-3">
-                                <span className="flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 -skew-x-12 bg-[#4DB6AC]" />
-                                  High {metrics.highPct.toFixed(0)}%
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 -skew-x-12 bg-foreground/75" />
-                                  Avg {metrics.avgPct.toFixed(0)}%
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 -skew-x-12 bg-destructive" />
-                                  Low {metrics.lowPct.toFixed(0)}%
-                                </span>
+                            <div className="flex flex-col gap-1.5">
+                              <div className="w-full h-1.5 p-skew bg-muted overflow-hidden flex gap-[2px]">
+                                <div
+                                  className="h-full bg-[#4DB6AC] transition-[width] duration-500"
+                                  style={{ width: `${metrics.highPct}%` }}
+                                  title={`High Demand: ${metrics.highPct.toFixed(
+                                    0
+                                  )}%`}
+                                />
+                                <div
+                                  className="h-full bg-foreground/75 transition-[width] duration-500"
+                                  style={{ width: `${metrics.avgPct}%` }}
+                                  title={`Average Demand: ${metrics.avgPct.toFixed(
+                                    0
+                                  )}%`}
+                                />
+                                <div
+                                  className="h-full bg-destructive transition-[width] duration-500"
+                                  style={{ width: `${metrics.lowPct}%` }}
+                                  title={`Low Demand: ${metrics.lowPct.toFixed(
+                                    0
+                                  )}%`}
+                                />
+                              </div>
+                              <div className="flex justify-between items-center text-[10px] font-mono text-muted-foreground">
+                                <span>Demand</span>
+                                <div className="flex items-center gap-3 tabular-nums">
+                                  <span className="flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rotate-45 bg-[#4DB6AC]" />
+                                    High {metrics.highPct.toFixed(0)}%
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rotate-45 bg-foreground/75" />
+                                    Avg {metrics.avgPct.toFixed(0)}%
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rotate-45 bg-destructive" />
+                                    Low {metrics.lowPct.toFixed(0)}%
+                                  </span>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -1493,205 +1615,237 @@ export function InventoryChannel() {
                       </div>
                     </div>
 
-                    {/* Right Panel: Crown Assets & Market Movers */}
-                    <div className="flex flex-col">
-                      <div className="flex items-center justify-between mb-[-1px] px-1">
-                        <div className="game-skew bg-popover border border-b-0 border-border px-3.5 py-1 rounded-t-[2px]">
-                          <span className="game-unskew block text-[10px] font-black italic uppercase tracking-widest text-foreground leading-none">
-                            {crownTab === "top" ? "Top Units" : "Movers"}
+                    {/* Right Panel: Top Units & Market Movers */}
+                    <div className="relative flex flex-col md:rotate-[0.45deg]">
+                      <div className="relative z-10 flex items-center justify-between mb-[-1px] px-1">
+                        <div className="p-skew bg-background border border-b-0 border-border-strong px-3.5 py-1 md:-rotate-[0.6deg]">
+                          <span className="p-unskew block text-[10px] font-mono font-black uppercase tracking-widest text-foreground leading-none">
+                            {crownTab === "top" ? "02 / Top Units" : "02 / Movers"}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 pb-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic("light");
-                              setCrownTab("top");
-                            }}
-                            className={`game-skew px-2.5 py-1 rounded-[2px] text-[10px] font-black italic uppercase tracking-wider transition-colors cursor-pointer border ${
-                              crownTab === "top"
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-input text-muted-foreground border-border hover:text-foreground"
-                            }`}
-                          >
-                            <span className="game-unskew block leading-none">Top 3</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic("light");
-                              setCrownTab("movers");
-                            }}
-                            className={`game-skew px-2.5 py-1 rounded-[2px] text-[10px] font-black italic uppercase tracking-wider transition-colors cursor-pointer border ${
-                              crownTab === "movers"
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-input text-muted-foreground border-border hover:text-foreground"
-                            }`}
-                          >
-                            <span className="game-unskew block leading-none">
-                              Movers ({vaultInsights.movers.length})
-                            </span>
-                          </button>
+                          {(
+                            [
+                              { id: "top", label: "Top 3", tilt: "md:-rotate-[0.8deg]" },
+                              {
+                                id: "movers",
+                                label: `Movers (${vaultInsights.movers.length})`,
+                                tilt: "md:rotate-[0.8deg]",
+                              },
+                            ] as const
+                          ).map((tab) => {
+                            const active = crownTab === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic("light");
+                                  setCrownTab(tab.id);
+                                }}
+                                className={`relative p-skew overflow-hidden px-2.5 py-1 text-[9.5px] font-black italic uppercase tracking-wider cursor-pointer border transition-[transform,color,border-color] ${tab.tilt} ${
+                                  active
+                                    ? "text-background border-foreground"
+                                    : "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
+                                }`}
+                              >
+                                {active && (
+                                  <motion.span
+                                    layoutId="vault-crown-tab-plate"
+                                    transition={MOTION_SPRING.tabIndicator}
+                                    className="absolute inset-0 bg-foreground z-0"
+                                  />
+                                )}
+                                <span className="relative z-10 p-unskew block leading-none">
+                                  {tab.label}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
-                      <div className="game-chamfer bg-card border-2 border-border overflow-hidden shadow-md relative flex-1 flex flex-col justify-center">
-                        <div className="absolute top-0 left-0 right-0 h-[2px] bg-border pointer-events-none z-10" />
+                      <div className="relative flex-1 flex flex-col">
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none select-none absolute right-4 top-1/2 -translate-y-1/2 opacity-[0.15] -rotate-12 z-0"
-                          style={{
-                            color: top3Units[0]
-                              ? TIER_CONFIG[getTier(top3Units[0].master)]?.badgeColor || "var(--primary)"
-                              : "var(--primary)",
-                          }}
-                        >
-                          <BrandLogo className="w-40 h-40" />
-                        </div>
+                          className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/12 border border-foreground/25 p-cut-sm pointer-events-none"
+                        />
+                        <div className="relative z-10 p-cut-sm bg-card border border-border-strong overflow-hidden flex-1 flex flex-col justify-center">
+                          <div className="absolute top-0 left-0 right-0 h-[2px] bg-foreground pointer-events-none z-10" />
+                          <BrandLogo className="pointer-events-none select-none absolute -right-6 top-1/2 -translate-y-1/2 w-40 h-40 text-foreground/[0.045] -rotate-12 z-0" />
 
-                        <div
-                          key={crownTab}
-                          className="relative z-10 p-2 flex flex-col justify-center gap-1 flex-1"
-                        >
-                          {crownTab === "top" ? (
-                            top3Units.map((item, idx) => {
-                              const proxyUrl = getProxyImage(
-                                item.master.id,
-                                item.master.imageUrl
-                              );
-                              const unitVal =
-                                getUnitConservativeValue(item.master) *
-                                item.quantity;
-                              const share =
-                                metrics.estimatedValue > 0
-                                  ? (unitVal / metrics.estimatedValue) * 100
-                                  : 0;
-                              const tier = getTier(item.master);
-                              const tierColor =
-                                TIER_CONFIG[tier]?.badgeColor || "#5865F2";
+                          <div
+                            key={crownTab}
+                            className="relative z-10 p-3 flex flex-col justify-center gap-2 flex-1"
+                          >
+                            {crownTab === "top" ? (
+                              top3Units.map((item, idx) => {
+                                const proxyUrl = getProxyImage(
+                                  item.master.id,
+                                  item.master.imageUrl
+                                );
+                                const unitVal =
+                                  getUnitConservativeValue(item.master) *
+                                  item.quantity;
+                                const share =
+                                  metrics.estimatedValue > 0
+                                    ? (unitVal / metrics.estimatedValue) * 100
+                                    : 0;
+                                const tier = getTier(item.master);
+                                const tierColor =
+                                  TIER_CONFIG[tier]?.badgeColor || "#71717a";
 
-                              return (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  onClick={() => {
-                                    triggerHaptic("light");
-                                    setInspectTarget({ item, master: item.master });
-                                  }}
-                                  style={{ animationDelay: `${idx * 55}ms` }}
-                                  className="game-stagger-in game-sheen w-full text-left flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-muted/45 transition-all duration-200 cursor-pointer group relative"
-                                >
-                                  <div className="flex items-center gap-3 min-w-0 transition-transform duration-200 group-hover:translate-x-1">
-                                    <div className="game-chamfer-sm w-10 h-10 bg-popover border border-border overflow-hidden shrink-0 flex items-center justify-center relative">
-                                      <span
-                                        className="text-[9px] font-bold text-white z-0"
-                                        style={getAvatarStyle(item.master.name)}
-                                      >
-                                        {getInitials(item.master.name)}
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                      triggerHaptic("light");
+                                      setInspectTarget({ item, master: item.master });
+                                    }}
+                                    style={{ animationDelay: `${idx * 45}ms` }}
+                                    className={`game-stagger-in w-full text-left flex items-center justify-between gap-3 px-3 py-2.5 bg-background border border-border-strong p-cut-sm p-zine-hover cursor-pointer group relative ${
+                                      VAULT_ROW_CHAOS[idx % VAULT_ROW_CHAOS.length]
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <span className="font-mono font-black italic text-[16px] text-muted-foreground/70 group-hover:text-foreground w-6 shrink-0 tabular-nums leading-none">
+                                        {String(idx + 1).padStart(2, "0")}
                                       </span>
-                                      {proxyUrl && (
-                                        <img
-                                          src={proxyUrl}
-                                          alt={item.master.name}
-                                          className="absolute inset-0 w-full h-full object-cover z-10 group-hover:scale-110 transition-transform duration-300"
-                                          style={{ objectPosition: "center 15%" }}
-                                          onError={(e) =>
-                                            handleImageError(e, item.master.id)
-                                          }
+                                      <div className="relative w-10 h-10 shrink-0">
+                                        <span
+                                          aria-hidden="true"
+                                          className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px] pointer-events-none"
                                         />
-                                      )}
+                                        <div className="relative z-10 w-10 h-10 rounded-[2px] bg-popover border border-border-strong overflow-hidden flex items-center justify-center">
+                                          <span
+                                            className="text-[9px] font-bold text-white z-0"
+                                            style={getAvatarStyle(item.master.name)}
+                                          >
+                                            {getInitials(item.master.name)}
+                                          </span>
+                                          {proxyUrl && (
+                                            <img
+                                              src={proxyUrl}
+                                              alt={item.master.name}
+                                              className="absolute inset-0 w-full h-full object-cover z-10 group-hover:scale-105 transition-transform duration-200"
+                                              style={{ objectPosition: "center 15%" }}
+                                              onError={(e) =>
+                                                handleImageError(e, item.master.id)
+                                              }
+                                            />
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div className="flex flex-col min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          <span className="text-[12.5px] font-black italic uppercase text-foreground truncate leading-tight">
+                                            {item.master.name}
+                                          </span>
+                                          {item.quantity > 1 && (
+                                            <span className="p-skew px-1.5 py-[1px] bg-foreground text-background text-[8.5px] font-mono font-black shrink-0 tabular-nums">
+                                              <span className="p-unskew block leading-none">
+                                                ×{item.quantity}
+                                              </span>
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="flex items-center gap-1.5 mt-0.5 text-[9.5px] font-mono text-muted-foreground">
+                                          <span className="inline-flex items-center gap-1 font-bold text-foreground/85">
+                                            <span
+                                              aria-hidden="true"
+                                              className="w-1.5 h-1.5 rotate-45 inline-block"
+                                              style={{ backgroundColor: tierColor }}
+                                            />
+                                            {tier}
+                                          </span>
+                                          <span>/</span>
+                                          <span className="tabular-nums">
+                                            {share.toFixed(1)}%
+                                          </span>
+                                        </div>
+                                      </div>
                                     </div>
-                                    <div className="flex flex-col min-w-0">
-                                      <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="text-[13px] font-black italic uppercase text-foreground truncate leading-tight group-hover:text-primary transition-colors">
+
+                                    <span className="text-[13.5px] font-mono font-black italic text-foreground shrink-0 tabular-nums">
+                                      {unitVal.toLocaleString()}
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            ) : vaultInsights.movers.length === 0 ? (
+                              <div className="py-8 px-4 text-center flex flex-col items-center gap-1 text-muted-foreground">
+                                <span className="text-[12px] font-black italic uppercase text-foreground">
+                                  All Units Stable
+                                </span>
+                                <span className="text-[11px]">
+                                  No rising or dropping units in this vault.
+                                </span>
+                              </div>
+                            ) : (
+                              vaultInsights.movers.slice(0, 3).map((item, idx) => {
+                                const unitVal =
+                                  getUnitConservativeValue(item.master) *
+                                  item.quantity;
+                                const isRising = item.master.status === "rising";
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                      triggerHaptic("light");
+                                      setInspectTarget({ item, master: item.master });
+                                    }}
+                                    style={{ animationDelay: `${idx * 45}ms` }}
+                                    className={`game-stagger-in w-full text-left flex items-center justify-between gap-3 px-3 py-2.5 bg-background border border-border-strong p-cut-sm p-zine-hover cursor-pointer group ${
+                                      VAULT_ROW_CHAOS[idx % VAULT_ROW_CHAOS.length]
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <span className="font-mono font-black italic text-[16px] text-muted-foreground/70 group-hover:text-foreground w-6 shrink-0 tabular-nums leading-none">
+                                        {String(idx + 1).padStart(2, "0")}
+                                      </span>
+                                      <div className="relative w-10 h-10 shrink-0">
+                                        <span
+                                          aria-hidden="true"
+                                          className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px] pointer-events-none"
+                                        />
+                                        <div className="relative z-10 w-10 h-10 rounded-[2px] border border-border-strong overflow-hidden bg-popover">
+                                          <UnitAvatar
+                                            unitId={item.master.id}
+                                            unitName={item.master.name}
+                                            imageUrl={item.master.imageUrl}
+                                          />
+                                        </div>
+                                      </div>
+                                      <div className="flex flex-col min-w-0">
+                                        <span className="text-[12.5px] font-black italic uppercase text-foreground truncate leading-tight">
                                           {item.master.name}
                                         </span>
-                                        {item.quantity > 1 && (
-                                          <span className="text-[10px] font-mono font-black text-primary shrink-0">
-                                            ×{item.quantity}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-mono text-muted-foreground">
                                         <span
-                                          className="font-bold"
-                                          style={{ color: tierColor }}
+                                          className={`text-[9.5px] font-mono font-bold uppercase flex items-center gap-1 mt-0.5 ${
+                                            isRising
+                                              ? "text-success"
+                                              : "text-destructive"
+                                          }`}
                                         >
-                                          {tier}
+                                          {isRising ? (
+                                            <IconTrendingUp className="w-3 h-3" />
+                                          ) : (
+                                            <IconTrendingDown className="w-3 h-3" />
+                                          )}
+                                          {item.master.status}
                                         </span>
-                                        <span>·</span>
-                                        <span>{share.toFixed(1)}% share</span>
                                       </div>
                                     </div>
-                                  </div>
-
-                                  <span className="text-[14px] font-mono font-black text-foreground shrink-0">
-                                    {unitVal.toLocaleString()}
-                                  </span>
-                                </button>
-                              );
-                            })
-                          ) : vaultInsights.movers.length === 0 ? (
-                            <div className="py-8 px-4 text-center flex flex-col items-center gap-1 text-muted-foreground">
-                              <span className="text-[12px] font-black italic uppercase text-foreground">
-                                All Units Stable
-                              </span>
-                              <span className="text-[11px]">
-                                No rising or dropping units in this vault.
-                              </span>
-                            </div>
-                          ) : (
-                            vaultInsights.movers.slice(0, 3).map((item, idx) => {
-                              const unitVal =
-                                getUnitConservativeValue(item.master) *
-                                item.quantity;
-                              const isRising = item.master.status === "rising";
-                              return (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  onClick={() => {
-                                    triggerHaptic("light");
-                                    setInspectTarget({ item, master: item.master });
-                                  }}
-                                  style={{ animationDelay: `${idx * 55}ms` }}
-                                  className="game-stagger-in game-sheen w-full text-left flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-muted/45 transition-all duration-200 cursor-pointer group"
-                                >
-                                  <div className="flex items-center gap-3 min-w-0 transition-transform duration-200 group-hover:translate-x-1">
-                                    <div className="game-chamfer-sm w-10 h-10 border border-border shrink-0 relative overflow-hidden bg-popover">
-                                      <UnitAvatar
-                                        unitId={item.master.id}
-                                        unitName={item.master.name}
-                                        imageUrl={item.master.imageUrl}
-                                      />
-                                    </div>
-                                    <div className="flex flex-col min-w-0">
-                                      <span className="text-[13px] font-black italic uppercase text-foreground truncate leading-tight group-hover:text-primary transition-colors">
-                                        {item.master.name}
-                                      </span>
-                                      <span
-                                        className={`text-[10px] font-mono font-bold uppercase flex items-center gap-1 mt-0.5 ${
-                                          isRising
-                                            ? "text-[#34a853]"
-                                            : "text-destructive"
-                                        }`}
-                                      >
-                                        {isRising ? (
-                                          <IconTrendingUp className="w-3 h-3" />
-                                        ) : (
-                                          <IconTrendingDown className="w-3 h-3" />
-                                        )}
-                                        {item.master.status}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <span className="text-[14px] font-mono font-black text-foreground shrink-0">
-                                    {unitVal.toLocaleString()}
-                                  </span>
-                                </button>
-                              );
-                            })
-                          )}
+                                    <span className="text-[13.5px] font-mono font-black italic text-foreground shrink-0 tabular-nums">
+                                      {unitVal.toLocaleString()}
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1722,14 +1876,15 @@ export function InventoryChannel() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-10">
-                  {TIER_ORDER.map((tier) => {
+                  {TIER_ORDER.map((tier, tierIdx) => {
                     const tierItems = tierGroupedUnits[tier] || [];
                     if (tierItems.length === 0) return null;
                     const isCollapsed = collapsedTiers[tier];
                     const tierCfg = TIER_CONFIG[tier] || {
-                      badgeColor: "#5865F2",
+                      badgeColor: "#71717a",
                       label: tier,
                     };
+                    const tierContrast = getContrastTextColor(tierCfg.badgeColor);
 
                     const totalInTier = ALL_UNITS.filter(
                       (u) => getTier(u) === tier
@@ -1742,28 +1897,40 @@ export function InventoryChannel() {
 
                     return (
                       <div key={tier} className="flex flex-col relative">
-                        {/* Sticky Tier Header */}
-                        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-4 pb-2.5 -mx-3 px-3 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 border-b border-border/60">
-                          <div className="flex items-center gap-3 flex-wrap">
-                            <div
-                              className="w-[4px] h-[20px] rounded-full shrink-0"
-                              style={{ backgroundColor: tierCfg.badgeColor }}
-                            />
-                            <h3 className="text-[17px] font-black italic uppercase tracking-wider text-foreground leading-none">
-                              {tierCfg.label}
-                            </h3>
-                            <span className="game-skew bg-muted px-2.5 py-0.5 rounded-[3px] border border-border ml-0.5">
-                              <span className="game-unskew block text-[11px] font-black italic font-mono text-muted-foreground tabular-nums">
-                                {tierItems.reduce((s, i) => s + i.quantity, 0)} Units
+                        {/* Sticky Editorial Tier Header */}
+                        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-3.5 pb-2.5 -mx-3 px-3 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 border-b border-border-strong p-halftone">
+                          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                            <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5 select-none">
+                              {String(tierIdx + 1).padStart(2, "0")}
+                            </span>
+                            <span
+                              className="p-skew px-3 py-1 text-[12px] sm:text-[13px] font-black italic uppercase tracking-wider leading-none shrink-0 border p-hard-shadow-sm md:-rotate-[0.7deg]"
+                              style={{
+                                backgroundColor: tierCfg.badgeColor,
+                                color: tierContrast,
+                                borderColor:
+                                  tierContrast === "#000000"
+                                    ? "rgba(0,0,0,0.3)"
+                                    : "rgba(255,255,255,0.28)",
+                              }}
+                            >
+                              <span className="p-unskew block leading-none">
+                                {tierCfg.label}
+                              </span>
+                            </span>
+                            <span className="p-skew bg-card px-2.5 py-0.5 border border-border-strong md:rotate-[0.5deg]">
+                              <span className="p-unskew block text-[10.5px] font-black italic font-mono text-muted-foreground tabular-nums leading-none">
+                                {tierItems.reduce((s, i) => s + i.quantity, 0)}{" "}
+                                units
                               </span>
                             </span>
 
                             {vaultView !== "wishlist" && (
-                              <div className="hidden md:flex items-center gap-3 ml-4">
-                                <span className="text-[11px] font-mono font-bold text-muted-foreground tabular-nums">
-                                  {uniqueCollected} / {totalInTier} Collected
+                              <div className="hidden md:flex items-center gap-2.5 ml-3">
+                                <span className="text-[10.5px] font-mono font-bold text-muted-foreground tabular-nums">
+                                  {uniqueCollected}/{totalInTier}
                                 </span>
-                                <div className="w-24 h-2 bg-muted rounded-[2px] overflow-hidden border border-border">
+                                <div className="w-24 h-2 p-skew bg-muted overflow-hidden border border-border-strong">
                                   <div
                                     className="h-full"
                                     style={{
@@ -1777,6 +1944,7 @@ export function InventoryChannel() {
 
                             <div className="flex-1" />
                             <button
+                              type="button"
                               onClick={() =>
                                 setCollapsedTiers((prev) => ({
                                   ...prev,
@@ -1784,20 +1952,22 @@ export function InventoryChannel() {
                                 }))
                               }
                               aria-label={isCollapsed ? "Expand tier" : "Collapse tier"}
-                              className="p-1.5 rounded-[4px] hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none cursor-pointer bg-card border border-border"
+                              className="p-skew p-hard-press p-1.5 bg-card hover:bg-foreground text-muted-foreground hover:text-background border border-border-strong hover:border-foreground focus-visible:outline-none cursor-pointer"
                             >
-                              <IconChevronDown
-                                className={`w-5 h-5 transition-transform duration-200 ${
-                                  isCollapsed ? "-rotate-90" : ""
-                                }`}
-                              />
+                              <span className="p-unskew block">
+                                <IconChevronDown
+                                  className={`w-4 h-4 transition-transform duration-200 ${
+                                    isCollapsed ? "-rotate-90" : ""
+                                  }`}
+                                />
+                              </span>
                             </button>
                           </div>
                         </div>
 
                         {/* Grid Content */}
                         {!isCollapsed && (
-                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6 pt-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5 pt-5">
                             {tierItems.map((item, idx) => {
                               const stagedGive =
                                 giveItems.find((g) => g.id === item.unit_id)
@@ -1809,6 +1979,7 @@ export function InventoryChannel() {
                               return (
                                 <TradingCardSlot
                                   key={`${item.unit_id}-${idx}`}
+                                  index={idx}
                                   item={item}
                                   master={item.master}
                                   onInspect={(it, mst) =>
@@ -1853,438 +2024,558 @@ export function InventoryChannel() {
       )}
 
       {/* Mass Import Modal */}
-      {importMenuOpen && !isReadOnly && (
-        <div className="absolute inset-0 z-[100000] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-background"
-            onClick={() => setImportMenuOpen(false)}
-          />
-          <div
-            ref={importDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mass Import Inventory"
-            className="bg-popover border border-border rounded-[8px] w-full max-w-lg shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative z-10 flex flex-col overflow-hidden"
+      <AnimatePresence>
+        {importMenuOpen && !isReadOnly && (
+          <motion.div
+            key="vault-import-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, pointerEvents: "auto" }}
+            exit={{ opacity: 0, pointerEvents: "none" }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.15 }}
+            className="fixed inset-0 z-[100000] flex items-center justify-center p-4"
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-card">
-              <div className="flex items-center gap-2 text-foreground">
-                <IconUploadCloud className="w-5 h-5 text-foreground" />
-                <h3 className="text-[15px] font-bold tracking-tight">
-                  Mass Import
-                </h3>
-              </div>
-              <button
-                onClick={() => setImportMenuOpen(false)}
-                aria-label="Close Mass Import modal"
-                className="text-muted-foreground hover:text-foreground p-1 focus-visible:outline-none cursor-pointer"
-              >
-                <IconClose className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 flex flex-col gap-4">
-              <p className="text-[13px] text-muted-foreground leading-relaxed">
-                Paste your inventory text below. The parser automatically
-                detects unit names and quantities (e.g.{" "}
-                <strong className="text-foreground">
-                  "3x Koku Drip, 1 Death"
-                </strong>
-                ).
-              </p>
-
-              <textarea
-                ref={importInputRef}
-                id="inventory-mass-import-textarea"
-                name="inventory_import_text"
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    (e.metaKey || e.ctrlKey) &&
-                    e.key === "Enter" &&
-                    parsedImportItems.length > 0 &&
-                    !isImporting
-                  ) {
-                    e.preventDefault();
-                    void executeMassImport();
-                  }
-                }}
-                placeholder="Paste items here..."
-                aria-label="Inventory text to import"
-                className="w-full h-[120px] bg-input border border-border rounded-[4px] p-3 text-base sm:text-[13px] text-foreground outline-none focus:border-foreground resize-none custom-scrollbar"
-              />
-
-              <div className="min-h-[60px] bg-muted rounded-[4px] p-3 border border-border flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Live Parser Output
-                  </span>
-                  <span className="text-[12px] font-mono font-bold text-foreground tabular-nums">
-                    {parsedImportItems.length} Found
-                  </span>
-                </div>
-                {parsedImportItems.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 mt-1">
-                    {parsedImportItems.map((item, i) => (
-                      <span
-                        key={i}
-                        className="text-[10px] font-bold bg-card text-foreground border border-border px-2 py-0.5 rounded-[2px] truncate max-w-[120px]"
-                      >
-                        x{item.qty} {item.name}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-[11px] text-muted-foreground italic mt-1">
-                    Waiting for valid input...
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 border-t border-border bg-card flex justify-end gap-2">
-              <button
-                onClick={() => setImportMenuOpen(false)}
-                className="px-4 py-2 rounded-[4px] text-[12px] font-bold text-foreground hover:bg-muted border border-transparent focus-visible:outline-none cursor-pointer"
-              >
-                Cancel
-              </button>
-              <AsyncButton
-                onClick={executeMassImport}
-                isLoading={isImporting}
-                loadingAnnouncement="Importing..."
-                disabled={parsedImportItems.length === 0 || isImporting}
-                className="px-5 py-2 rounded-[4px] text-[12px] font-bold text-background bg-foreground hover:bg-foreground/90 disabled:bg-muted disabled:text-muted-foreground shadow-sm flex items-center gap-2 focus-visible:outline-none cursor-pointer"
-              >
-                <IconCheck className="w-3.5 h-3.5" /> Import Items
-              </AsyncButton>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Inspect Modal */}
-      {inspectTarget && (() => {
-        const inspectTier = getTier(inspectTarget.master);
-        const inspectTierColor =
-          TIER_CONFIG[inspectTier]?.badgeColor || "var(--primary)";
-        const inspectStatusCfg = inspectTarget.master.status
-          ? GRID_STATUS_CFG[
-              inspectTarget.master.status as keyof typeof GRID_STATUS_CFG
-            ]
-          : undefined;
-        const inspectValLabel =
-          inspectTarget.master.valueDisplay ||
-          (typeof inspectTarget.master.value === "number"
-            ? inspectTarget.master.value.toLocaleString()
-            : String(inspectTarget.master.value));
-        const inspectProxyUrl = getProxyImage(
-          inspectTarget.master.id,
-          inspectTarget.master.imageUrl
-        );
-
-        return (
-          <div className="fixed inset-0 z-[100000] flex flex-col justify-end md:justify-center md:items-center p-0 md:p-4 animate-fade-in">
             <div
-              className="absolute inset-0 bg-black/85"
-              onClick={() => setInspectTarget(null)}
+              className="absolute inset-0 bg-black/82 backdrop-blur-[2px] p-slash-bg"
+              onClick={() => setImportMenuOpen(false)}
             />
-            <div
-              ref={inspectDialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Inspect ${inspectTarget.master.name}`}
-              className="relative w-full md:max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar bg-card rounded-t-[10px] md:rounded-[10px] shadow-[0_24px_80px_rgba(0,0,0,0.85)] border-t md:border border-border z-10 flex flex-col overflow-hidden animate-slide-up"
+            <motion.div
+              initial={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 14, scale: 0.97, rotate: -0.4 }
+              }
+              animate={
+                prefersReduced
+                  ? { opacity: 1 }
+                  : { opacity: 1, y: 0, scale: 1, rotate: 0 }
+              }
+              exit={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 10, scale: 0.98 }
+              }
+              transition={{
+                duration: prefersReduced ? 0.01 : 0.2,
+                ease: MOTION_EASING_ARRAY.easeOut,
+              }}
+              className="relative z-10 w-full max-w-lg"
             >
-              {/* Blended Tier-Tinted Halftone Header */}
               <div
-                className="relative px-5 py-4 shrink-0 overflow-hidden flex items-center justify-between gap-4 border-b border-border/60"
-                style={{
-                  background: `linear-gradient(180deg, color-mix(in srgb, ${inspectTierColor} 22%, transparent) 0%, color-mix(in srgb, ${inspectTierColor} 6%, transparent) 70%, transparent 100%)`,
-                }}
+                aria-hidden="true"
+                className="hidden sm:block absolute inset-0 translate-x-[7px] translate-y-[7px] bg-foreground/15 border border-foreground/30 p-panel pointer-events-none"
+              />
+              <div
+                ref={importDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mass Import Inventory"
+                className="relative bg-card border border-border-strong p-cut-sm sm:p-panel w-full flex flex-col overflow-hidden"
               >
-                <div
-                  className="absolute inset-0 game-halftone pointer-events-none opacity-40"
-                  style={{
-                    maskImage:
-                      "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
-                    WebkitMaskImage:
-                      "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
-                  }}
-                />
-                <div className="relative z-10 flex flex-col min-w-0 gap-1">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-foreground text-[18px] sm:text-[22px] font-black italic uppercase tracking-tight truncate leading-none">
-                      {inspectTarget.master.name}
-                    </h2>
-                    {inspectStatusCfg && (
-                      <span
-                        className="game-skew text-[10px] font-mono font-black italic uppercase px-2 py-0.5 rounded-[3px] border tracking-wider inline-flex items-center shadow-xs select-none"
-                        style={{
-                          backgroundColor: inspectStatusCfg.bg,
-                          color: inspectStatusCfg.color,
-                          borderColor: inspectStatusCfg.border,
-                        }}
-                      >
-                        <span className="game-unskew flex items-center gap-1 leading-none">
-                          <StatusIcon status={inspectTarget.master.status} />
-                          <span>{inspectStatusCfg.label}</span>
+                <div className="relative flex items-center justify-between px-5 py-4 border-b border-border-strong bg-background p-halftone overflow-hidden">
+                  <BrandLogo className="pointer-events-none absolute -right-4 -top-6 w-28 h-28 text-foreground/[0.045] -rotate-[12deg]" />
+                  <div className="relative z-10 flex items-center gap-2.5 text-foreground">
+                    <IconUploadCloud className="w-5 h-5 text-foreground" />
+                    <h3 className="text-[16px] font-black italic uppercase tracking-tight">
+                      Mass Import
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setImportMenuOpen(false)}
+                    aria-label="Close Mass Import modal"
+                    className="relative z-10 inline-flex items-center justify-center w-8 h-8 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white game-diamond drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] active:scale-95 transition-[transform,background-color] cursor-pointer"
+                  >
+                    <IconClose className="w-4 h-4 game-undiamond" />
+                  </button>
+                </div>
+
+                <div className="p-5 flex flex-col gap-4">
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">
+                    Paste your inventory text below. The parser detects unit
+                    names and quantities (e.g.{" "}
+                    <strong className="text-foreground">
+                      "3x Koku Drip, 1 Death"
+                    </strong>
+                    ).
+                  </p>
+
+                  <textarea
+                    ref={importInputRef}
+                    id="inventory-mass-import-textarea"
+                    name="inventory_import_text"
+                    value={importText}
+                    onChange={(e) => setImportText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (
+                        (e.metaKey || e.ctrlKey) &&
+                        e.key === "Enter" &&
+                        parsedImportItems.length > 0 &&
+                        !isImporting
+                      ) {
+                        e.preventDefault();
+                        void executeMassImport();
+                      }
+                    }}
+                    placeholder="Paste items here..."
+                    aria-label="Inventory text to import"
+                    className="w-full h-[120px] bg-input border border-border-strong rounded-[2px] p-3 text-base sm:text-[13px] text-foreground outline-none focus:border-foreground focus:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_14%,transparent)] resize-none custom-scrollbar transition-[border-color,box-shadow]"
+                  />
+
+                  <div className="min-h-[60px] bg-background p-halftone rounded-[2px] p-3 border border-border-strong flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-black text-muted-foreground uppercase tracking-[0.16em]">
+                        ◆ Parsed Output
+                      </span>
+                      <span className="p-skew px-2 py-0.5 bg-foreground text-background text-[10px] font-mono font-black tabular-nums">
+                        <span className="p-unskew block leading-none">
+                          {parsedImportItems.length} Found
                         </span>
+                      </span>
+                    </div>
+                    {parsedImportItems.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5 mt-1">
+                        {parsedImportItems.map((item, i) => (
+                          <span
+                            key={i}
+                            className="p-skew text-[10px] font-mono font-black bg-card text-foreground border border-border-strong px-2 py-0.5 truncate max-w-[140px]"
+                          >
+                            <span className="p-unskew block leading-none">
+                              ×{item.qty} {item.name}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[11px] font-mono text-muted-foreground italic mt-1">
+                        Waiting for valid input...
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                    <span className="truncate">
-                      {inspectTarget.master.subtitle || "Official Unit"}
-                    </span>
-                    <span className="text-border">•</span>
-                    <span style={{ color: inspectTierColor }}>
-                      Tier {inspectTier}
-                    </span>
-                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setInspectTarget(null)}
-                  aria-label="Close inspect modal"
-                  className="relative z-10 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-destructive text-destructive-foreground border-2 border-white/75 hover:brightness-110 active:scale-95 transition-[transform,filter] shrink-0 cursor-pointer game-diamond shadow-sm focus-visible:outline-none"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="w-4 h-4 game-undiamond"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  >
-                    <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Split-Showcase Body */}
-              <div className="p-5 grid grid-cols-1 sm:grid-cols-[175px_1fr] gap-5 items-start">
-                {/* Left Column: Clickable Portrait Showcase */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setIsImageLightboxOpen(true);
-                  }}
-                  title="Inspect full unit image"
-                  aria-label={`Inspect full image for ${inspectTarget.master.name}`}
-                  className="group relative w-full max-w-[200px] mx-auto sm:mx-0 aspect-square rounded-[8px] overflow-hidden bg-[#0b0c0e] border-2 shadow-lg cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  style={{ borderColor: inspectTierColor }}
-                >
-                  <div
-                    className="absolute inset-0 flex items-center justify-center text-white font-black text-4xl z-0"
-                    style={getAvatarStyle(inspectTarget.master.name)}
-                  >
-                    {getInitials(inspectTarget.master.name)}
-                  </div>
-                  {inspectProxyUrl && (
-                    <img
-                      src={inspectProxyUrl}
-                      alt={inspectTarget.master.name}
-                      className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-300 group-hover:scale-105"
-                      style={{ objectPosition: "center 15%" }}
-                      onError={(e) =>
-                        handleImageError(e, inspectTarget.master.id)
-                      }
-                    />
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/85 to-transparent z-20 pointer-events-none" />
-                  <div className="absolute bottom-2 inset-x-2 z-30 flex items-center justify-between text-[10px] font-black italic uppercase tracking-wider text-white/90 pointer-events-none">
-                    <span>View Full</span>
-                    <svg
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="w-3.5 h-3.5"
-                    >
-                      <path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5" />
-                    </svg>
-                  </div>
-                </button>
-
-                {/* Right Column: Stats + Quantity + Actions */}
-                <div className="flex flex-col gap-3.5 min-w-0">
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-popover border border-border rounded-[5px] p-2.5 flex flex-col min-w-0">
-                      <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                        Unit Value
-                      </span>
-                      <span className="text-[15px] font-black font-mono text-foreground mt-0.5 tabular-nums truncate">
-                        {inspectValLabel}
-                      </span>
-                      {vaultView !== "wishlist" && (
-                        <span className="text-[10px] text-muted-foreground font-mono tabular-nums truncate">
-                          Sum:{" "}
-                          {(
-                            getUnitConservativeValue(inspectTarget.master) *
-                            inspectTarget.item.quantity
-                          ).toLocaleString()}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="bg-popover border border-border rounded-[5px] p-2.5 flex flex-col min-w-0">
-                      <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                        Rarity
-                      </span>
-                      <span className="text-[15px] font-black font-mono text-foreground mt-0.5 tabular-nums">
-                        {inspectTarget.master.rarity ?? "N/A"}
-                        <span className="text-[11px] text-muted-foreground font-normal">
-                          /20
-                        </span>
-                      </span>
-                    </div>
-
-                    <div className="bg-popover border border-border rounded-[5px] p-2.5 flex flex-col min-w-0">
-                      <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                        Liquidity
-                      </span>
-                      <span className="text-[13px] font-black font-mono text-foreground mt-0.5 uppercase truncate">
-                        {inspectTarget.master.liquidity ?? "Average"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {vaultView !== "wishlist" && (
-                    <div className="flex items-center justify-between bg-popover px-3.5 py-2.5 rounded-[5px] border border-border">
-                      <span className="text-[11px] font-black italic text-muted-foreground uppercase tracking-wider">
-                        Vault Quantity
-                      </span>
-                      {!isReadOnly ? (
-                        <QuantitySelector
-                          qty={inspectTarget.item.quantity}
-                          onChange={(newQty) =>
-                            handleQtyChange(
-                              inspectTarget.item.unit_id,
-                              newQty - inspectTarget.item.quantity
-                            )
-                          }
-                          minQty={0}
-                        />
-                      ) : (
-                        <span className="font-mono font-bold text-foreground tabular-nums">
-                          x{inspectTarget.item.quantity}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      disabled={inspectTarget.item.is_pinned}
-                      onClick={() => handleSendToAnalyzer("give")}
-                      className="game-skew flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider text-black bg-[#FAA61A] hover:bg-[#d98b14] disabled:bg-muted disabled:text-muted-foreground transition-colors focus-visible:outline-none cursor-pointer border border-transparent"
-                    >
-                      <span className="game-unskew flex items-center gap-1.5">
-                        <IconArrowUpCircle className="w-4 h-4" /> To Give
-                      </span>
-                    </button>
-                    <button
-                      disabled={inspectTarget.item.is_pinned}
-                      onClick={() => handleSendToAnalyzer("get")}
-                      className="game-skew flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider text-primary-foreground bg-primary hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground transition-colors focus-visible:outline-none cursor-pointer border border-transparent"
-                    >
-                      <span className="game-unskew flex items-center gap-1.5">
-                        <IconArrowDownCircle className="w-4 h-4" /> To Get
-                      </span>
-                    </button>
-                  </div>
-
+                <div className="px-5 py-3.5 border-t border-border-strong bg-background flex justify-end gap-2.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      triggerHaptic("light");
-                      const targetId = inspectTarget.master.id;
-                      setInspectTarget(null);
-                      openHistoryModal(targetId, "value");
-                    }}
-                    className="game-skew w-full flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider text-foreground bg-popover hover:bg-muted border border-border transition-colors focus-visible:outline-none cursor-pointer"
+                    onClick={() => setImportMenuOpen(false)}
+                    className="p-skew p-hard-press px-4 py-2 text-[11px] font-black italic uppercase tracking-wider text-foreground bg-card hover:bg-muted border border-border-strong focus-visible:outline-none cursor-pointer"
                   >
-                    <span className="game-unskew flex items-center gap-1.5">
-                      <GiHourglass className="w-3.5 h-3.5 text-primary" /> Unit History & Analytics
-                    </span>
+                    <span className="p-unskew block">Cancel</span>
                   </button>
-
-                  {!isReadOnly &&
-                    (vaultView === "wishlist" ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={async () => {
-                            await handleQuickTransfer(inspectTarget.master.id);
-                            setInspectTarget(null);
-                          }}
-                          className="game-skew flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider text-background bg-foreground hover:bg-foreground/90 transition-colors focus-visible:outline-none cursor-pointer"
-                        >
-                          <span className="game-unskew flex items-center gap-1.5">
-                            <GiChest className="w-3.5 h-3.5" /> Move to Vault
-                          </span>
-                        </button>
-                        <button
-                          onClick={() =>
-                            handleRemove(inspectTarget.item, inspectTarget.master)
-                          }
-                          className="game-skew flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider text-muted-foreground hover:text-destructive bg-muted hover:bg-destructive/10 border border-border hover:border-destructive transition-colors focus-visible:outline-none cursor-pointer"
-                        >
-                          <span className="game-unskew flex items-center gap-1.5">
-                            <IconTrash className="w-3.5 h-3.5" /> Remove
-                          </span>
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() =>
-                            handleTogglePin(
-                              inspectTarget.item.unit_id,
-                              inspectTarget.item.is_pinned
-                            )
-                          }
-                          className={`game-skew flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider border focus-visible:outline-none cursor-pointer transition-colors ${
-                            inspectTarget.item.is_pinned
-                              ? "bg-destructive/10 text-destructive border-destructive"
-                              : "bg-muted text-foreground border-border hover:bg-popover hover:border-muted-foreground"
-                          }`}
-                        >
-                          <span className="game-unskew flex items-center gap-1.5">
-                            {inspectTarget.item.is_pinned ? (
-                              <GiPadlock className="w-3.5 h-3.5 fill-current" />
-                            ) : (
-                              <IconPin className="w-3.5 h-3.5" />
-                            )}
-                            <span>
-                              {inspectTarget.item.is_pinned ? "Locked" : "Lock"}
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          onClick={() =>
-                            handleRemove(inspectTarget.item, inspectTarget.master)
-                          }
-                          className="game-skew flex items-center justify-center py-2 rounded-[3px] text-[11.5px] font-black italic uppercase tracking-wider text-muted-foreground hover:text-destructive bg-muted hover:bg-destructive/10 border border-border hover:border-destructive transition-colors focus-visible:outline-none cursor-pointer"
-                        >
-                          <span className="game-unskew flex items-center gap-1.5">
-                            <IconTrash className="w-3.5 h-3.5" /> Remove
-                          </span>
-                        </button>
-                      </div>
-                    ))}
+                  <AsyncButton
+                    preserveTransform
+                    onClick={executeMassImport}
+                    isLoading={isImporting}
+                    loadingAnnouncement="Importing..."
+                    disabled={parsedImportItems.length === 0 || isImporting}
+                    className="p-skew p-hard-press p-hard-shadow-sm px-5 h-9 rounded-[1px] text-[11px] font-black italic uppercase tracking-wider text-background bg-foreground border border-foreground disabled:bg-muted disabled:text-muted-foreground disabled:border-border-strong flex items-center gap-2 focus-visible:outline-none cursor-pointer"
+                  >
+                    <span className="p-unskew flex items-center gap-1.5">
+                      <IconCheck className="w-3.5 h-3.5" /> Import Items
+                    </span>
+                  </AsyncButton>
                 </div>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-              <div className="w-full h-[env(safe-area-inset-bottom)] md:hidden" />
-            </div>
-          </div>
-        );
-      })()}
+      {/* Inspect Modal */}
+      <AnimatePresence>
+        {inspectTarget && (() => {
+          const inspectTier = getTier(inspectTarget.master);
+          const inspectTierColor =
+            TIER_CONFIG[inspectTier]?.badgeColor || "#71717a";
+          const inspectContrast = getContrastTextColor(inspectTierColor);
+          const inspectStatusCfg = inspectTarget.master.status
+            ? GRID_STATUS_CFG[
+                inspectTarget.master.status as keyof typeof GRID_STATUS_CFG
+              ]
+            : undefined;
+          const isOC =
+            inspectTarget.master.value === "owner" ||
+            inspectTarget.master.valueDisplay === "Owner's Choice" ||
+            inspectTarget.master.valueDisplay === "O/C";
+          const inspectValLabel =
+            inspectTarget.master.valueDisplay ||
+            (typeof inspectTarget.master.value === "number"
+              ? inspectTarget.master.value.toLocaleString()
+              : String(inspectTarget.master.value));
+          const inspectProxyUrl = getProxyImage(
+            inspectTarget.master.id,
+            inspectTarget.master.imageUrl
+          );
+
+          return (
+            <motion.div
+              key="vault-inspect-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, pointerEvents: "auto" }}
+              exit={{ opacity: 0, pointerEvents: "none" }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.15 }}
+              className="fixed inset-0 z-[100000] flex flex-col justify-end md:justify-center md:items-center p-0 md:p-5"
+            >
+              <div
+                className="absolute inset-0 bg-black/84 backdrop-blur-[2px] p-slash-bg"
+                onClick={() => setInspectTarget(null)}
+              />
+              <motion.div
+                initial={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 18, scale: 0.97, rotate: -0.35 }
+                }
+                animate={
+                  prefersReduced
+                    ? { opacity: 1 }
+                    : { opacity: 1, y: 0, scale: 1, rotate: 0 }
+                }
+                exit={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 12, scale: 0.98 }
+                }
+                transition={{
+                  duration: prefersReduced ? 0.01 : 0.22,
+                  ease: MOTION_EASING_ARRAY.easeOut,
+                }}
+                className="relative z-10 w-full md:max-w-[720px] max-h-[92dvh] flex flex-col"
+              >
+                <div
+                  aria-hidden="true"
+                  className="hidden md:block absolute inset-0 translate-x-[8px] translate-y-[8px] bg-foreground/15 border border-foreground/30 p-panel pointer-events-none"
+                />
+                <div
+                  ref={inspectDialogRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={`Inspect ${inspectTarget.master.name}`}
+                  className="relative w-full max-h-[92dvh] overflow-y-auto custom-scrollbar bg-card md:p-panel border-t md:border border-border-strong flex flex-col"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="hidden md:block h-[2px] w-full bg-foreground shrink-0"
+                  />
+
+                  {/* Halftone Monochrome Header */}
+                  <div className="relative px-5 py-4 shrink-0 flex items-center justify-between gap-4 border-b border-border-strong bg-background p-halftone">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 overflow-hidden pointer-events-none"
+                    >
+                      <BrandLogo className="absolute right-10 -top-8 w-36 h-36 text-foreground/[0.045] -rotate-[12deg]" />
+                      <span className="p-ghost-num hidden sm:block absolute right-28 -bottom-5 text-[62px] font-black italic leading-none">
+                        {inspectTier}
+                      </span>
+                    </div>
+
+                    <div className="relative z-10 flex flex-col min-w-0 gap-1">
+                      <div className="flex items-center gap-2 text-[9.5px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                        <span className="text-foreground">◆</span>
+                        <span>Inspect Unit</span>
+                        <span className="opacity-40">/</span>
+                        <span
+                          className="p-skew px-1.5 py-[1px] font-black text-[9px]"
+                          style={{
+                            backgroundColor: inspectTierColor,
+                            color: inspectContrast,
+                          }}
+                        >
+                          <span className="p-unskew block leading-none">
+                            {inspectTier}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h2 className="text-foreground text-[19px] sm:text-[23px] font-black italic uppercase tracking-tight truncate leading-none">
+                          {inspectTarget.master.name}
+                        </h2>
+                        {inspectStatusCfg && (
+                          <span
+                            className="game-skew game-sheen text-[9.5px] font-mono font-bold uppercase px-2 py-0.5 rounded-[2px] tracking-wider inline-flex items-center select-none"
+                            style={{
+                              background: inspectStatusCfg.bg,
+                              color: "#ffffff",
+                              border: `1px solid ${inspectStatusCfg.border}`,
+                              boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 6px color-mix(in srgb, ${inspectStatusCfg.bg} 32%, transparent)`,
+                            }}
+                          >
+                            <span className="game-unskew flex items-center gap-1 leading-none game-text-outline">
+                              <StatusIcon status={inspectTarget.master.status} />
+                              <span>{inspectStatusCfg.label}</span>
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground truncate">
+                        {inspectTarget.master.subtitle || "Official Unit"}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setInspectTarget(null)}
+                      aria-label="Close inspect modal"
+                      className="relative z-10 inline-flex items-center justify-center w-8 h-8 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 active:scale-95 transition-[transform,background-color] shrink-0 cursor-pointer game-diamond drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] focus-visible:outline-none ml-2"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="w-4 h-4 game-undiamond"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                      >
+                        <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Split-Showcase Body */}
+                  <div className="relative p-5 grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-5 items-start bg-card">
+                    {/* Left Column: Tilted Cutout Portrait Showcase */}
+                    <div className="relative w-full max-w-[205px] mx-auto sm:mx-0 sm:-rotate-[2deg]">
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/18 border border-foreground/30 p-cut-sm pointer-events-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setIsImageLightboxOpen(true);
+                        }}
+                        title="Inspect full unit image"
+                        aria-label={`Inspect full image for ${inspectTarget.master.name}`}
+                        className="group relative z-10 w-full aspect-square p-cut-sm overflow-hidden bg-[#0b0c0e] border-2 border-border-strong p-zine-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                      >
+                        <div
+                          className="absolute inset-0 flex items-center justify-center text-white font-black text-4xl z-0"
+                          style={getAvatarStyle(inspectTarget.master.name)}
+                        >
+                          {getInitials(inspectTarget.master.name)}
+                        </div>
+                        {inspectProxyUrl && (
+                          <img
+                            src={inspectProxyUrl}
+                            alt={inspectTarget.master.name}
+                            className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-300 group-hover:scale-105"
+                            style={{ objectPosition: "center 15%" }}
+                            onError={(e) =>
+                              handleImageError(e, inspectTarget.master.id)
+                            }
+                          />
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/88 to-transparent z-20 pointer-events-none" />
+                        <div className="absolute bottom-2 inset-x-2.5 z-30 flex items-center justify-between text-[9.5px] font-mono font-black italic uppercase tracking-wider text-white/95 pointer-events-none">
+                          <span>View Full</span>
+                          <svg
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="w-3.5 h-3.5"
+                          >
+                            <path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5" />
+                          </svg>
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* Right Column: Stats + Quantity + Actions */}
+                    <div className="flex flex-col gap-3 min-w-0">
+                      <div className="grid grid-cols-3 gap-px bg-border-strong border border-border-strong p-cut-sm overflow-hidden">
+                        <div className="bg-background p-halftone p-2.5 flex flex-col min-w-0">
+                          <span className="text-[8.5px] font-mono font-bold uppercase tracking-wider text-muted-foreground truncate">
+                            Unit Value
+                          </span>
+                          <span
+                            className={`text-[14px] font-black font-mono mt-0.5 tabular-nums truncate ${
+                              isOC
+                                ? "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent italic"
+                                : "text-foreground italic"
+                            }`}
+                          >
+                            {isOC ? "O/C" : inspectValLabel}
+                          </span>
+                          {vaultView !== "wishlist" && !isOC && (
+                            <span className="text-[9.5px] text-muted-foreground font-mono tabular-nums truncate">
+                              Sum{" "}
+                              {(
+                                getUnitConservativeValue(inspectTarget.master) *
+                                inspectTarget.item.quantity
+                              ).toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="bg-background p-halftone p-2.5 flex flex-col min-w-0">
+                          <span className="text-[8.5px] font-mono font-bold uppercase tracking-wider text-muted-foreground truncate">
+                            Rarity
+                          </span>
+                          <span className="text-[15px] font-black italic font-mono text-foreground mt-0.5 tabular-nums">
+                            {inspectTarget.master.rarity ?? "N/A"}
+                            <span className="text-[10.5px] text-muted-foreground not-italic font-normal">
+                              /20
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="bg-background p-halftone p-2.5 flex flex-col min-w-0">
+                          <span className="text-[8.5px] font-mono font-bold uppercase tracking-wider text-muted-foreground truncate">
+                            Liquidity
+                          </span>
+                          <span className="text-[13px] font-black italic font-mono text-foreground mt-0.5 uppercase truncate">
+                            {inspectTarget.master.liquidity ?? "Average"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {vaultView !== "wishlist" && (
+                        <div className="flex items-center justify-between bg-background px-3.5 py-2.5 border border-border-strong p-cut-sm md:rotate-[0.25deg]">
+                          <span className="text-[10.5px] font-mono font-black uppercase tracking-wider text-muted-foreground">
+                            Vault Quantity
+                          </span>
+                          {!isReadOnly ? (
+                            <QuantitySelector
+                              qty={inspectTarget.item.quantity}
+                              onChange={(newQty) =>
+                                handleQtyChange(
+                                  inspectTarget.item.unit_id,
+                                  newQty - inspectTarget.item.quantity
+                                )
+                              }
+                              minQty={0}
+                            />
+                          ) : (
+                            <span className="font-mono font-black text-foreground tabular-nums">
+                              ×{inspectTarget.item.quantity}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          disabled={inspectTarget.item.is_pinned}
+                          onClick={() => handleSendToAnalyzer("give")}
+                          className="p-skew p-hard-press p-hard-shadow-sm flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-background bg-foreground border border-foreground disabled:bg-muted disabled:text-muted-foreground disabled:border-border-strong focus-visible:outline-none cursor-pointer"
+                        >
+                          <span className="p-unskew flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block shrink-0" />
+                            <IconArrowUpCircle className="w-3.5 h-3.5" /> To Give
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={inspectTarget.item.is_pinned}
+                          onClick={() => handleSendToAnalyzer("get")}
+                          className="p-skew p-hard-press flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-foreground bg-background hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-none cursor-pointer"
+                        >
+                          <span className="p-unskew flex items-center gap-1.5">
+                            <IconArrowDownCircle className="w-3.5 h-3.5" /> To Get
+                          </span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("light");
+                          const targetId = inspectTarget.master.id;
+                          setInspectTarget(null);
+                          openHistoryModal(targetId, "value");
+                        }}
+                        className="p-skew p-hard-press w-full flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-foreground bg-background hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground focus-visible:outline-none cursor-pointer"
+                      >
+                        <span className="p-unskew flex items-center gap-1.5">
+                          <GiHourglass className="w-3.5 h-3.5" /> Unit History &
+                          Analytics
+                        </span>
+                      </button>
+
+                      {!isReadOnly &&
+                        (vaultView === "wishlist" ? (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await handleQuickTransfer(inspectTarget.master.id);
+                                setInspectTarget(null);
+                              }}
+                              className="p-skew p-hard-press p-hard-shadow-sm flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-background bg-foreground border border-foreground focus-visible:outline-none cursor-pointer"
+                            >
+                              <span className="p-unskew flex items-center gap-1.5">
+                                <GiChest className="w-3.5 h-3.5" /> Move to Vault
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRemove(inspectTarget.item, inspectTarget.master)
+                              }
+                              className="p-skew p-hard-press flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-muted-foreground hover:text-white bg-background hover:bg-[#b91c1c] border border-border-strong hover:border-[#b91c1c] focus-visible:outline-none cursor-pointer"
+                            >
+                              <span className="p-unskew flex items-center gap-1.5">
+                                <IconTrash className="w-3.5 h-3.5" /> Remove
+                              </span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleTogglePin(
+                                  inspectTarget.item.unit_id,
+                                  inspectTarget.item.is_pinned
+                                )
+                              }
+                              className={`p-skew p-hard-press flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider border focus-visible:outline-none cursor-pointer ${
+                                inspectTarget.item.is_pinned
+                                  ? "bg-background text-[#FAA61A] border-[#FAA61A]/70"
+                                  : "bg-background text-foreground border-border-strong hover:bg-foreground hover:text-background hover:border-foreground"
+                              }`}
+                            >
+                              <span className="p-unskew flex items-center gap-1.5">
+                                {inspectTarget.item.is_pinned ? (
+                                  <GiPadlock className="w-3.5 h-3.5 fill-current" />
+                                ) : (
+                                  <IconPin className="w-3.5 h-3.5" />
+                                )}
+                                <span>
+                                  {inspectTarget.item.is_pinned
+                                    ? "Locked"
+                                    : "Lock"}
+                                </span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRemove(inspectTarget.item, inspectTarget.master)
+                              }
+                              className="p-skew p-hard-press flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-muted-foreground hover:text-white bg-background hover:bg-[#b91c1c] border border-border-strong hover:border-[#b91c1c] focus-visible:outline-none cursor-pointer"
+                            >
+                              <span className="p-unskew flex items-center gap-1.5">
+                                <IconTrash className="w-3.5 h-3.5" /> Remove
+                              </span>
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+
+                  <div className="w-full h-[env(safe-area-inset-bottom)] md:hidden" />
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
 
       {inspectTarget && (
         <UnitImageLightbox

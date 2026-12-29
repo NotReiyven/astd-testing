@@ -3,6 +3,7 @@
 // ================================================
 
 import { useState, useEffect, useMemo, memo } from "react";
+import { motion } from "framer-motion";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
   GiCharacter,
@@ -521,7 +522,7 @@ function AdHistorySkeletonList({ count = 2 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4 animate-pulse"
+          className="bg-card border border-border-strong p-cut-sm p-halftone p-5 flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
             <div className="flex items-center gap-2">
@@ -591,7 +592,7 @@ function WishlistGridSkeleton({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-card border border-border rounded-[8px] p-3.5 flex flex-col justify-between gap-3 animate-pulse"
+          className="bg-card border border-border-strong p-cut-sm p-halftone p-3.5 flex flex-col justify-between gap-3"
         >
           <div className="flex items-start gap-3">
             <div className="w-14 h-14 rounded-[6px] bg-muted border border-border shrink-0" />
@@ -628,9 +629,9 @@ function ProfileChannelSkeleton({ compact }: { compact?: boolean }) {
       role="status"
       aria-label="Loading trader profile"
     >
-      <div className="w-full relative shrink-0 border-b border-border bg-card">
+      <div className="w-full relative shrink-0 border-b border-border-strong bg-card">
         <div
-          className={`w-full relative overflow-hidden border-b border-border bg-muted/50 animate-pulse ${
+          className={`w-full relative overflow-hidden border-b border-border-strong bg-muted/50 p-halftone ${
             compact ? "h-[96px] md:h-[116px]" : "h-[136px] md:h-[168px]"
           }`}
         />
@@ -638,24 +639,23 @@ function ProfileChannelSkeleton({ compact }: { compact?: boolean }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-5 relative z-20">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-10 md:-mt-12">
             <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0">
-              <div className="w-[84px] h-[84px] md:w-[96px] md:h-[96px] rounded-[10px] border-4 border-card bg-muted animate-pulse shrink-0 shadow-xl" />
+              <div className="w-[84px] h-[84px] md:w-[96px] md:h-[96px] rounded-[2px] border-2 border-foreground bg-muted p-halftone shrink-0" />
 
               <div className="flex flex-col gap-2 pb-0.5">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <div className="h-7 w-40 rounded-[6px] bg-muted animate-pulse" />
-                  <div className="h-5 w-20 rounded-[5px] bg-muted/80 animate-pulse" />
-                  <div className="h-5 w-28 rounded-[5px] bg-muted/80 animate-pulse" />
-                  <div className="h-5 w-28 rounded-[5px] bg-muted/80 animate-pulse" />
+                  <div className="h-7 w-40 bg-muted border border-border" />
+                  <div className="h-5 w-20 bg-muted/80 border border-border" />
+                  <div className="h-5 w-28 bg-muted/80 border border-border" />
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="h-4 w-56 rounded-[4px] bg-muted/60 animate-pulse" />
+                  <div className="h-4 w-56 bg-muted/60 border border-border" />
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
-              <div className="h-9 w-32 rounded-[6px] bg-popover border border-border animate-pulse" />
-              <div className="h-9 w-36 rounded-[6px] bg-muted animate-pulse" />
+              <div className="h-9 w-32 p-skew bg-popover border border-border-strong" />
+              <div className="h-9 w-36 p-skew bg-muted border border-border-strong" />
             </div>
           </div>
         </div>
@@ -664,58 +664,58 @@ function ProfileChannelSkeleton({ compact }: { compact?: boolean }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-6 flex flex-col gap-6">
         <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
           <aside className="flex flex-col gap-4">
-            <div className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4 shadow-sm animate-pulse">
+            <div className="bg-card border border-border-strong p-cut-sm p-halftone p-5 flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-2.5">
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="bg-popover border border-border rounded-[6px] p-3 flex flex-col gap-1.5"
+                    className="bg-popover border border-border p-3 flex flex-col gap-1.5"
                   >
-                    <div className="h-3 w-20 rounded bg-muted/70" />
-                    <div className="h-5 w-16 rounded bg-muted" />
-                    <div className="h-2.5 w-14 rounded bg-muted/60" />
+                    <div className="h-3 w-20 bg-muted/70" />
+                    <div className="h-5 w-16 bg-muted" />
+                    <div className="h-2.5 w-14 bg-muted/60" />
                   </div>
                 ))}
               </div>
 
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
                 <div className="flex justify-between">
-                  <div className="h-3 w-24 rounded bg-muted/70" />
-                  <div className="h-3 w-20 rounded bg-muted" />
+                  <div className="h-3 w-24 bg-muted/70" />
+                  <div className="h-3 w-20 bg-muted" />
                 </div>
-                <div className="w-full h-2 rounded-full bg-popover border border-border/60" />
+                <div className="w-full h-2 bg-popover border border-border/60" />
               </div>
 
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                <div className="h-3 w-16 rounded bg-muted/70" />
-                <div className="h-3.5 w-full rounded bg-muted" />
-                <div className="h-3.5 w-3/4 rounded bg-muted/80" />
+                <div className="h-3 w-16 bg-muted/70" />
+                <div className="h-3.5 w-full bg-muted" />
+                <div className="h-3.5 w-3/4 bg-muted/80" />
               </div>
 
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                <div className="h-3 w-28 rounded bg-muted/70" />
-                <div className="h-9 w-full rounded-[6px] bg-popover border border-border" />
-                <div className="h-9 w-full rounded-[6px] bg-popover border border-border" />
+                <div className="h-3 w-28 bg-muted/70" />
+                <div className="h-9 w-full bg-popover border border-border" />
+                <div className="h-9 w-full bg-popover border border-border" />
               </div>
 
-              <div className="h-10 w-full rounded-[6px] bg-popover border border-border" />
+              <div className="h-10 w-full bg-popover border border-border" />
             </div>
           </aside>
 
           <div className="flex-1 flex flex-col min-w-0 gap-5">
             <div className="flex items-center gap-2 border-b border-border pb-3">
-              <div className="h-9 w-36 rounded-[6px] bg-card border border-border animate-pulse" />
-              <div className="h-9 w-40 rounded-[6px] bg-card/50 border border-border/50 animate-pulse" />
-              <div className="h-9 w-44 rounded-[6px] bg-card/50 border border-border/50 animate-pulse" />
+              <div className="h-9 w-36 p-skew bg-card border border-border-strong" />
+              <div className="h-9 w-40 p-skew bg-card/50 border border-border-strong" />
+              <div className="h-9 w-44 p-skew bg-card/50 border border-border-strong" />
             </div>
 
-            <div className="bg-card border border-border rounded-[8px] p-4 flex items-center justify-between gap-3 animate-pulse">
+            <div className="bg-card border border-border-strong p-halftone p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <div className="h-7 w-24 rounded-[5px] bg-muted" />
-                <div className="h-7 w-20 rounded-[5px] bg-popover border border-border" />
-                <div className="h-7 w-24 rounded-[5px] bg-popover border border-border" />
+                <div className="h-7 w-24 bg-muted" />
+                <div className="h-7 w-20 bg-popover border border-border" />
+                <div className="h-7 w-24 bg-popover border border-border" />
               </div>
-              <div className="h-7 w-36 rounded-[6px] bg-popover border border-border" />
+              <div className="h-7 w-36 bg-popover border border-border" />
             </div>
 
             <AdHistorySkeletonList count={2} />
@@ -1468,12 +1468,12 @@ export function ProfileChannel() {
         />
       )}
 
-      <div className="w-full relative shrink-0 border-b border-border bg-card">
+      <div className="w-full relative shrink-0 border-b border-border-strong bg-card">
         <div
-          className={`w-full relative overflow-hidden border-b border-border transition-[height] duration-200 ease-out ${
+          className={`w-full relative z-0 overflow-hidden border-b border-border-strong transition-[height] duration-200 ease-out ${
             globalCompactMode
-              ? "h-[96px] md:h-[116px]"
-              : "h-[136px] md:h-[168px]"
+              ? "h-[104px] md:h-[124px]"
+              : "h-[144px] md:h-[176px]"
           }`}
           style={{
             ...getBannerCssStyle(
@@ -1485,31 +1485,53 @@ export function ProfileChannel() {
             contain: "paint",
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent pointer-events-none" />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-5 relative z-20">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-10 md:-mt-12">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0 flex-1">
-              <div className="relative shrink-0 self-start">
-                <UserAvatar
-                  avatarUrl={
-                    isOwner && currentUser?.avatar_url
-                      ? currentUser.avatar_url
-                      : profileData.avatar_url
-                  }
-                  username={safeDisplayName}
-                  discordId={profileData.discord_id}
-                  className="w-[84px] h-[84px] md:w-[96px] md:h-[96px] game-chamfer-sm border-[3px] border-card bg-muted shadow-xl"
-                  alt={safeDisplayName}
-                  priority={true}
-                />
-                <div
-                  className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-4 border-card z-10"
-                  style={{ backgroundColor: statusDotColor }}
-                  title={`Status: ${liveStatus.toUpperCase()}`}
-                />
-              </div>
+        {/* Outer wrapper MUST stay overflow-visible so avatar & nameplate break cleanly across the banner edge! */}
+        <div className="relative z-20">
+          {/* Clipped background layer holding halftone, BrandLogo watermark, and ghost rank */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 overflow-hidden bg-background/90 p-halftone"
+          >
+            <div className="hidden sm:block absolute -right-12 -top-10 opacity-[0.06] -rotate-12 text-foreground">
+              <BrandLogo className="w-56 h-56" />
+            </div>
+            {typeof joinNumber === "number" && (
+              <span className="hidden md:block absolute right-52 -bottom-7 font-mono text-[108px] font-black italic leading-none p-ghost-num opacity-28">
+                #{joinNumber}
+              </span>
+            )}
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-5 relative z-30">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-12 md:-mt-14">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5 min-w-0 flex-1">
+                {/* Bold tilted cutout avatar floating over banner seam */}
+                <div className="relative z-40 shrink-0 self-start sm:-rotate-[2.5deg] hover:rotate-0 transition-transform duration-200">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/25 p-cut-sm"
+                  />
+                  <UserAvatar
+                    avatarUrl={
+                      isOwner && currentUser?.avatar_url
+                        ? currentUser.avatar_url
+                        : profileData.avatar_url
+                    }
+                    username={safeDisplayName}
+                    discordId={profileData.discord_id}
+                    className="relative w-[88px] h-[88px] md:w-[104px] md:h-[104px] p-cut-sm border-[3px] border-foreground bg-muted shadow-2xl"
+                    alt={safeDisplayName}
+                    priority={true}
+                  />
+                  <div
+                    className="absolute -bottom-1 -right-1 w-4 h-4 rounded-[1px] rotate-45 border-[2.5px] border-background z-10"
+                    style={{ backgroundColor: statusDotColor }}
+                    title={`Status: ${liveStatus.toUpperCase()}`}
+                  />
+                </div>
 
               <div className="flex flex-col gap-2 min-w-0 flex-1 pb-0.5">
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -1617,17 +1639,19 @@ export function ProfileChannel() {
                               prev ? { ...prev, status: p.id } : null
                             );
                           }}
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-[10.5px] font-bold transition-colors cursor-pointer ${
+                          className={`p-skew inline-flex items-center px-2.5 py-0.5 text-[9.5px] font-mono font-black uppercase tracking-wider transition-colors cursor-pointer border ${
                             active
-                              ? "bg-popover border border-border text-foreground"
-                              : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-popover/50"
+                              ? "bg-card border-foreground text-foreground"
+                              : "bg-transparent border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60"
                           }`}
                         >
-                          <span
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: p.color }}
-                          />
-                          {p.label}
+                          <span className="p-unskew flex items-center gap-1.5 leading-none">
+                            <span
+                              className="w-1.5 h-1.5 rotate-45 shrink-0"
+                              style={{ backgroundColor: p.color }}
+                            />
+                            {p.label}
+                          </span>
                         </button>
                       );
                     })}
@@ -1636,17 +1660,17 @@ export function ProfileChannel() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 px-1 sm:px-0">
               <button
                 type="button"
                 onClick={handleCopyProfileLink}
-                className="game-skew game-sheen px-3.5 py-2 rounded-[2px] bg-popover hover:bg-muted border border-border text-foreground text-[11px] font-black italic uppercase tracking-wider flex items-center transition-colors cursor-pointer focus-visible:outline-none"
+                className="p-skew p-hard-press game-sheen px-3.5 py-2 bg-background hover:bg-muted border border-border-strong hover:border-foreground text-foreground text-[11px] font-black italic uppercase tracking-wider flex items-center cursor-pointer focus-visible:outline-none"
               >
-                <span className="game-unskew flex items-center gap-1.5">
+                <span className="p-unskew flex items-center gap-1.5">
                   {copiedProfileLink ? (
                     <>
-                      <IconCheck className="w-3.5 h-3.5 text-[#23a559]" />
-                      <span className="text-[#23a559]">Copied</span>
+                      <IconCheck className="w-3.5 h-3.5 text-success" />
+                      <span className="text-success">Copied</span>
                     </>
                   ) : (
                     <>
@@ -1661,10 +1685,9 @@ export function ProfileChannel() {
                 <button
                   type="button"
                   onClick={openEditModal}
-                  className="game-skew game-sheen px-4 py-2 rounded-[2px] text-white text-[11px] font-black italic uppercase tracking-wider flex items-center transition-opacity hover:opacity-95 shadow-sm cursor-pointer focus-visible:outline-none"
-                  style={{ backgroundColor: accentColor }}
+                  className="p-skew p-hard-press p-hard-shadow-sm game-sheen px-4 py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider flex items-center cursor-pointer focus-visible:outline-none"
                 >
-                  <span className="game-unskew flex items-center gap-1.5 game-text-outline">
+                  <span className="p-unskew flex items-center gap-1.5">
                     <IconEdit className="w-3.5 h-3.5" />
                     <span>Customize</span>
                   </span>
@@ -1673,9 +1696,9 @@ export function ProfileChannel() {
                 <button
                   type="button"
                   onClick={handleContact}
-                  className="game-skew game-sheen px-4 py-2 rounded-[2px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[11px] font-black italic uppercase tracking-wider flex items-center transition-colors shadow-sm cursor-pointer focus-visible:outline-none"
+                  className="p-skew p-hard-press p-hard-shadow-sm game-sheen px-4 py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider flex items-center cursor-pointer focus-visible:outline-none"
                 >
-                  <span className="game-unskew flex items-center gap-1.5 game-text-outline">
+                  <span className="p-unskew flex items-center gap-1.5">
                     <GiChatBubble className="w-4 h-4" />
                     <span>Message</span>
                   </span>
@@ -1684,80 +1707,86 @@ export function ProfileChannel() {
             </div>
           </div>
         </div>
+        </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-6 flex flex-col gap-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-7 pb-14 flex flex-col gap-6 relative">
+      {/* Subtle ambient BrandLogo star watermark anchoring bottom-right of canvas */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none fixed right-[-120px] bottom-[-120px] opacity-[0.035] -rotate-12 text-foreground z-0"
+        >
+          <BrandLogo className="w-[480px] h-[480px]" />
+        </div>
+
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-7 items-start">
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <div className="game-chamfer bg-card border-2 border-border p-5 flex flex-col gap-4 shadow-sm">
-              <div className="grid grid-cols-2 gap-3 border-b-2 border-border/60 pb-4">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="relative p-cut-sm bg-card p-halftone border border-border-strong p-5 flex flex-col gap-4 p-hard-shadow md:-rotate-[0.9deg] p-zine-hover overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute -right-10 -bottom-10 opacity-[0.05] -rotate-12 text-foreground z-0"
+              >
+                <BrandLogo className="w-44 h-44" />
+              </div>
+
+              <div className="relative z-10 grid grid-cols-2 gap-px bg-border-strong border border-border-strong overflow-hidden">
+                <div className="bg-background/90 p-2.5 flex flex-col gap-0.5">
+                  <span className="font-mono text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground">
                     Vault Value
                   </span>
-                  <span className="text-[16px] font-mono font-black text-foreground truncate">
+                  <span className="text-[15.5px] font-mono font-black italic text-foreground truncate tabular-nums">
                     {totalVaultValue.toLocaleString()}
                   </span>
-                  <span className="text-[10.5px] text-muted-foreground font-mono">
-                    {activeVaultItems.reduce((a, b) => a + b.quantity, 0)}{" "}
-                    units
+                  <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
+                    {activeVaultItems.reduce((a, b) => a + b.quantity, 0)} units
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="bg-background/90 p-2.5 flex flex-col gap-0.5">
+                  <span className="font-mono text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground">
                     Ads
                   </span>
-                  <span className="text-[16px] font-mono font-black text-foreground">
-                    {isAdHistoryVisibleToVisitor
-                      ? userAdHistory.length
-                      : "Private"}
+                  <span className="text-[15.5px] font-mono font-black italic text-foreground tabular-nums">
+                    {isAdHistoryVisibleToVisitor ? userAdHistory.length : "Private"}
                   </span>
-                  <span className="text-[10.5px] text-[#23a559] font-mono">
-                    {isAdHistoryVisibleToVisitor
-                      ? `${liveAdsCount} live`
-                      : "Hidden"}
+                  <span className="text-[10px] text-emerald-500 font-mono font-bold tabular-nums">
+                    {isAdHistoryVisibleToVisitor ? `${liveAdsCount} live` : "Hidden"}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="bg-background/90 p-2.5 flex flex-col gap-0.5">
+                  <span className="font-mono text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground">
                     Wishlist
                   </span>
-                  <span className="text-[16px] font-mono font-black text-foreground truncate">
-                    {isWishlistVisibleToVisitor
-                      ? activeWishlistItems.length
-                      : "Private"}
+                  <span className="text-[15.5px] font-mono font-black italic text-foreground truncate tabular-nums">
+                    {isWishlistVisibleToVisitor ? activeWishlistItems.length : "Private"}
                   </span>
-                  <span className="text-[10.5px] text-muted-foreground font-mono truncate">
+                  <span className="text-[10px] text-muted-foreground font-mono truncate tabular-nums">
                     {isWishlistVisibleToVisitor
                       ? `${totalWishlistValue.toLocaleString()} val`
                       : "Hidden"}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="bg-background/90 p-2.5 flex flex-col gap-0.5">
+                  <span className="font-mono text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground">
                     Joined
                   </span>
-                  <span className="text-[15px] font-mono font-black text-foreground">
-                    {new Date(profileData.created_at).toLocaleDateString(
-                      undefined,
-                      {
-                        year: "numeric",
-                        month: "short",
-                      }
-                    )}
+                  <span className="text-[14.5px] font-mono font-black italic text-foreground">
+                    {new Date(profileData.created_at).toLocaleDateString(undefined, {
+                      year: "numeric",
+                      month: "short",
+                    })}
                   </span>
                   {typeof joinNumber === "number" && (
-                    <span className="text-[10.5px] font-mono text-muted-foreground">
+                    <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
                       #{joinNumber}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="relative z-10 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold uppercase tracking-wider text-muted-foreground">
                     Reputation
@@ -1888,124 +1917,103 @@ export function ProfileChannel() {
               <button
                 type="button"
                 onClick={handleInspectVault}
-                className="game-skew game-sheen w-full py-2.5 px-4 bg-popover hover:bg-muted text-foreground rounded-[2px] text-[11.5px] font-black italic uppercase tracking-wider flex items-center justify-between border border-border transition-colors cursor-pointer group focus-visible:outline-none"
+                className="p-skew p-hard-press p-hard-shadow-sm game-sheen w-full py-2.5 px-4 bg-foreground text-background text-[11.5px] font-black italic uppercase tracking-wider flex items-center justify-between border border-foreground cursor-pointer group focus-visible:outline-none"
               >
-                <span className="game-unskew flex items-center gap-2">
-                  <GiChest
-                    className="w-4 h-4"
-                    style={{ color: accentColor }}
-                  />
+                <span className="p-unskew flex items-center gap-2">
+                  <GiChest className="w-4 h-4" />
                   <span>
                     {isOwner ? "Open Vault" : "View Vault"}
                   </span>
                 </span>
-                <IconArrowRight className="game-unskew w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-[color,transform] duration-150" />
+                <IconArrowRight className="p-unskew w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-150" />
               </button>
             </div>
           </aside>
 
           <div className="flex-1 flex flex-col min-w-0 gap-5">
             <div
-              className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar shrink-0 pb-1 px-0.5"
+              className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar shrink-0 py-2 px-1.5"
               role="tablist"
               aria-label="Profile sections"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "board"}
-                onClick={() => {
-                  triggerHaptic("light");
-                  setActiveTab("board");
-                }}
-                className={`game-skew shrink-0 px-4 py-2 rounded-[2px] text-[12px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 flex items-center cursor-pointer focus-visible:outline-none border ${
-                  activeTab === "board"
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-input text-muted-foreground hover:text-foreground hover:bg-muted border-border"
-                }`}
-              >
-                <span className="game-unskew flex items-center gap-2 whitespace-nowrap">
-                  <GiMegaphone className="w-3.5 h-3.5" />
-                  <span>Ads</span>
-                  {isAdHistoryVisibleToVisitor && (
-                    <span className="px-1.5 py-0.5 rounded-[2px] bg-black/25 text-[10px] font-mono not-italic leading-none">
-                      {userAdHistory.length}
+              {(
+                [
+                  {
+                    id: "board",
+                    label: "Ads",
+                    icon: <GiMegaphone className="w-3.5 h-3.5" />,
+                    count: isAdHistoryVisibleToVisitor ? userAdHistory.length : null,
+                  },
+                  {
+                    id: "wishlist",
+                    label: "Wishlist",
+                    icon: <GiSpikedHalo className="w-3.5 h-3.5" />,
+                    count: isWishlistVisibleToVisitor ? activeWishlistItems.length : null,
+                  },
+                  {
+                    id: "journal",
+                    label: "Journal",
+                    icon: <GiTrophyCup className="w-3.5 h-3.5" />,
+                    count: isOwner ? tradeJournal.length : null,
+                  },
+                  ...(isOwner
+                    ? [
+                        {
+                          id: "settings" as const,
+                          label: "Settings",
+                          icon: <IconSliders className="w-3.5 h-3.5" />,
+                          count: null,
+                        },
+                      ]
+                    : []),
+                ] as const
+              ).map((tab, tIdx) => {
+                const active = activeTab === tab.id;
+                const tilt =
+                  tIdx % 2 === 0
+                    ? "md:-rotate-[1.6deg] md:translate-y-0"
+                    : "md:rotate-[1.3deg] md:translate-y-0.5";
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      triggerHaptic("light");
+                      setActiveTab(tab.id);
+                    }}
+                    className={`relative p-skew shrink-0 px-4 py-2 text-[11.5px] font-black italic uppercase tracking-wider flex items-center cursor-pointer focus-visible:outline-none border transition-[transform,color,border-color,box-shadow] duration-150 ${
+                      active
+                        ? "text-background border-foreground p-hard-shadow-sm md:-rotate-[1.4deg] md:-translate-y-0.5 scale-[1.03] z-20"
+                        : `${tilt} bg-card text-muted-foreground hover:text-foreground hover:border-foreground hover:rotate-0 hover:-translate-y-0.5 border-border-strong`
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="profile-tab-plate"
+                        transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                        className="absolute inset-0 bg-foreground"
+                      />
+                    )}
+                    <span className="p-unskew relative z-10 flex items-center gap-2 whitespace-nowrap leading-none">
+                      {tab.icon}
+                      <span>{tab.label}</span>
+                      {tab.count !== null && (
+                        <span
+                          className={`px-1.5 py-0.5 text-[9.5px] font-mono not-italic leading-none tabular-nums ${
+                            active
+                              ? "bg-background/20 text-background"
+                              : "bg-background border border-border text-muted-foreground"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "wishlist"}
-                onClick={() => {
-                  triggerHaptic("light");
-                  setActiveTab("wishlist");
-                }}
-                className={`game-skew shrink-0 px-4 py-2 rounded-[2px] text-[12px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 flex items-center cursor-pointer focus-visible:outline-none border ${
-                  activeTab === "wishlist"
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-input text-muted-foreground hover:text-foreground hover:bg-muted border-border"
-                }`}
-              >
-                <span className="game-unskew flex items-center gap-2 whitespace-nowrap">
-                  <GiSpikedHalo className="w-3.5 h-3.5" />
-                  <span>Wishlist</span>
-                  {isWishlistVisibleToVisitor && (
-                    <span className="px-1.5 py-0.5 rounded-[2px] bg-black/25 text-[10px] font-mono not-italic leading-none">
-                      {activeWishlistItems.length}
-                    </span>
-                  )}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "journal"}
-                onClick={() => {
-                  triggerHaptic("light");
-                  setActiveTab("journal");
-                }}
-                className={`game-skew shrink-0 px-4 py-2 rounded-[2px] text-[12px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 flex items-center cursor-pointer focus-visible:outline-none border ${
-                  activeTab === "journal"
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-input text-muted-foreground hover:text-foreground hover:bg-muted border-border"
-                }`}
-              >
-                <span className="game-unskew flex items-center gap-2 whitespace-nowrap">
-                  <GiTrophyCup className="w-3.5 h-3.5" />
-                  <span>Journal</span>
-                  {isOwner && (
-                    <span className="px-1.5 py-0.5 rounded-[2px] bg-black/25 text-[10px] font-mono not-italic leading-none">
-                      {tradeJournal.length}
-                    </span>
-                  )}
-                </span>
-              </button>
-
-              {isOwner && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "settings"}
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setActiveTab("settings");
-                  }}
-                  className={`game-skew shrink-0 px-4 py-2 rounded-[2px] text-[12px] font-black italic uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 flex items-center cursor-pointer focus-visible:outline-none border ${
-                    activeTab === "settings"
-                      ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                      : "bg-input text-muted-foreground hover:text-foreground hover:bg-muted border-border"
-                  }`}
-                >
-                  <span className="game-unskew flex items-center gap-2 whitespace-nowrap">
-                    <IconSliders className="w-3.5 h-3.5" />
-                    <span>Settings</span>
-                  </span>
-                </button>
-              )}
+                  </button>
+                );
+              })}
             </div>
 
             {activeTab === "board" && (
@@ -2045,15 +2053,15 @@ export function ProfileChannel() {
                             triggerHaptic("light");
                             setAdFilter(f.id as any);
                           }}
-                          className={`game-skew px-3 py-1.5 rounded-[2px] text-[11px] font-black italic uppercase tracking-wider flex items-center transition-colors cursor-pointer border ${
+                          className={`p-skew p-hard-press px-3 py-1.5 text-[10.5px] font-black italic uppercase tracking-wider flex items-center cursor-pointer border ${
                             active
-                              ? "bg-primary text-primary-foreground border-primary"
-                              : "bg-input text-muted-foreground hover:text-foreground border-border"
+                              ? "bg-foreground text-background border-foreground"
+                              : "bg-card text-muted-foreground hover:text-foreground hover:border-foreground border-border-strong"
                           }`}
                         >
-                          <span className="game-unskew flex items-center gap-1.5">
+                          <span className="p-unskew flex items-center gap-1.5">
                             <span>{f.label}</span>
-                            <span className="font-mono text-[10px] opacity-80">
+                            <span className="font-mono text-[10px] opacity-80 tabular-nums">
                               {f.count}
                             </span>
                           </span>
@@ -2068,57 +2076,61 @@ export function ProfileChannel() {
                       onClick={() =>
                         handleToggleProfilePrivacy("ad_history_public")
                       }
-                      className={`game-skew game-sheen px-3 py-1.5 rounded-[2px] text-[11px] font-black italic uppercase tracking-wider flex items-center transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95 ${
-                        profileData.ad_history_public ?? true
-                          ? "bg-[#23a559] hover:bg-[#1f934f] text-white"
-                          : "bg-[#d97706] hover:bg-[#b45309] text-white"
-                      }`}
+                      className="p-skew p-hard-press px-3 py-1.5 text-[10.5px] font-mono font-bold uppercase tracking-wider flex items-center cursor-pointer shrink-0 bg-card border border-border-strong hover:border-foreground text-foreground"
                       title="Control whether visitors can view your Ad History"
                     >
-                      {profileData.ad_history_public ?? true ? (
-                        <GiWorld className="w-3.5 h-3.5 text-white shrink-0" />
-                      ) : (
-                        <GiPadlock className="w-3.5 h-3.5 text-white shrink-0" />
-                      )}
-                      <span>
-                        {profileData.ad_history_public ?? true
-                          ? "History: Public"
-                          : "History: Private (Only You)"}
+                      <span className="p-unskew flex items-center gap-1.5">
+                        <span
+                          className={`w-1.5 h-1.5 rotate-45 shrink-0 ${
+                            profileData.ad_history_public ?? true
+                              ? "bg-success"
+                              : "bg-warning"
+                          }`}
+                        />
+                        {profileData.ad_history_public ?? true ? (
+                          <GiWorld className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <GiPadlock className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>
+                          {profileData.ad_history_public ?? true
+                            ? "History: Public"
+                            : "History: Private"}
+                        </span>
                       </span>
                     </button>
                   )}
                 </div>
 
                 {!isAdHistoryVisibleToVisitor ? (
-                  <div className="bg-card border border-border rounded-[8px] p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[280px]">
-                    <div className="w-10 h-10 rounded-full bg-popover border border-border flex items-center justify-center text-muted-foreground mb-1">
-                      <IconLock locked className="w-5 h-5" />
+                  <div className="bg-card border border-dashed border-border-strong p-cut-sm p-halftone p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[260px]">
+                    <div className="p-skew w-10 h-10 bg-background border border-border-strong flex items-center justify-center text-muted-foreground mb-1">
+                      <IconLock locked className="w-4 h-4 p-unskew" />
                     </div>
-                    <h3 className="text-[16px] text-foreground">
+                    <h3 className="text-[15px] font-black italic uppercase text-foreground">
                       Ad History is Private
                     </h3>
-                    <p className="text-[13px] text-muted-foreground max-w-sm">
-                      {profileData.username} has chosen to keep their trading
-                      ad history private.
+                    <p className="text-[12.5px] font-mono text-muted-foreground max-w-sm">
+                      {profileData.username} has chosen to keep their trading ad history private.
                     </p>
                   </div>
                 ) : showHistorySkeleton ? (
                   <AdHistorySkeletonList count={2} />
                 ) : filteredAdHistory.length === 0 ? (
-                  <div className="bg-card border border-border rounded-[8px] p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[280px]">
-                    <GiMegaphone className="w-10 h-10 text-muted-foreground opacity-40" />
-                    <h3 className="text-[16px] text-foreground">
+                  <div className="bg-card border border-dashed border-border-strong p-cut-sm p-halftone p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[260px]">
+                    <GiMegaphone className="w-9 h-9 text-muted-foreground/50" />
+                    <h3 className="text-[15px] font-black italic uppercase text-foreground">
                       No Trade Ads Found
                     </h3>
-                    <p className="text-[13px] text-muted-foreground max-w-sm">
+                    <p className="text-[12.5px] font-mono text-muted-foreground max-w-sm">
                       {adFilter === "all"
                         ? "No trade listings have been posted yet."
                         : `No ${adFilter} trade ads in history.`}
                     </p>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-4">
-                    {filteredAdHistory.map((ad) => {
+                  <div className="flex flex-col gap-4 px-0.5">
+                    {filteredAdHistory.map((ad, adIdx) => {
                       const remaining = formatRemainingTime(ad.expires_at);
                       const isLive = remaining !== null;
                       const isPrivateAd = privateAdSet.has(ad.id);
@@ -2130,17 +2142,18 @@ export function ProfileChannel() {
                       const isInventory = ad.ad_type === "inventory";
 
                       let typeLabel = "Specific Trade";
-                      let typeStyle =
-                        "bg-[#5865F2] text-white border-[#5865F2]/40 shadow-xs";
+                      let typeDot = "bg-foreground";
                       if (isInventory) {
                         typeLabel = "Vault Showcase";
-                        typeStyle =
-                          "bg-[#8b5cf6] text-white border-[#8b5cf6]/40 shadow-xs";
+                        typeDot = "bg-purple-400";
                       } else if (isTakingOffers) {
                         typeLabel = "Taking Offers";
-                        typeStyle =
-                          "bg-[#d97706] text-white border-[#f59e0b]/40 shadow-xs";
+                        typeDot = "bg-amber-400";
                       }
+                      const tilt =
+                        adIdx % 2 === 0
+                          ? "md:-rotate-[0.28deg]"
+                          : "md:rotate-[0.28deg]";
 
                       const totalGiveVal = ad.give_items.reduce((acc, i) => {
                         const m = ALL_UNITS.find((u) => u.id === i.id);
@@ -2161,47 +2174,53 @@ export function ProfileChannel() {
                       return (
                         <div
                           key={ad.id}
-                          className={`game-chamfer bg-card border-2 p-5 flex flex-col gap-4 transition-colors ${
+                          className={`relative p-cut-sm bg-card border overflow-hidden p-hard-shadow-sm flex flex-col p-zine-hover ${tilt} ${
                             isLive
-                              ? "border-border"
-                              : "border-border/70 opacity-95"
+                              ? "border-border-strong"
+                              : "border-border/80 opacity-95"
                           }`}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-border/60">
-                            <div className="flex items-center gap-2 flex-wrap">
+                          {/* Subtle giant ghost ad index number in background */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none select-none hidden sm:block absolute right-3 bottom-[-10px] font-mono text-[64px] font-black italic leading-none p-ghost-num opacity-18 z-0"
+                          >
+                            {String(adIdx + 1).padStart(2, "0")}
+                          </span>
+
+                          {/* Clean Single-Row Header on Desktop (metadata left, quiet actions right) */}
+                          <div className="relative z-10 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5 px-4 py-2.5 bg-background p-halftone border-b border-border-strong">
+                            <div className="flex items-center gap-2 min-w-0 flex-wrap">
                               {isLive ? (
-                                <span className="game-skew inline-flex items-center px-2.5 py-0.5 rounded-[2px] bg-[#23a559] text-white text-[10.5px] font-mono font-bold uppercase tracking-wider shadow-xs">
-                                  <span className="game-unskew flex items-center gap-1.5 game-text-outline">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                    LIVE · {remaining}
+                                <span className="p-skew inline-flex items-center px-2 py-0.5 bg-card border border-border-strong text-foreground text-[9.5px] font-mono font-black uppercase tracking-wider shrink-0">
+                                  <span className="p-unskew flex items-center gap-1.5 leading-none">
+                                    <span className="w-1.5 h-1.5 rotate-45 bg-emerald-500" />
+                                    {remaining}
                                   </span>
                                 </span>
                               ) : (
-                                <span className="game-skew inline-flex items-center px-2.5 py-0.5 rounded-[2px] bg-[#475569] text-white text-[10.5px] font-mono font-bold uppercase tracking-wider shadow-xs">
-                                  <span className="game-unskew game-text-outline">
-                                    EXPIRED · {formatTimeAgo(ad.created_at)}
+                                <span className="p-skew inline-flex items-center px-2 py-0.5 bg-card border border-border text-muted-foreground text-[9.5px] font-mono font-black uppercase tracking-wider shrink-0">
+                                  <span className="p-unskew leading-none">
+                                    EXP · {formatTimeAgo(ad.created_at)}
                                   </span>
                                 </span>
                               )}
 
-                              <span
-                                className={`game-skew text-[10.5px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[2px] ${typeStyle}`}
-                              >
-                                <span className="game-unskew block game-text-outline">
+                              <span className="p-skew text-[9.5px] font-mono font-black uppercase tracking-wider px-2 py-0.5 bg-card border border-border-strong text-foreground shrink-0">
+                                <span className="p-unskew flex items-center gap-1.5 leading-none">
+                                  <span className={`w-1.5 h-1.5 rotate-45 ${typeDot}`} />
                                   {typeLabel}
                                 </span>
                               </span>
 
-                              <span className="text-[12px] font-mono text-muted-foreground">
-                                Offer:{" "}
+                              <span className="text-[11px] font-mono text-muted-foreground tabular-nums truncate">
                                 <strong className="text-foreground">
                                   {totalGiveVal.toLocaleString()}
                                 </strong>
                                 {totalGetVal > 0 && (
                                   <>
-                                    {" "}
-                                    · Request:{" "}
-                                    <strong className="text-primary">
+                                    {" "}→{" "}
+                                    <strong className="text-foreground">
                                       {totalGetVal.toLocaleString()}
                                     </strong>
                                   </>
@@ -2209,18 +2228,18 @@ export function ProfileChannel() {
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 shrink-0 px-0.5">
                               <button
                                 type="button"
                                 onClick={() =>
                                   handleLoadAdIntoCalculator(ad)
                                 }
-                                className="h-7 px-2.5 rounded-[4px] bg-[#475569] hover:bg-[#334155] border border-white/20 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                className="p-skew p-hard-press px-2 py-1 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-muted-foreground hover:text-foreground text-[9.5px] font-black uppercase tracking-wider cursor-pointer shrink-0"
                                 title="Load these units into the Trade Analyzer"
                               >
-                                <GiAbacus className="w-3.5 h-3.5 shrink-0" />
-                                <span className="leading-none">
-                                  Calculator
+                                <span className="p-unskew flex items-center gap-1 leading-none">
+                                  <GiAbacus className="w-3 h-3 shrink-0" />
+                                  <span>Calc</span>
                                 </span>
                               </button>
 
@@ -2233,12 +2252,12 @@ export function ProfileChannel() {
                                     currentUser?.id
                                   );
                                 }}
-                                className="h-7 px-2.5 rounded-[4px] bg-[#5865F2] hover:bg-[#4752c4] border border-[#5865F2]/40 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                className="p-skew p-hard-press px-2.5 py-1 bg-card hover:bg-foreground hover:text-background border border-foreground/75 hover:border-foreground text-foreground text-[9.5px] font-black uppercase tracking-wider cursor-pointer shrink-0"
                                 title="View discussion, comments, and trade analytics for this listing"
                               >
-                                <GiChatBubble className="w-3.5 h-3.5 shrink-0 text-white" />
-                                <span className="leading-none">
-                                  Discussion
+                                <span className="p-unskew flex items-center gap-1 leading-none">
+                                  <GiChatBubble className="w-3 h-3 shrink-0" />
+                                  <span>Discuss</span>
                                 </span>
                               </button>
 
@@ -2249,24 +2268,22 @@ export function ProfileChannel() {
                                     onClick={() =>
                                       handleToggleSingleAdPrivacy(ad.id)
                                     }
-                                    className={`h-7 px-2.5 rounded-[4px] border text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95 shrink-0 ${
-                                      isPrivateAd
-                                        ? "bg-[#d97706] hover:bg-[#b45309] text-white border-[#f59e0b]/40"
-                                        : "bg-[#23a559] hover:bg-[#1f934f] text-white border-[#23a559]/40"
-                                    }`}
+                                    className="p-skew p-hard-press px-2 py-1 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[9.5px] font-black uppercase tracking-wider cursor-pointer shrink-0"
                                     title={
                                       isPrivateAd
                                         ? "Hidden from visitors. Click to make Public."
                                         : "Visible to visitors. Click to make Private."
                                     }
                                   >
-                                    {isPrivateAd ? (
-                                      <GiPadlock className="w-3.5 h-3.5 text-white shrink-0" />
-                                    ) : (
-                                      <GiWorld className="w-3.5 h-3.5 text-white shrink-0" />
-                                    )}
-                                    <span className="leading-none">
-                                      {isPrivateAd ? "Private" : "Public"}
+                                    <span className="p-unskew flex items-center gap-1 leading-none">
+                                      <span
+                                        className={`w-1.5 h-1.5 rotate-45 ${
+                                          isPrivateAd ? "bg-amber-400" : "bg-emerald-500"
+                                        }`}
+                                      />
+                                      <span className="hidden sm:inline">
+                                        {isPrivateAd ? "Priv" : "Pub"}
+                                      </span>
                                     </span>
                                   </button>
 
@@ -2275,46 +2292,44 @@ export function ProfileChannel() {
                                       type="button"
                                       size="sm"
                                       variant="default"
+                                      preserveTransform
                                       isLoading={repostingAdId === ad.id}
                                       onClick={() => handleRepostAd(ad)}
-                                      className="h-7 px-2.5 rounded-[4px] bg-[#5865F2] hover:bg-[#4752c4] border border-[#5865F2]/40 text-white font-bold text-[11px] inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
+                                      className="p-skew p-hard-press px-2 py-1 h-auto bg-card hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground text-foreground font-black uppercase text-[9.5px] tracking-wider shrink-0 cursor-pointer"
                                       title="Repost this trade to the live Trading Board for 24 hours"
                                     >
-                                      <GiCycle className="w-3.5 h-3.5 shrink-0" />
-                                      <span className="leading-none">
-                                        Repost
+                                      <span className="p-unskew flex items-center gap-1 leading-none">
+                                        <GiCycle className="w-3 h-3 shrink-0" />
+                                        <span>Repost</span>
                                       </span>
                                     </AsyncButton>
                                   )}
 
                                   {confirmDeleteAdId === ad.id ? (
-                                    <div className="h-7 inline-flex items-center gap-1 bg-[#ef4444] border border-[#ef4444]/40 rounded-[4px] px-1 shadow-xs text-white shrink-0">
+                                    <div className="p-skew inline-flex items-center gap-1 bg-[#b91c1c] border border-[#f87171]/60 px-2 py-1 text-white shrink-0">
                                       <AsyncButton
                                         type="button"
                                         size="sm"
                                         variant="destructive"
-                                        isLoading={
-                                          deletingAdId === ad.id
-                                        }
+                                        preserveTransform
+                                        isLoading={deletingAdId === ad.id}
                                         onClick={() =>
                                           handleDeleteAdFromHistory(ad.id)
                                         }
-                                        className="h-6 px-1.5 text-[11px] font-bold text-white leading-none border-transparent bg-transparent hover:bg-white/10"
+                                        className="h-auto p-0 text-[9.5px] font-black uppercase text-white leading-none border-transparent bg-transparent hover:underline"
                                       >
-                                        Confirm Delete
+                                        <span className="p-unskew block">Del</span>
                                       </AsyncButton>
-                                      <span className="text-white/60">
-                                        ·
-                                      </span>
+                                      <span className="text-white/60 p-unskew text-[9.5px]">/</span>
                                       <button
                                         type="button"
                                         disabled={deletingAdId === ad.id}
                                         onClick={() =>
                                           setConfirmDeleteAdId(null)
                                         }
-                                        className="text-[11px] font-bold text-white/90 hover:underline px-1 cursor-pointer leading-none disabled:opacity-50"
+                                        className="text-[9.5px] font-black uppercase text-white/90 hover:underline px-0.5 cursor-pointer leading-none disabled:opacity-50"
                                       >
-                                        Cancel
+                                        <span className="p-unskew block">No</span>
                                       </button>
                                     </div>
                                   ) : (
@@ -2323,11 +2338,11 @@ export function ProfileChannel() {
                                       onClick={() =>
                                         setConfirmDeleteAdId(ad.id)
                                       }
-                                      className="w-7 h-7 inline-flex items-center justify-center rounded-[4px] bg-[#ef4444] hover:bg-[#dc2626] border border-[#ef4444]/40 text-white transition-colors cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                      className="p-skew w-7 h-[22px] inline-flex items-center justify-center bg-card hover:bg-[#b91c1c] border border-border-strong hover:border-[#f87171]/60 text-muted-foreground hover:text-white transition-colors cursor-pointer shrink-0"
                                       title="Delete ad permanently"
                                       aria-label="Delete ad"
                                     >
-                                      <GiTrashCan className="w-3.5 h-3.5 shrink-0" />
+                                      <GiTrashCan className="w-3 h-3 p-unskew shrink-0" />
                                     </button>
                                   )}
                                 </>
@@ -2335,34 +2350,24 @@ export function ProfileChannel() {
                             </div>
                           </div>
 
-                          {ad.note && (
-                            <div className="px-3 py-1.5 text-[12.5px] text-foreground/90 bg-popover/60 border border-border rounded-[4px]">
-                              "{ad.note}"
-                            </div>
-                          )}
+                          <div className="relative z-10 p-4 flex flex-col gap-3.5">
+                            {ad.note && (
+                              <div className="px-3 py-1.5 text-[12.5px] text-foreground/90 bg-background/70 border border-border-strong rounded-[2px] italic">
+                                &ldquo;{ad.note}&rdquo;
+                              </div>
+                            )}
 
-                          {isInventory ? (
-                            <AdItemGrid
-                              items={ad.give_items}
-                              ALL_UNITS={ALL_UNITS}
-                              label="Showcase Units"
-                              labelColor="var(--muted-foreground)"
-                              onInspectUnit={(uid) =>
-                                openHistoryModal(uid, "value")
-                              }
-                            />
-                          ) : isTakingOffers ? (
-                            <AdItemGrid
-                              items={ad.give_items}
-                              ALL_UNITS={ALL_UNITS}
-                              label="Offering"
-                              labelColor="var(--warning)"
-                              onInspectUnit={(uid) =>
-                                openHistoryModal(uid, "value")
-                              }
-                            />
-                          ) : (
-                            <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] gap-4 items-start">
+                            {isInventory ? (
+                              <AdItemGrid
+                                items={ad.give_items}
+                                ALL_UNITS={ALL_UNITS}
+                                label="Showcase Units"
+                                labelColor="var(--muted-foreground)"
+                                onInspectUnit={(uid) =>
+                                  openHistoryModal(uid, "value")
+                                }
+                              />
+                            ) : isTakingOffers ? (
                               <AdItemGrid
                                 items={ad.give_items}
                                 ALL_UNITS={ALL_UNITS}
@@ -2372,22 +2377,34 @@ export function ProfileChannel() {
                                   openHistoryModal(uid, "value")
                                 }
                               />
-                              <div className="hidden xl:flex items-center justify-center self-center">
-                                <span className="game-skew px-2 py-1 rounded-[2px] bg-primary/15 border border-primary/40 text-primary text-[10px] font-black italic">
-                                  <span className="game-unskew block leading-none">VS</span>
-                                </span>
+                            ) : (
+                              <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] gap-4 items-start">
+                                <AdItemGrid
+                                  items={ad.give_items}
+                                  ALL_UNITS={ALL_UNITS}
+                                  label="Offering"
+                                  labelColor="var(--warning)"
+                                  onInspectUnit={(uid) =>
+                                    openHistoryModal(uid, "value")
+                                  }
+                                />
+                                <div className="hidden xl:flex items-center justify-center self-center">
+                                  <span className="game-diamond w-7 h-7 bg-foreground text-background flex items-center justify-center text-[9.5px] font-black italic shadow-sm">
+                                    <span className="game-undiamond leading-none">VS</span>
+                                  </span>
+                                </div>
+                                <AdItemGrid
+                                  items={ad.get_items}
+                                  ALL_UNITS={ALL_UNITS}
+                                  label="Requesting"
+                                  labelColor="var(--foreground)"
+                                  onInspectUnit={(uid) =>
+                                    openHistoryModal(uid, "value")
+                                  }
+                                />
                               </div>
-                              <AdItemGrid
-                                items={ad.get_items}
-                                ALL_UNITS={ALL_UNITS}
-                                label="Requesting"
-                                labelColor="var(--primary)"
-                                onInspectUnit={(uid) =>
-                                  openHistoryModal(uid, "value")
-                                }
-                              />
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </div>
                       );
                     })}
@@ -2398,15 +2415,19 @@ export function ProfileChannel() {
 
             {activeTab === "wishlist" && (
               <div className="flex flex-col gap-4 animate-fade-in">
-                <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col gap-3">
+                <div className="bg-card border border-border-strong p-cut-sm p-halftone p-4 flex flex-col gap-3 p-hard-shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-col gap-0.5">
-                      <h3 className="text-[14px] text-foreground">
+                      <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                        <span>Wishlist</span>
+                      </div>
+                      <h3 className="text-[17px] font-black italic uppercase tracking-tight text-foreground leading-none">
                         Target Wishlist
                       </h3>
-                      <span className="text-[12px] font-mono text-muted-foreground">
+                      <span className="text-[11px] font-mono text-muted-foreground tabular-nums mt-0.5">
                         {isWishlistVisibleToVisitor
-                          ? `${activeWishlistItems.length} hunted units · Total Value: ${totalWishlistValue.toLocaleString()}`
+                          ? `${activeWishlistItems.length} units / ${totalWishlistValue.toLocaleString()} val`
                           : "Wishlist hidden from visitors"}
                       </span>
                     </div>
@@ -2417,26 +2438,31 @@ export function ProfileChannel() {
                         onClick={() =>
                           handleToggleProfilePrivacy("wishlist_public")
                         }
-                        className={`px-3 py-1.5 rounded-[6px] border text-[12px] flex items-center gap-2 transition-colors cursor-pointer font-bold shadow-xs ${
-                          profileData.wishlist_public ?? true
-                            ? "bg-[#23a559] text-white border-[#23a559]/40 hover:bg-[#1f934f]"
-                            : "bg-[#d97706] text-white border-[#f59e0b]/40 hover:bg-[#b45309]"
-                        }`}
+                        className="p-skew p-hard-press px-3 py-1.5 bg-card border border-border-strong hover:border-foreground text-foreground text-[10px] font-mono font-black uppercase tracking-wider flex items-center cursor-pointer"
                       >
-                        <IconLock
-                          locked={!(profileData.wishlist_public ?? true)}
-                        />
-                        <span>
-                          {profileData.wishlist_public ?? true
-                            ? "Wishlist: Public"
-                            : "Wishlist: Private"}
+                        <span className="p-unskew flex items-center gap-1.5 leading-none">
+                          <span
+                            className={`w-1.5 h-1.5 rotate-45 shrink-0 ${
+                              profileData.wishlist_public ?? true
+                                ? "bg-emerald-500"
+                                : "bg-amber-400"
+                            }`}
+                          />
+                          <IconLock
+                            locked={!(profileData.wishlist_public ?? true)}
+                          />
+                          <span>
+                            {profileData.wishlist_public ?? true
+                              ? "Public"
+                              : "Private"}
+                          </span>
                         </span>
                       </button>
                     )}
                   </div>
 
                   {isOwner && currentUser && (
-                    <div className="pt-2 border-t border-border flex flex-col gap-2">
+                    <div className="pt-2.5 border-t border-border-strong flex flex-col gap-2.5">
                       <div className="relative">
                         <input
                           id="profile-wishlist-search"
@@ -2446,8 +2472,8 @@ export function ProfileChannel() {
                           onChange={(e) =>
                             setWishlistSearch(e.target.value)
                           }
-                          placeholder="Search any unit to add to your Target Wishlist…"
-                          className="w-full bg-popover border border-border rounded-[6px] px-3.5 py-2 text-[12.5px] text-foreground outline-none focus:border-primary transition-colors"
+                          placeholder="Search any unit to add to your Target Wishlist..."
+                          className="w-full bg-background border border-border-strong rounded-[2px] px-3.5 py-2 font-mono text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground transition-colors"
                         />
                         {wishlistSearch && (
                           <button
@@ -2462,7 +2488,7 @@ export function ProfileChannel() {
                       </div>
 
                       {wishlistSearchResults.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-0.5">
                           {wishlistSearchResults.map((unit) => (
                             <button
                               key={unit.id}
@@ -2474,14 +2500,14 @@ export function ProfileChannel() {
                                 useToastStore
                                   .getState()
                                   .addToast(
-                                    `Added ${unit.name} to your Target Wishlist!`,
+                                    `Added ${unit.name} to your Target Wishlist.`,
                                     "success"
                                   );
                               }}
-                              className="flex items-center justify-between gap-2 p-2 rounded-[6px] bg-popover hover:bg-muted border border-border text-left transition-colors cursor-pointer"
+                              className="flex items-center justify-between gap-2 p-2 rounded-[2px] bg-background hover:bg-popover border border-border-strong hover:border-foreground text-left transition-colors cursor-pointer"
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <div className="w-8 h-8 rounded-[4px] bg-muted overflow-hidden shrink-0 relative border border-border">
+                                <div className="w-8 h-8 rounded-[2px] bg-muted overflow-hidden shrink-0 relative border border-border-strong">
                                   <UnitAvatar
                                     unitId={unit.id}
                                     unitName={unit.name}
@@ -2491,10 +2517,10 @@ export function ProfileChannel() {
                                   />
                                 </div>
                                 <div className="flex flex-col min-w-0">
-                                  <span className="text-[12px] text-foreground truncate">
+                                  <span className="text-[11.5px] font-black italic uppercase text-foreground truncate">
                                     {unit.name}
                                   </span>
-                                  <span className="text-[10.5px] font-mono text-muted-foreground">
+                                  <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
                                     {unit.value === "owner"
                                       ? "O/C"
                                       : getUnitConservativeValue(
@@ -2503,8 +2529,8 @@ export function ProfileChannel() {
                                   </span>
                                 </div>
                               </div>
-                              <span className="text-[11px] font-bold text-white px-2 py-0.5 rounded-[4px] bg-[#5865F2] border border-[#5865F2]/40 shrink-0 shadow-xs">
-                                + Add
+                              <span className="p-skew text-[9.5px] font-mono font-black uppercase text-background px-2 py-0.5 bg-foreground border border-foreground shrink-0">
+                                <span className="p-unskew block leading-none">+ Add</span>
                               </span>
                             </button>
                           ))}
@@ -2515,30 +2541,29 @@ export function ProfileChannel() {
                 </div>
 
                 {!isWishlistVisibleToVisitor ? (
-                  <div className="bg-card border border-border rounded-[8px] p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[280px]">
-                    <div className="w-10 h-10 rounded-full bg-popover border border-border flex items-center justify-center text-muted-foreground mb-1">
-                      <IconLock locked className="w-5 h-5" />
+                  <div className="bg-card border border-dashed border-border-strong p-cut-sm p-halftone p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[260px]">
+                    <div className="p-skew w-10 h-10 bg-background border border-border-strong flex items-center justify-center text-muted-foreground mb-1">
+                      <IconLock locked className="w-4 h-4 p-unskew" />
                     </div>
-                    <h3 className="text-[16px] text-foreground">
+                    <h3 className="text-[15px] font-black italic uppercase text-foreground">
                       Target Wishlist is Private
                     </h3>
-                    <p className="text-[13px] text-muted-foreground max-w-sm">
-                      {profileData.username} has set their Target Wishlist to
-                      private.
+                    <p className="text-[12.5px] font-mono text-muted-foreground max-w-sm">
+                      {profileData.username} has set their Target Wishlist to private.
                     </p>
                   </div>
                 ) : showWishlistSkeleton &&
                   activeWishlistItems.length === 0 ? (
                   <WishlistGridSkeleton count={6} />
                 ) : activeWishlistItems.length === 0 ? (
-                  <div className="bg-card border border-border rounded-[8px] p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[280px]">
-                    <GiSpikedHalo className="w-10 h-10 text-muted-foreground opacity-40" />
-                    <h3 className="text-[16px] text-foreground">
+                  <div className="bg-card border border-dashed border-border-strong p-cut-sm p-halftone p-12 text-center flex flex-col items-center justify-center gap-2 min-h-[260px]">
+                    <GiSpikedHalo className="w-9 h-9 text-muted-foreground/50" />
+                    <h3 className="text-[15px] font-black italic uppercase text-foreground">
                       Empty Target Wishlist
                     </h3>
-                    <p className="text-[13px] text-muted-foreground max-w-sm">
+                    <p className="text-[12.5px] font-mono text-muted-foreground max-w-sm">
                       {isOwner
-                        ? "Use the search bar above to add units you are actively hunting for."
+                        ? "Use the search bar above to add units you are hunting for."
                         : "This trader hasn't listed any target units yet."}
                     </p>
                   </div>
@@ -2570,8 +2595,8 @@ export function ProfileChannel() {
                       return (
                         <div
                           key={item.id}
-                          className="group relative flex flex-col h-full bg-card game-chamfer border-[3px] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:shadow-xl overflow-hidden min-w-0"
-                          style={{ borderColor: `${tierColor}45` }}
+                          className="group relative flex flex-col h-full bg-card game-chamfer border-2 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:shadow-[0_14px_28px_-10px_rgba(0,0,0,0.65)] overflow-hidden min-w-0"
+                          style={{ borderColor: `${tierColor}55` }}
                         >
                           {/* Portrait Section */}
                           <div
@@ -2589,14 +2614,14 @@ export function ProfileChannel() {
                             />
 
                             {/* Bottom vignette blending portrait into nameplate */}
-                            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none z-20" />
+                            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/75 to-transparent pointer-events-none z-20" />
 
                             {/* Top-right skewed Obtainability + Remove */}
-                            <div className="absolute top-2 right-2.5 z-30 flex items-center gap-1.5">
-                              <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+                            <div className="absolute top-2 right-2 z-30 flex items-center gap-1.5">
+                              <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/90 border border-white/15 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
                                 <span className="game-unskew flex items-center gap-1.5">
                                   <span
-                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                    className={`w-1.5 h-1.5 rotate-45 shrink-0 ${
                                       obtainability === "UNOB"
                                         ? "bg-[#ef4444]"
                                         : "bg-[#22c55e]"
@@ -2616,7 +2641,7 @@ export function ProfileChannel() {
                                     triggerHaptic("light");
                                     toggleWishlist(currentUser.id, master.id);
                                   }}
-                                  className="rounded-full bg-[#0a0a0a]/85 hover:bg-[#ef4444] text-white/80 hover:text-white p-1 transition-colors cursor-pointer shrink-0 shadow-sm"
+                                  className="rounded-[2px] bg-[#0a0a0a]/90 border border-white/15 hover:bg-[#b91c1c] hover:border-[#f87171]/60 text-white/80 hover:text-white p-1 transition-colors cursor-pointer shrink-0"
                                   title="Remove from Wishlist"
                                   aria-label={`Remove ${master.name} from wishlist`}
                                 >
@@ -2627,7 +2652,7 @@ export function ProfileChannel() {
 
                             {/* Overlaid Nameplate at portrait bottom edge */}
                             <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2 z-30 pointer-events-none">
-                              <h4 className="text-[13.5px] font-black italic uppercase tracking-tight leading-tight text-white game-text-outline line-clamp-2">
+                              <h4 className="text-[13.5px] font-black italic uppercase tracking-tight leading-[1.12] text-white game-text-outline line-clamp-2">
                                 {master.name}
                               </h4>
                               {master.subtitle && (
@@ -2639,10 +2664,10 @@ export function ProfileChannel() {
                           </div>
 
                           {/* Lower Info Section */}
-                          <div className="flex flex-col flex-1 px-2.5 pt-1.5 pb-2.5 gap-2 relative z-10 bg-card overflow-hidden">
+                          <div className="flex flex-col flex-1 px-2.5 pt-2 pb-2.5 gap-2 relative z-10 bg-card overflow-hidden">
                             <div
                               aria-hidden="true"
-                              className="pointer-events-none select-none absolute -right-4 -bottom-4 opacity-[0.11] -rotate-12 z-0"
+                              className="pointer-events-none select-none absolute -right-5 -bottom-5 opacity-[0.065] -rotate-12 z-0"
                               style={{ color: tierColor }}
                             >
                               <BrandLogo className="w-28 h-28" />
@@ -2666,19 +2691,22 @@ export function ProfileChannel() {
                               </div>
                             )}
 
-                            <div className="relative z-10 mt-auto flex flex-col gap-2 pt-1 w-full">
+                            <div className="relative z-10 mt-auto flex flex-col gap-2 pt-0.5 w-full">
                               <div
-                                className="relative px-2 py-1 w-full min-w-0 cursor-pointer game-chamfer-sm"
+                                className="relative px-2.5 py-2 w-full min-w-0 cursor-pointer game-chamfer-sm border border-border/50 hover:border-border-strong transition-colors"
                                 style={{
-                                  background: `linear-gradient(90deg, ${tierColor}28 0%, ${tierColor}0a 65%, transparent 100%)`,
+                                  background: `linear-gradient(95deg, ${tierColor}22 0%, ${tierColor}08 65%, transparent 100%)`,
                                 }}
                                 onClick={() => openHistoryModal(master.id, "value")}
                               >
+                                <span className="block font-mono text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground leading-none mb-1">
+                                  Value
+                                </span>
                                 <span
-                                  className={`block w-full truncate ${
+                                  className={`block w-full truncate leading-none py-0.5 ${
                                     unitVal === "Owner's Choice"
                                       ? "text-[14px] md:text-[15px] bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent font-black italic tracking-tight"
-                                      : "text-[16px] font-black tracking-tighter tabular-nums text-foreground font-mono"
+                                      : "text-[16px] font-black tracking-tight tabular-nums text-foreground font-mono"
                                   }`}
                                 >
                                   {unitVal}
@@ -2691,28 +2719,28 @@ export function ProfileChannel() {
                                 />
                               </div>
 
-                              <div className="grid grid-cols-2 gap-2 border-t-[3px] border-border/75 pt-2 font-mono min-w-0">
+                              <div className="grid grid-cols-2 divide-x divide-border/75 border-t border-border-strong/75 pt-2 font-mono min-w-0">
                                 <button
                                   type="button"
                                   onClick={() => openHistoryModal(master.id, "rarity")}
-                                  className="text-left flex flex-col cursor-pointer hover:opacity-80 min-w-0 overflow-hidden"
+                                  className="text-left pr-2 flex flex-col cursor-pointer hover:opacity-80 min-w-0 overflow-hidden"
                                 >
-                                  <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                                  <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground truncate">
                                     Rarity
                                   </span>
-                                  <span className="text-[11px] font-black text-foreground truncate">
+                                  <span className="text-[11.5px] font-black text-foreground truncate tabular-nums mt-0.5 leading-none">
                                     {master.rarity ?? 0}
                                   </span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => openHistoryModal(master.id, "liquidity")}
-                                  className="text-left flex flex-col cursor-pointer hover:opacity-80 min-w-0 overflow-hidden"
+                                  className="text-left pl-2.5 flex flex-col cursor-pointer hover:opacity-80 min-w-0 overflow-hidden"
                                 >
-                                  <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                                  <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground truncate">
                                     Liquidity
                                   </span>
-                                  <span className="text-[11px] font-black text-foreground truncate">
+                                  <span className="text-[11.5px] font-black text-foreground truncate mt-0.5 leading-none">
                                     {master.liquidity || "Average"}
                                   </span>
                                 </button>
@@ -2767,34 +2795,54 @@ export function ProfileChannel() {
             )}
 
             {activeTab === "journal" && (
-              <div className="flex flex-col gap-4 animate-fade-in">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex flex-col gap-0.5">
-                    <h3 className="text-[16px] font-bold text-foreground">
+              <div className="flex flex-col gap-5 animate-fade-in">
+                <div className="relative p-cut-sm border border-border-strong bg-background p-halftone px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden">
+                  <span
+                    aria-hidden="true"
+                    className="hidden sm:block pointer-events-none select-none absolute right-48 -bottom-4 font-mono text-[60px] font-black italic leading-none p-ghost-num opacity-25"
+                  >
+                    LOG
+                  </span>
+                  <div className="relative z-10 flex flex-col gap-0.5 min-w-0">
+                    <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                      <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                      <span>Trade Journal</span>
+                    </div>
+                    <h3 className="text-[19px] font-black italic uppercase tracking-tight text-foreground leading-none">
                       Trade Journal
                     </h3>
-                    <p className="text-[12px] text-muted-foreground">
-                      Log your completed trades to track your long-term win
-                      rate and personal performance.
+                    <p className="text-[12px] text-muted-foreground mt-0.5">
+                      Log completed trades, track live profit drift, and review strategy performance.
                     </p>
                   </div>
                   {isOwner && (
-                    <label className="flex items-center gap-2 text-[12px] text-muted-foreground cursor-pointer bg-card px-3 py-1.5 rounded-[6px] border border-border shadow-sm">
-                      <input
-                        type="checkbox"
-                        checked={journalPublic}
-                        onChange={() => toggleJournalPrivacy()}
-                        className="rounded border-border text-primary focus:ring-primary cursor-pointer"
-                      />
-                      Make Journal Public
-                    </label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={journalPublic}
+                      onClick={() => toggleJournalPrivacy()}
+                      className={`relative z-10 p-skew p-hard-press px-3 py-1.5 border text-[10px] font-black uppercase tracking-wider cursor-pointer shrink-0 self-start sm:self-center ${
+                        journalPublic
+                          ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                          : "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
+                      }`}
+                    >
+                      <span className="p-unskew flex items-center gap-2 leading-none">
+                        <span
+                          className={`w-1.5 h-1.5 rotate-45 ${
+                            journalPublic ? "bg-emerald-500" : "bg-muted-foreground"
+                          }`}
+                        />
+                        <span>{journalPublic ? "Public Journal" : "Private Journal"}</span>
+                      </span>
+                    </button>
                   )}
                 </div>
 
                 {isOwner || journalPublic ? (
                   <TradeJournalTab />
                 ) : (
-                  <div className="text-center py-10 text-muted-foreground text-[13px]">
+                  <div className="p-cut-sm border border-border-strong bg-card p-halftone text-center py-12 text-muted-foreground font-mono text-[12px] uppercase tracking-wider">
                     This trader has kept their Trade Journal private.
                   </div>
                 )}
@@ -2803,267 +2851,208 @@ export function ProfileChannel() {
 
             {activeTab === "settings" && isOwner && (
               <div className="flex flex-col gap-5 animate-fade-in">
-                <div className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4">
-                  <div className="flex flex-col gap-0.5 border-b border-border pb-3">
-                    <h3 className="text-[14px] text-foreground">
-                      Privacy & Data Security
-                    </h3>
-                    <p className="text-[12px] text-muted-foreground">
-                      Control what other traders can see when visiting your
-                      profile or mini-popout.
-                    </p>
+                <div className="bg-card border border-border-strong p-cut-sm overflow-hidden p-hard-shadow-sm">
+                  <div className="px-5 py-3.5 bg-background p-halftone border-b border-border-strong flex items-center justify-between gap-2">
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        <span className="font-black">01</span>
+                        <span>/ Privacy & Security</span>
+                      </div>
+                      <h3 className="text-[15px] font-black italic uppercase tracking-tight text-foreground">
+                        Profile Visibility
+                      </h3>
+                    </div>
                   </div>
 
-                  <div className="flex flex-col divide-y divide-border/70">
-                    <div className="py-3 first:pt-0 flex items-center justify-between gap-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[13px] text-foreground">
-                          Public Ad History
-                        </span>
-                        <span className="text-[12px] text-muted-foreground">
-                          Allow visitors to view your posted trade history on
-                          your profile. Individual ads marked Private remain
-                          hidden.
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleToggleProfilePrivacy("ad_history_public")
-                        }
-                        className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
-                          profileData.ad_history_public ?? true
-                            ? "bg-[#23a559]"
-                            : "bg-muted border border-border"
-                        }`}
+                  <div className="p-5 flex flex-col divide-y divide-border">
+                    {(
+                      [
+                        {
+                          key: "ad_history_public" as const,
+                          title: "Public Ad History",
+                          desc: "Allow visitors to view your posted trade history. Ads marked Private stay hidden.",
+                          val: profileData.ad_history_public ?? true,
+                        },
+                        {
+                          key: "wishlist_public" as const,
+                          title: "Public Target Wishlist",
+                          desc: "Show the units you are hunting for on your public profile.",
+                          val: profileData.wishlist_public ?? true,
+                        },
+                        {
+                          key: "hide_discord_id" as const,
+                          title: "Mask Raw Discord ID",
+                          desc: "Hide your numeric Discord ID badge from your profile card.",
+                          val: Boolean(profileData.hide_discord_id),
+                        },
+                        {
+                          key: "hide_view_count" as const,
+                          title: "Hide Profile View Counter",
+                          desc: "Only you can see your view count and vault stats.",
+                          val: Boolean(profileData.hide_view_count),
+                        },
+                      ] as const
+                    ).map((item) => (
+                      <div
+                        key={item.key}
+                        className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
                       >
-                        <div
-                          className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full transition-transform ${
-                            profileData.ad_history_public ?? true
-                              ? "translate-x-5"
-                              : "translate-x-0"
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <span className="text-[12.5px] font-black uppercase tracking-wide text-foreground">
+                            {item.title}
+                          </span>
+                          <span className="text-[12px] text-muted-foreground">
+                            {item.desc}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={item.val}
+                          onClick={() => handleToggleProfilePrivacy(item.key)}
+                          className={`p-skew w-10 h-5 p-0.5 border transition-colors shrink-0 flex items-center cursor-pointer ${
+                            item.val
+                              ? "bg-foreground border-foreground justify-end"
+                              : "bg-background border-border-strong justify-start"
                           }`}
-                        />
-                      </button>
-                    </div>
-
-                    <div className="py-3 flex items-center justify-between gap-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[13px] text-foreground">
-                          Public Target Wishlist
-                        </span>
-                        <span className="text-[12px] text-muted-foreground">
-                          Show the units you are actively hunting for on your
-                          public profile.
-                        </span>
+                        >
+                          <span
+                            className={`w-3.5 h-3.5 transition-colors ${
+                              item.val ? "bg-background" : "bg-muted-foreground"
+                            }`}
+                          />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleToggleProfilePrivacy("wishlist_public")
-                        }
-                        className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
-                          profileData.wishlist_public ?? true
-                            ? "bg-[#23a559]"
-                            : "bg-muted border border-border"
-                        }`}
-                      >
-                        <div
-                          className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full transition-transform ${
-                            profileData.wishlist_public ?? true
-                              ? "translate-x-5"
-                              : "translate-x-0"
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    <div className="py-3 flex items-center justify-between gap-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[13px] text-foreground">
-                          Mask Raw Discord ID on Profile
-                        </span>
-                        <span className="text-[12px] text-muted-foreground">
-                          Hide your numeric Discord ID badge from your profile
-                          card and mini-popout.
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleToggleProfilePrivacy("hide_discord_id")
-                        }
-                        className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
-                          profileData.hide_discord_id
-                            ? "bg-primary"
-                            : "bg-muted border border-border"
-                        }`}
-                      >
-                        <div
-                          className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full transition-transform ${
-                            profileData.hide_discord_id
-                              ? "translate-x-5"
-                              : "translate-x-0"
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    <div className="py-3 last:pb-0 flex items-center justify-between gap-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-[13px] text-foreground">
-                          Hide Profile View Counter
-                        </span>
-                        <span className="text-[12px] text-muted-foreground">
-                          Only you will be able to see your view count and
-                          vault stats.
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleToggleProfilePrivacy("hide_view_count")
-                        }
-                        className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
-                          profileData.hide_view_count
-                            ? "bg-primary"
-                            : "bg-muted border border-border"
-                        }`}
-                      >
-                        <div
-                          className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full transition-transform ${
-                            profileData.hide_view_count
-                              ? "translate-x-5"
-                              : "translate-x-0"
-                          }`}
-                        />
-                      </button>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <div className="bg-card border border-border-strong p-cut-sm overflow-hidden p-hard-shadow-sm">
+                  <div className="px-5 py-3.5 bg-background p-halftone border-b border-border-strong flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-col gap-0.5">
-                      <h3 className="text-[14px] text-foreground">
-                        Appearance & Layout Density
+                      <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        <span className="font-black">02</span>
+                        <span>/ Appearance</span>
+                      </div>
+                      <h3 className="text-[15px] font-black italic uppercase tracking-tight text-foreground">
+                        Theme & Density
                       </h3>
-                      <p className="text-[12px] text-muted-foreground">
-                        Customize the global color theme and information
-                        density.
-                      </p>
                     </div>
                     <button
                       type="button"
                       onClick={openEditModal}
-                      className="px-3 py-1.5 rounded-[5px] bg-popover hover:bg-muted border border-border text-foreground text-[12px] flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="p-skew p-hard-press px-3 py-1.5 bg-card hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground text-foreground text-[10px] font-black uppercase tracking-wider cursor-pointer shrink-0"
                     >
-                      <IconEdit className="w-3.5 h-3.5" />
-                      <span>Edit Banner & Bio</span>
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        <IconEdit className="w-3 h-3" />
+                        <span>Edit Banner & Bio</span>
+                      </span>
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      {
-                        id: "dark",
-                        label: "Deep Dark",
-                        desc: "High-contrast dark mode",
-                        swatch: "#0a0a0a",
-                      },
-                      {
-                        id: "discord",
-                        label: "Discord Blurple",
-                        desc: "Matches Discord slate UI",
-                        swatch: "#313338",
-                      },
-                      {
-                        id: "light",
-                        label: "Crisp Light",
-                        desc: "High-visibility light mode",
-                        swatch: "#fafafa",
-                      },
-                    ].map((t) => (
+                  <div className="p-5 flex flex-col gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {[
+                        {
+                          id: "dark",
+                          label: "Deep Dark",
+                          desc: "High-contrast dark mode",
+                          swatch: "#0a0a0a",
+                        },
+                        {
+                          id: "discord",
+                          label: "Discord Slate",
+                          desc: "Matches Discord slate UI",
+                          swatch: "#313338",
+                        },
+                        {
+                          id: "light",
+                          label: "Crisp Light",
+                          desc: "High-visibility light mode",
+                          swatch: "#fafafa",
+                        },
+                      ].map((t) => {
+                        const active = theme === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("light");
+                              setTheme(t.id as ThemeMode);
+                            }}
+                            className={`p-3.5 p-cut-sm border text-left flex flex-col gap-1.5 cursor-pointer transition-colors ${
+                              active
+                                ? "bg-popover border-foreground p-hard-shadow-sm"
+                                : "bg-background/70 border-border-strong hover:border-foreground"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">
+                                {t.label}
+                              </span>
+                              <span
+                                className="w-3.5 h-3.5 rotate-45 border border-border-strong shrink-0"
+                                style={{ backgroundColor: t.swatch }}
+                              />
+                            </div>
+                            <span className="text-[11px] font-mono text-muted-foreground">
+                              {t.desc}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="pt-4 border-t border-border flex items-center justify-between gap-4">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[12.5px] font-black uppercase tracking-wide text-foreground">
+                          Global Compact Mode
+                        </span>
+                        <span className="text-[12px] text-muted-foreground">
+                          Tightens padding and card spacing across the app to fit more units on screen.
+                        </span>
+                      </div>
                       <button
-                        key={t.id}
                         type="button"
+                        role="switch"
+                        aria-checked={globalCompactMode}
                         onClick={() => {
-                          triggerHaptic("light");
-                          setTheme(t.id as ThemeMode);
+                          triggerHaptic("medium");
+                          setGlobalCompactMode(!globalCompactMode);
                         }}
-                        className={`p-3.5 rounded-[6px] border text-left flex flex-col gap-1.5 cursor-pointer transition-colors ${
-                          theme === t.id
-                            ? "bg-popover border-primary ring-1 ring-primary/40"
-                            : "bg-popover/40 border-border hover:bg-popover"
+                        className={`p-skew w-10 h-5 p-0.5 border transition-colors shrink-0 flex items-center cursor-pointer ${
+                          globalCompactMode
+                            ? "bg-foreground border-foreground justify-end"
+                            : "bg-background border-border-strong justify-start"
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[13px] text-foreground">
-                            {t.label}
-                          </span>
-                          <span
-                            className="w-4 h-4 rounded-full border border-border"
-                            style={{ backgroundColor: t.swatch }}
-                          />
-                        </div>
-                        <span className="text-[11.5px] text-muted-foreground">
-                          {t.desc}
-                        </span>
+                        <span
+                          className={`w-3.5 h-3.5 transition-colors ${
+                            globalCompactMode ? "bg-background" : "bg-muted-foreground"
+                          }`}
+                        />
                       </button>
-                    ))}
-                  </div>
-
-                  <div className="pt-3 border-t border-border/70 flex items-center justify-between gap-4">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[13px] text-foreground">
-                        Global Compact Mode
-                      </span>
-                      <span className="text-[12px] text-muted-foreground">
-                        Tightens padding and card spacing across the entire
-                        app to fit more units on screen.
-                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic("medium");
-                        setGlobalCompactMode(!globalCompactMode);
-                      }}
-                      className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
-                        globalCompactMode
-                          ? "bg-primary"
-                          : "bg-muted border border-border"
-                      }`}
-                    >
-                      <div
-                        className={`absolute top-0.5 left-0.5 bg-white w-5 h-5 rounded-full transition-transform ${
-                          globalCompactMode
-                            ? "translate-x-5"
-                            : "translate-x-0"
-                        }`}
-                      />
-                    </button>
                   </div>
                 </div>
 
-                <div className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                <div className="bg-card border border-border-strong p-cut-sm overflow-hidden p-hard-shadow-sm">
+                  <div className="px-5 py-3.5 bg-background p-halftone border-b border-border-strong flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-col gap-0.5">
-                      <h3 className="text-[14px] text-foreground">
-                        Navigation & Trade Analyzer Defaults
+                      <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        <span className="font-black">03</span>
+                        <span>/ Defaults</span>
+                      </div>
+                      <h3 className="text-[15px] font-black italic uppercase tracking-tight text-foreground">
+                        Navigation & Analyzer
                       </h3>
-                      <p className="text-[12px] text-muted-foreground">
-                        Configure your default startup channel and which
-                        panels appear in the Trade Analyzer.
-                      </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         triggerHaptic("light");
-                        updateAnalyzerSettings(
-                          DEFAULT_ANALYZER_SETTINGS
-                        );
+                        updateAnalyzerSettings(DEFAULT_ANALYZER_SETTINGS);
                         useToastStore
                           .getState()
                           .addToast(
@@ -3071,195 +3060,180 @@ export function ProfileChannel() {
                             "info"
                           );
                       }}
-                      className="px-2.5 py-1.5 rounded-[5px] bg-popover hover:bg-muted border border-border text-muted-foreground hover:text-foreground text-[11px] font-mono flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                      className="p-skew p-hard-press px-3 py-1.5 bg-card hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground text-muted-foreground text-[10px] font-mono font-black uppercase tracking-wider cursor-pointer shrink-0"
                     >
-                      <IconRefresh className="w-3 h-3" />
-                      <span>Reset Defaults</span>
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        <IconRefresh className="w-3 h-3" />
+                        <span>Reset</span>
+                      </span>
                     </button>
                   </div>
 
-                  <div className="flex flex-col gap-2">
-                    <span className="text-[12px] text-muted-foreground">
-                      Default Startup Channel
-                    </span>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      {[
-                        {
-                          id: "last-used",
-                          label: "Last Used",
-                          desc: "Resume session",
-                        },
-                        {
-                          id: "value-list",
-                          label: "Value List",
-                          desc: "Live tier grid",
-                        },
-                        {
-                          id: "trading-ads",
-                          label: "Trading Ads",
-                          desc: "Community board",
-                        },
-                        {
-                          id: "home",
-                          label: "Home",
-                          desc: "Update logs",
-                        },
-                      ].map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic("light");
-                            setBootChannel(opt.id as BootChannel);
-                          }}
-                          className={`p-3 rounded-[6px] border text-left flex flex-col gap-0.5 cursor-pointer transition-colors ${
-                            bootChannel === opt.id
-                              ? "bg-popover border-primary"
-                              : "bg-popover/40 border-border hover:bg-popover"
-                          }`}
-                        >
-                          <span className="text-[12.5px] text-foreground">
-                            {opt.label}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground truncate">
-                            {opt.desc}
-                          </span>
-                        </button>
-                      ))}
+                  <div className="p-5 flex flex-col gap-5">
+                    <div className="flex flex-col gap-2.5">
+                      <span className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">
+                        Default Startup Channel
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {[
+                          { id: "last-used", label: "Last Used", desc: "Resume session" },
+                          { id: "value-list", label: "Value List", desc: "Live tier grid" },
+                          { id: "trading-ads", label: "Trading Ads", desc: "Community board" },
+                          { id: "home", label: "Home", desc: "Update logs" },
+                        ].map((opt) => {
+                          const active = bootChannel === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic("light");
+                                setBootChannel(opt.id as BootChannel);
+                              }}
+                              className={`p-3 p-cut-sm border text-left flex flex-col gap-0.5 cursor-pointer transition-colors ${
+                                active
+                                  ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                                  : "bg-background/70 border-border-strong hover:border-foreground text-foreground"
+                              }`}
+                            >
+                              <span className="text-[11.5px] font-black italic uppercase tracking-wider">
+                                {opt.label}
+                              </span>
+                              <span
+                                className={`text-[10.5px] font-mono truncate ${
+                                  active ? "text-background/75" : "text-muted-foreground"
+                                }`}
+                              >
+                                {opt.desc}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="pt-3 border-t border-border/70 flex flex-col gap-2">
-                    <span className="text-[12px] text-muted-foreground">
-                      Trade Analyzer Visible Sections & Metrics
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {(
-                        [
-                          {
-                            key: "showSummaryMetrics",
-                            label: "Forecast & Metrics Bar",
-                            active:
-                              analyzerSettings?.showSummaryMetrics ??
-                              true,
-                          },
-                          {
-                            key: "showStFlip",
-                            label: "ST Flip Indicator",
-                            active: analyzerSettings?.showStFlip ?? true,
-                          },
-                          {
-                            key: "showLtHold",
-                            label: "LT Hold Indicator",
-                            active: analyzerSettings?.showLtHold ?? true,
-                          },
-                          {
-                            key: "showRarity",
-                            label: "Rarity Comparison Metric",
-                            active: analyzerSettings?.showRarity ?? true,
-                          },
-                          {
-                            key: "showLiquidity",
-                            label: "Liquidity Comparison Metric",
-                            active:
-                              analyzerSettings?.showLiquidity ?? true,
-                          },
-                          {
-                            key: "showMomentumSummary",
-                            label: "Status Momentum Summary",
-                            active:
-                              analyzerSettings?.showMomentumSummary ??
-                              true,
-                          },
-                          {
-                            key: "showTermsInTrade",
-                            label: "Terms in This Trade",
-                            active:
-                              analyzerSettings?.showTermsInTrade ??
-                              true,
-                          },
-                          {
-                            key: "showGiveNotices",
-                            label: "You Give Unit Notices",
-                            active:
-                              analyzerSettings?.showGiveNotices ?? true,
-                          },
-                          {
-                            key: "showGetNotices",
-                            label: "You Get Unit Notices",
-                            active:
-                              analyzerSettings?.showGetNotices ?? true,
-                          },
-                          {
-                            key: "collapseUnitsByDefault",
-                            label: "Collapse Analyzer Units by Default",
-                            active:
-                              analyzerSettings?.collapseUnitsByDefault ??
-                              false,
-                          },
-                        ] as const
-                      ).map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic("light");
-                            updateAnalyzerSettings({
-                              [item.key]: !item.active,
-                            });
-                          }}
-                          className="flex items-center justify-between px-3.5 py-2.5 rounded-[6px] bg-popover border border-border hover:border-foreground/30 transition-colors cursor-pointer text-left"
-                        >
-                          <span className="text-[12.5px] text-foreground">
-                            {item.label}
-                          </span>
-                          <span
-                            className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-[4px] border shadow-xs ${
-                              item.active
-                                ? "bg-[#23a559] border-[#23a559]/40 text-white"
-                                : "bg-[#475569] border-white/20 text-white"
-                            }`}
+                    <div className="pt-4 border-t border-border flex flex-col gap-2.5">
+                      <span className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">
+                        Analyzer Panels & Metrics
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {(
+                          [
+                            {
+                              key: "showSummaryMetrics",
+                              label: "Forecast & Metrics Bar",
+                              active: analyzerSettings?.showSummaryMetrics ?? true,
+                            },
+                            {
+                              key: "showStFlip",
+                              label: "ST Flip Indicator",
+                              active: analyzerSettings?.showStFlip ?? true,
+                            },
+                            {
+                              key: "showLtHold",
+                              label: "LT Hold Indicator",
+                              active: analyzerSettings?.showLtHold ?? true,
+                            },
+                            {
+                              key: "showRarity",
+                              label: "Rarity Comparison",
+                              active: analyzerSettings?.showRarity ?? true,
+                            },
+                            {
+                              key: "showLiquidity",
+                              label: "Liquidity Comparison",
+                              active: analyzerSettings?.showLiquidity ?? true,
+                            },
+                            {
+                              key: "showMomentumSummary",
+                              label: "Status Momentum Summary",
+                              active: analyzerSettings?.showMomentumSummary ?? true,
+                            },
+                            {
+                              key: "showTermsInTrade",
+                              label: "Terms in This Trade",
+                              active: analyzerSettings?.showTermsInTrade ?? true,
+                            },
+                            {
+                              key: "showGiveNotices",
+                              label: "You Give Unit Notices",
+                              active: analyzerSettings?.showGiveNotices ?? true,
+                            },
+                            {
+                              key: "showGetNotices",
+                              label: "You Get Unit Notices",
+                              active: analyzerSettings?.showGetNotices ?? true,
+                            },
+                            {
+                              key: "collapseUnitsByDefault",
+                              label: "Collapse Units by Default",
+                              active: analyzerSettings?.collapseUnitsByDefault ?? false,
+                            },
+                          ] as const
+                        ).map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("light");
+                              updateAnalyzerSettings({
+                                [item.key]: !item.active,
+                              });
+                            }}
+                            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[2px] bg-background/80 border border-border-strong hover:border-foreground transition-colors cursor-pointer text-left"
                           >
-                            {item.active ? "Shown" : "Hidden"}
-                          </span>
-                        </button>
-                      ))}
+                            <span className="text-[12px] font-bold text-foreground truncate">
+                              {item.label}
+                            </span>
+                            <span
+                              className={`p-skew text-[9.5px] font-mono font-black uppercase px-2 py-0.5 border shrink-0 ${
+                                item.active
+                                  ? "bg-foreground border-foreground text-background"
+                                  : "bg-card border-border-strong text-muted-foreground"
+                              }`}
+                            >
+                              <span className="p-unskew block leading-none">
+                                {item.active ? "Shown" : "Hidden"}
+                              </span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="pt-4 border-t border-destructive/30 flex flex-col gap-3">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[13px] font-bold text-destructive">
-                        Danger Zone
-                      </span>
-                      <span className="text-[12px] text-muted-foreground">
-                        Irreversible actions for your account. Once deleted,
-                        your ads, inventory vault, and profile data cannot be
-                        recovered.
-                      </span>
-                    </div>
-
-                    <div className="p-3.5 rounded-[6px] border border-destructive/40 bg-destructive/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="pt-4 border-t border-[#b91c1c]/40 flex flex-col gap-3">
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-[12.5px] font-semibold text-foreground">
-                          Delete this account
+                        <span className="font-mono text-[10.5px] font-black uppercase tracking-[0.18em] text-red-400">
+                          Danger Zone
                         </span>
-                        <span className="text-[11.5px] text-muted-foreground">
-                          Permanently delete your profile and all associated
-                          data from the platform.
+                        <span className="text-[12px] text-muted-foreground">
+                          Permanent actions for your account. Once deleted, your ads, vault, and profile data cannot be recovered.
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic("heavy");
-                          setIsDeleteModalOpen(true);
-                        }}
-                        className="px-3.5 py-2 text-[12px] font-medium text-white bg-red-600 hover:bg-red-700 active:bg-red-800 border border-red-700 rounded-[5px] cursor-pointer transition-colors shrink-0 shadow-xs flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-                      >
-                        <GiTrashCan className="w-4 h-4" />
-                        <span>Delete Account</span>
-                      </button>
+
+                      <div className="p-4 p-cut-sm border border-[#b91c1c]/50 bg-[#b91c1c]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-[12.5px] font-black uppercase tracking-wide text-foreground">
+                            Delete this account
+                          </span>
+                          <span className="text-[11.5px] text-muted-foreground">
+                            Permanently delete your profile and all associated data.
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("heavy");
+                            setIsDeleteModalOpen(true);
+                          }}
+                          className="p-skew p-hard-press px-4 py-2 text-[10.5px] font-black uppercase tracking-wider text-white bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 cursor-pointer shrink-0 flex items-center justify-center p-hard-shadow-sm"
+                        >
+                          <span className="p-unskew flex items-center gap-1.5 leading-none">
+                            <GiTrashCan className="w-3.5 h-3.5" />
+                            <span>Delete Account</span>
+                          </span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

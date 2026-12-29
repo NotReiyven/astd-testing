@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
 import { GiCharacter } from "react-icons/gi";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { triggerHaptic } from "../../../data/helpers";
 import { AsyncButton } from "../ui/AsyncButton";
+import { BrandLogo } from "../shared/BrandLogo";
 
 export function LoginRecommendationModal({
   isOpen,
@@ -80,17 +82,17 @@ export function LoginRecommendationModal({
 
   const title =
     channelName === "inventory"
-      ? "Inventory & Vault Access"
-      : "Live Trading Board";
+      ? "YOUR VAULT"
+      : "TRADING ADS";
   const desc =
     channelName === "inventory"
-      ? "Logging in with Discord allows you to sync your personal unit collection, track your net worth, and manage your wishlist securely."
-      : "You can browse active community listings while logged out, but logging in lets you post trades, comment in discussions, and message traders directly.";
+      ? "Logging in with Discord syncs your personal unit collection, tracks net worth across devices, and saves your wishlist."
+      : "You can browse active community listings while logged out, or sign in to post trades, reply in threads, and message traders directly.";
 
   const perks =
     channelName === "inventory"
       ? [
-          "Sync your owned units and net worth across devices",
+          "Sync owned units and net worth across devices",
           "Save wishlist entries and vault layout preferences",
           "Keep academy checklist, loadouts, and journal backed up",
         ]
@@ -114,115 +116,109 @@ export function LoginRecommendationModal({
           onClose();
         }
       }}
-      className="fixed inset-0 z-[1000000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-[2px] animate-fade-in select-none font-sans"
+      className="fixed inset-0 z-[100040] flex items-center justify-center p-4 bg-black/80 select-none font-sans"
     >
-      <div className="relative bg-card border border-border-strong rounded-xl max-w-[460px] w-full overflow-hidden shadow-[0_28px_72px_-20px_rgba(0,0,0,0.85)] animate-slide-up">
-        <span
+      <div className="relative max-w-[468px] w-full animate-popover-in">
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-foreground/20 z-10"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-foreground/20 z-10"
+          className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] border border-foreground/30 bg-foreground/12 p-slash-bg pointer-events-none"
         />
 
-        <div className="px-5 pt-5 pb-4 border-b border-border bg-canvas-dots flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-secondary border border-border-strong flex items-center justify-center shrink-0 text-foreground">
-              <GiCharacter className="w-5 h-5" />
+        <div className="relative bg-card border-2 border-foreground p-cut-sm overflow-hidden">
+          <BrandLogo className="pointer-events-none select-none absolute -right-8 -bottom-8 w-36 h-36 text-foreground/[0.04] -rotate-[14deg]" />
+
+          <div className="relative z-10 px-5 py-4 border-b-2 border-foreground bg-background p-halftone flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="p-skew w-9 h-9 bg-foreground text-background flex items-center justify-center shrink-0">
+                <GiCharacter className="w-4.5 h-4.5 p-unskew" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-[9.5px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground mb-0.5">
+                  {title}
+                </span>
+                <h3
+                  id="login-rec-title"
+                  className="text-[16px] font-black italic uppercase tracking-tight text-foreground leading-snug"
+                >
+                  Sign In Recommended
+                </h3>
+              </div>
             </div>
-            <div className="min-w-0">
-              <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground mb-0.5">
-                {title}
-              </span>
-              <h3
-                id="login-rec-title"
-                className="text-[16px] font-bold text-foreground tracking-tight leading-snug"
-              >
-                Login recommended
-              </h3>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => {
-              triggerHaptic("light");
-              onClose();
-            }}
-            className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer min-w-[28px] min-h-[28px] flex items-center justify-center shrink-0"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              className="w-4 h-4"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 4L12 12M12 4L4 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="px-5 py-5 space-y-4">
-          <p id="login-rec-desc" className="text-[13px] text-muted-foreground leading-relaxed">
-            {desc}
-          </p>
-
-          <ul className="rounded-lg border border-border bg-background divide-y divide-border/70 overflow-hidden">
-            {perks.map((perk) => (
-              <li
-                key={perk}
-                className="px-3.5 py-2.5 flex items-center gap-2.5 text-[12px] text-foreground/90"
-              >
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-[1px] bg-foreground/60 rotate-45 shrink-0"
-                />
-                <span>{perk}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="px-5 py-3.5 border-t border-border bg-background/70 flex items-center justify-between gap-3">
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <kbd className="px-1.5 py-0.5 rounded border border-border bg-card font-mono text-[10px] text-foreground/75">
-              Esc
-            </kbd>
-            <span>guest mode</span>
-          </span>
-
-          <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
             <button
-              ref={initialFocusRef}
               type="button"
+              aria-label="Close"
               onClick={() => {
                 triggerHaptic("light");
                 onClose();
               }}
-              className="flex-1 sm:flex-none px-3.5 py-2 rounded-lg border border-border bg-secondary/70 hover:bg-muted hover:border-border-strong text-foreground text-[12px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[36px]"
+              className="game-diamond w-7 h-7 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              Continue as Guest
+              <X className="w-3.5 h-3.5 game-undiamond" />
             </button>
-            <AsyncButton
-              onClick={async () => {
-                triggerHaptic("medium");
-                await loginWithDiscord();
-              }}
-              className="flex-1 sm:flex-none px-4 py-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-2"
+          </div>
+
+          <div className="relative z-10 px-5 py-4 space-y-4">
+            <p
+              id="login-rec-desc"
+              className="text-[12.5px] text-muted-foreground leading-relaxed"
             >
-              <GiCharacter className="w-4 h-4" />
-              <span>Login with Discord</span>
-            </AsyncButton>
+              {desc}
+            </p>
+
+            <ul className="border border-border-strong bg-background divide-y divide-border overflow-hidden">
+              {perks.map((perk) => (
+                <li
+                  key={perk}
+                  className="px-3.5 py-2.5 flex items-center gap-2.5 text-[12px] text-foreground"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 bg-foreground rotate-45 shrink-0"
+                  />
+                  <span>{perk}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="relative z-10 px-5 py-3.5 border-t-2 border-foreground bg-background flex items-center justify-between gap-3">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              <kbd className="px-1.5 py-0.5 border border-border-strong bg-card text-foreground font-bold">
+                ESC
+              </kbd>
+              <span>Guest</span>
+            </span>
+
+            <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto">
+              <button
+                ref={initialFocusRef}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("light");
+                  onClose();
+                }}
+                className="p-skew p-hard-press flex-1 sm:flex-none px-4 py-2 border border-border-strong hover:border-foreground bg-card text-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
+              >
+                <span className="p-unskew block">Guest Mode</span>
+              </button>
+              <AsyncButton
+                preserveTransform
+                onClick={async () => {
+                  triggerHaptic("medium");
+                  await loginWithDiscord();
+                }}
+                className="p-skew p-hard-press p-hard-shadow-sm flex-1 sm:flex-none px-4 py-2 rounded-none bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider flex items-center justify-center"
+              >
+                <span className="p-unskew inline-flex items-center gap-1.5">
+                  <GiCharacter className="w-3.5 h-3.5" />
+                  <span>Login with Discord</span>
+                </span>
+              </AsyncButton>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-

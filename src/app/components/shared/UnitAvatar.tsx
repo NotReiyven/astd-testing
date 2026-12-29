@@ -63,9 +63,9 @@ export const UnitAvatar = memo(
           {getInitials(unitName)}
         </div>
 
-        {/* Loading subtle pulse indicator */}
+        {/* Subtle static loading overlay */}
         {!imgLoaded && !imgError && proxyUrl && (
-          <div className="absolute inset-0 z-[5] bg-black/20 animate-pulse pointer-events-none" />
+          <div className="absolute inset-0 z-[5] bg-black/15 pointer-events-none" />
         )}
 
         {/* Real unit image */}

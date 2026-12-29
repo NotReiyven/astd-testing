@@ -1,10 +1,40 @@
 import { useState, useMemo, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  GiRingingBell,
+  GiCharacter,
+  GiTrashCan,
+  GiCheckMark,
+  GiChecklist,
+  GiProgression,
+  GiShield,
+  GiScrollUnfurled,
+} from "react-icons/gi";
+import { Search, X, ArrowUpRight } from "lucide-react";
+import {
+  useNotificationStore,
+  type AppNotification,
+} from "../../store/useNotificationStore";
+import { useAuthStore } from "../../store/useAuthStore";
+import { useToastStore } from "../../store/useToastStore";
+import { useAdInteractionStore } from "../../store/useAdInteractionStore";
+import { useTradeStore } from "../../store/useTradeStore";
+import { useShowDelay } from "../../hooks/useShowDelay";
+import { triggerHaptic } from "../../data/helpers";
+import {
+  MOTION_EASING_ARRAY,
+  MOTION_SPRING,
+  usePrefersReducedMotion,
+} from "../../lib/motionTokens";
+import { UserAvatar } from "./shared/UserAvatar";
+import { BrandLogo } from "./shared/BrandLogo";
 
 function formatDistanceToNow(
   dateInput: Date | number | string,
   options?: { addSuffix?: boolean }
 ): string {
-  const time = typeof dateInput === "number" ? dateInput : new Date(dateInput).getTime();
+  const time =
+    typeof dateInput === "number" ? dateInput : new Date(dateInput).getTime();
   if (isNaN(time)) return "recently";
   const diffSec = Math.max(0, Math.floor((Date.now() - time) / 1000));
   if (diffSec < 45) return "just now";
@@ -16,32 +46,11 @@ function formatDistanceToNow(
   if (diffDays === 1) return options?.addSuffix ? "yesterday" : "1d";
   if (diffDays < 30) return `${diffDays}d${options?.addSuffix ? " ago" : ""}`;
   const diffMonths = Math.floor(diffDays / 30);
-  if (diffMonths < 12) return `${diffMonths}mo${options?.addSuffix ? " ago" : ""}`;
+  if (diffMonths < 12)
+    return `${diffMonths}mo${options?.addSuffix ? " ago" : ""}`;
   const diffYears = Math.floor(diffDays / 365);
   return `${diffYears}y${options?.addSuffix ? " ago" : ""}`;
 }
-import {
-  GiRingingBell,
-  GiCharacter,
-  GiTrashCan,
-  GiCheckMark,
-  GiChecklist,
-  GiProgression,
-  GiShield,
-  GiScrollUnfurled,
-} from "react-icons/gi";
-import {
-  useNotificationStore,
-  type AppNotification,
-} from "../../store/useNotificationStore";
-import { useAuthStore } from "../../store/useAuthStore";
-import { useToastStore } from "../../store/useToastStore";
-import { useAdInteractionStore } from "../../store/useAdInteractionStore";
-import { useTradeStore } from "../../store/useTradeStore";
-import { useShowDelay } from "../../hooks/useShowDelay";
-import { triggerHaptic } from "../../data/helpers";
-import { UserAvatar } from "./shared/UserAvatar";
-import { EmptyState } from "./ui/EmptyState";
 
 type FilterTab = "all" | "unread" | "trading" | "system";
 
@@ -52,32 +61,106 @@ interface NotificationGroup {
   unreadCount: number;
 }
 
+const CARD_TILTS = [
+  "md:-rotate-[0.45deg]",
+  "md:rotate-[0.4deg]",
+  "md:rotate-[0.28deg]",
+  "md:-rotate-[0.35deg]",
+];
+
+const TAB_TILTS: Record<FilterTab, string> = {
+  all: "md:-rotate-[1deg]",
+  unread: "md:rotate-[0.8deg]",
+  trading: "md:-rotate-[0.7deg]",
+  system: "md:rotate-[0.9deg]",
+};
+
 function NotificationsSkeletonList({ count = 4 }: { count?: number }) {
   return (
     <div
-      className="flex flex-col gap-2.5"
+      className="flex flex-col gap-3"
       role="status"
       aria-busy="true"
       aria-label="Loading notifications"
     >
-      {Array.from({ length: count }).map((_, item) => (
+      {Array.from({ length: count }).map((_, idx) => (
         <div
-          key={item}
-          className="flex flex-col md:flex-row items-start md:items-center gap-4 p-4 game-chamfer-sm border-2 border-border bg-card animate-pulse"
+          key={idx}
+          className={`flex flex-col md:flex-row items-start md:items-center gap-4 p-4 border border-border-strong bg-card p-halftone ${
+            CARD_TILTS[idx % CARD_TILTS.length]
+          }`}
         >
-          <div className="flex-1 flex items-start gap-4 min-w-0 w-full">
-            <div className="w-10 h-10 game-chamfer-sm border-2 border-border bg-muted shrink-0" />
+          <div className="flex-1 flex items-start gap-3.5 min-w-0 w-full">
+            <div className="w-11 h-11 border-2 border-border-strong bg-background shrink-0" />
             <div className="flex flex-col flex-1 min-w-0 gap-2 pt-0.5">
-              <div className="h-3.5 w-3/4 bg-muted" />
-              <div className="h-3 w-24 bg-muted/70" />
+              <div className="h-3.5 w-2/3 bg-muted border border-border" />
+              <div className="h-3 w-1/3 bg-muted/70 border border-border" />
             </div>
           </div>
           <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
-            <div className="w-8 h-8 game-chamfer-sm bg-muted border-2 border-border" />
-            <div className="w-8 h-8 game-chamfer-sm bg-muted border-2 border-border" />
+            <div className="w-8 h-8 p-skew bg-background border border-border-strong" />
+            <div className="w-8 h-8 p-skew bg-background border border-border-strong" />
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function PersonaEmptyCard({
+  icon,
+  kicker,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  icon: React.ReactNode;
+  kicker: string;
+  title: string;
+  description: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="relative isolate md:-rotate-[0.4deg]">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 translate-x-[6px] translate-y-[6px] border border-border-strong bg-foreground/[0.03] p-slash-bg -z-10 pointer-events-none"
+      />
+      <div className="relative overflow-hidden border-2 border-foreground bg-card p-halftone px-6 py-12 flex flex-col items-center text-center">
+        <BrandLogo className="pointer-events-none select-none absolute -right-8 -bottom-10 w-44 h-44 text-foreground/[0.045] -rotate-[14deg]" />
+
+        <div className="relative z-10 flex flex-col items-center">
+          <span className="p-skew bg-foreground text-background px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] mb-4">
+            <span className="p-unskew inline-block">{kicker}</span>
+          </span>
+
+          <div className="w-12 h-12 p-skew bg-background border-2 border-foreground flex items-center justify-center mb-4 p-hard-shadow-sm text-foreground">
+            <span className="p-unskew flex items-center justify-center">
+              {icon}
+            </span>
+          </div>
+
+          <h2 className="font-black italic uppercase tracking-[-0.02em] text-xl sm:text-2xl text-foreground">
+            {title}
+          </h2>
+          <p className="mt-2 text-[13px] text-muted-foreground leading-relaxed max-w-md">
+            {description}
+          </p>
+
+          <button
+            type="button"
+            onClick={onAction}
+            className="mt-6 p-skew p-hard-press p-hard-shadow-sm game-sheen px-5 py-2 bg-foreground text-background border border-foreground text-xs font-black italic uppercase tracking-wider cursor-pointer"
+          >
+            <span className="p-unskew inline-flex items-center gap-1.5">
+              <span>{actionLabel}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -86,6 +169,7 @@ export function NotificationsChannel() {
   const profile = useAuthStore((s) => s.profile);
   const isAuthLoading = useAuthStore((s) => s.isLoading);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
+  const reducedMotion = usePrefersReducedMotion();
 
   const notifications = useNotificationStore((s) => s.notifications);
   const unreadCount = useNotificationStore((s) => s.unreadCount);
@@ -155,7 +239,10 @@ export function NotificationsChannel() {
       void markAsRead(notification.id);
     }
 
-    if (notification.type === "value_update" || notification.action_url === "/home") {
+    if (
+      notification.type === "value_update" ||
+      notification.action_url === "/home"
+    ) {
       window.document.dispatchEvent(
         new CustomEvent("navigate", { detail: "home" })
       );
@@ -189,7 +276,9 @@ export function NotificationsChannel() {
       void deleteNotification(n.id);
     });
     addToast(
-      `Cleared ${readItems.length} read ${readItems.length === 1 ? "notification" : "notifications"}.`,
+      `Cleared ${readItems.length} read ${
+        readItems.length === 1 ? "notification" : "notifications"
+      }.`,
       "info"
     );
   };
@@ -225,7 +314,25 @@ export function NotificationsChannel() {
     addToast(`Removed ${group.items.length} notifications.`, "info");
   };
 
-  // Filtered notifications based on tab + search
+  const tradingCount = useMemo(
+    () =>
+      notifications.filter(
+        (n) => n.type === "comment" || n.type === "reply" || n.type === "upvote"
+      ).length,
+    [notifications]
+  );
+
+  const systemCount = useMemo(
+    () =>
+      notifications.filter(
+        (n) =>
+          n.type === "system" ||
+          n.type === "value_update" ||
+          n.type === "warning"
+      ).length,
+    [notifications]
+  );
+
   const filteredNotifications = useMemo(() => {
     const byTab = (() => {
       switch (activeTab) {
@@ -304,195 +411,246 @@ export function NotificationsChannel() {
 
   const readCount = notifications.length - unreadCount;
 
+  const filterTabs: { id: FilterTab; label: string; count: number }[] = [
+    { id: "all", label: "All", count: notifications.length },
+    { id: "unread", label: "Unread", count: unreadCount },
+    { id: "trading", label: "Trading", count: tradingCount },
+    { id: "system", label: "Updates", count: systemCount },
+  ];
+
   return (
-    <div className="w-full h-full flex flex-col items-center custom-scrollbar overflow-y-auto px-4 md:px-8 py-6 md:py-10 bg-canvas-diagonal text-foreground">
-      <div className="w-full max-w-4xl flex flex-col gap-5">
-        {/* Game-HUD Header */}
-        <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-lg">
-          <div className="game-header-bar relative overflow-hidden px-5 py-3.5 border-b-2 border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="absolute inset-0 game-halftone pointer-events-none opacity-40" />
-            <div className="relative z-10 flex items-center gap-3">
-              <GiRingingBell className="w-6 h-6 text-white shrink-0" />
-              <h1 className="text-xl sm:text-2xl font-black italic uppercase tracking-wider text-white game-text-outline">
-                Notifications
-              </h1>
-              {unreadCount > 0 && (
-                <span className="game-skew px-2.5 py-0.5 bg-black/40 border-2 border-white/30 text-[11px] font-black italic uppercase tracking-wider text-white tabular-nums">
-                  <span className="game-unskew block">{unreadCount} Unread</span>
+    <div className="relative w-full h-full overflow-hidden bg-canvas-dots text-foreground">
+      {/* Subtle Ambient Star Watermarks (strictly scoped to channel pane) */}
+      <BrandLogo className="pointer-events-none select-none absolute -right-14 -bottom-10 w-[300px] h-[300px] text-foreground/[0.032] -rotate-[14deg] z-0" />
+      <BrandLogo className="pointer-events-none select-none absolute -left-10 -top-12 w-[210px] h-[210px] text-foreground/[0.025] rotate-[18deg] z-0 hidden xl:block" />
+
+      <div className="relative z-10 w-full h-full flex flex-col items-center custom-scrollbar overflow-y-auto overflow-x-clip px-3 sm:px-6 md:px-8 py-5 md:py-9">
+        <div className="w-full max-w-4xl flex flex-col gap-6 pb-10">
+        {/* Persona Command Header with Offset Backing Frame */}
+        <div className="relative isolate md:-rotate-[0.35deg]">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 translate-x-[6px] translate-y-[6px] border border-border-strong bg-foreground/[0.035] p-slash-bg -z-10 pointer-events-none"
+          />
+
+          <div className="relative border-2 border-foreground bg-card overflow-hidden">
+            {/* Top Editorial Banner */}
+            <div className="relative overflow-hidden px-4 sm:px-6 py-4 sm:py-5 bg-background p-halftone border-b-2 border-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <span
+                aria-hidden="true"
+                className="p-ghost-num pointer-events-none select-none font-black italic text-[76px] sm:text-[96px] leading-none absolute right-4 -bottom-4 opacity-70"
+              >
+                {String(unreadCount > 0 ? unreadCount : notifications.length).padStart(
+                  2,
+                  "0"
+                )}
+              </span>
+
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                <span className="p-skew w-10 h-10 bg-foreground text-background border-2 border-foreground flex items-center justify-center shrink-0 p-hard-shadow-sm -rotate-[3deg]">
+                  <GiRingingBell className="w-5 h-5 p-unskew" />
                 </span>
-              )}
-            </div>
-
-            {/* Power Tool Actions */}
-            <div className="relative z-10 flex items-center flex-wrap gap-2 self-start sm:self-auto shrink-0">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkAll}
-                  className="game-skew game-sheen flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider transition-[filter,transform] hover:brightness-110 active:scale-95 cursor-pointer"
-                >
-                  <span className="game-unskew flex items-center gap-1.5">
-                    <GiChecklist className="w-3.5 h-3.5 shrink-0" />
-                    <span>Mark All Read</span>
-                  </span>
-                </button>
-              )}
-
-              {readCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearRead}
-                  className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-black/35 hover:bg-black/55 text-white border-2 border-white/20 text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer"
-                >
-                  <span className="game-unskew">Clear Read ({readCount})</span>
-                </button>
-              )}
-
-              {notifications.length > 0 && (
-                confirmClearAll ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleClearAll}
-                      className="game-skew px-3 py-1.5 bg-destructive text-white border-2 border-white/30 text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
-                    >
-                      <span className="game-unskew block">Confirm</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmClearAll(false)}
-                      className="game-skew px-2.5 py-1.5 bg-black/40 text-white border-2 border-white/20 text-[11px] font-bold uppercase cursor-pointer"
-                    >
-                      <span className="game-unskew block">Cancel</span>
-                    </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                      LIVE ALERTS
+                    </span>
+                    {unreadCount > 0 && (
+                      <span className="p-skew px-2 py-0.5 bg-[#dc2626] text-white text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums shrink-0">
+                        <span className="p-unskew inline-flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 bg-white rotate-45 inline-block" />
+                          {unreadCount} New
+                        </span>
+                      </span>
+                    )}
                   </div>
-                ) : (
+                  <h1 className="mt-0.5 text-2xl sm:text-[28px] font-black italic uppercase tracking-[-0.03em] leading-none text-foreground truncate">
+                    Notifications
+                  </h1>
+                </div>
+              </div>
+
+              {/* Action Blades */}
+              <div className="relative z-10 flex items-center flex-wrap gap-2 self-start sm:self-center shrink-0">
+                {unreadCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => setConfirmClearAll(true)}
-                    className="game-skew flex items-center gap-1.5 px-3 py-1.5 bg-black/35 hover:bg-destructive/80 text-white border-2 border-white/20 text-[11px] font-black italic uppercase tracking-wider transition-colors cursor-pointer"
+                    onClick={handleMarkAll}
+                    className="p-skew p-hard-press p-hard-shadow-sm game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-foreground text-background border border-foreground text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer"
                   >
-                    <span className="game-unskew flex items-center gap-1.5">
-                      <GiTrashCan className="w-3.5 h-3.5 shrink-0" />
-                      <span>Clear All</span>
+                    <span className="p-unskew flex items-center gap-1.5">
+                      <GiChecklist className="w-3.5 h-3.5 shrink-0" />
+                      <span>Mark All Read</span>
                     </span>
                   </button>
-                )
-              )}
-            </div>
-          </div>
+                )}
 
-          {/* Filter Bar + Search + Grouping Toggle */}
-          {notifications.length > 0 && (
-            <div className="p-3.5 bg-popover/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-                {(
-                  [
-                    { id: "all", label: "All", count: notifications.length },
-                    { id: "unread", label: "Unread", count: unreadCount },
-                    {
-                      id: "trading",
-                      label: "Trading",
-                      count: notifications.filter(
-                        (n) =>
-                          n.type === "comment" ||
-                          n.type === "reply" ||
-                          n.type === "upvote"
-                      ).length,
-                    },
-                    {
-                      id: "system",
-                      label: "Updates",
-                      count: notifications.filter(
-                        (n) =>
-                          n.type === "system" ||
-                          n.type === "value_update" ||
-                          n.type === "warning"
-                      ).length,
-                    },
-                  ] as const
-                ).map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
+                {readCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearRead}
+                    className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-foreground text-foreground hover:text-background border border-border-strong hover:border-foreground text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer"
+                  >
+                    <span className="p-unskew">Clear Read ({readCount})</span>
+                  </button>
+                )}
+
+                {notifications.length > 0 &&
+                  (confirmClearAll ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleClearAll}
+                        className="p-skew p-hard-press px-3 py-1.5 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#dc2626] text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer"
+                      >
+                        <span className="p-unskew block">Yes, Clear All</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearAll(false)}
+                        className="p-skew px-2.5 py-1.5 bg-card text-foreground border border-border-strong hover:border-foreground text-[10.5px] font-bold uppercase cursor-pointer"
+                      >
+                        <span className="p-unskew block">Cancel</span>
+                      </button>
+                    </div>
+                  ) : (
                     <button
-                      key={tab.id}
                       type="button"
-                      onClick={() => {
-                        triggerHaptic("light");
-                        setActiveTab(tab.id);
-                      }}
-                      className={`game-skew px-3.5 py-1.5 text-[11px] font-black italic uppercase tracking-wider border-2 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
-                      }`}
+                      onClick={() => setConfirmClearAll(true)}
+                      className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-[#b91c1c] text-foreground hover:text-white border border-border-strong hover:border-[#b91c1c] text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer"
                     >
-                      <span className="game-unskew flex items-center gap-1.5">
-                        <span>{tab.label}</span>
-                        {tab.count > 0 && (
-                          <span
-                            className={`text-[10px] font-mono px-1.5 py-0.2 rounded-sm ${
-                              active
-                                ? "bg-black/25 text-white"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {tab.count}
-                          </span>
-                        )}
+                      <span className="p-unskew flex items-center gap-1.5">
+                        <GiTrashCan className="w-3.5 h-3.5 shrink-0" />
+                        <span>Clear All</span>
                       </span>
                     </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter alerts…"
-                  aria-label="Filter notifications"
-                  className="w-full md:w-44 bg-card border-2 border-border game-chamfer-sm px-3 py-1.5 text-[12px] text-foreground outline-none focus:border-primary transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setGroupSimilar((v) => !v);
-                  }}
-                  title="Group repeated upvotes or comments on the same listing"
-                  className={`game-skew px-3 py-1.5 text-[11px] font-black italic uppercase tracking-wider border-2 transition-colors cursor-pointer shrink-0 ${
-                    groupSimilar
-                      ? "bg-primary/15 text-primary border-primary/60"
-                      : "bg-card text-muted-foreground border-border hover:text-foreground"
-                  }`}
-                >
-                  <span className="game-unskew block">
-                    {groupSimilar ? "Grouped" : "Raw Feed"}
-                  </span>
-                </button>
+                  ))}
               </div>
             </div>
-          )}
+
+            {/* Filter Rail + Search Terminal + Grouping Toggle */}
+            {notifications.length > 0 && (
+              <div className="px-4 sm:px-6 py-3.5 bg-card flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div
+                  role="tablist"
+                  aria-label="Filter notifications by type"
+                  className="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 px-0.5"
+                >
+                  {filterTabs.map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setActiveTab(tab.id);
+                        }}
+                        className={`relative p-skew overflow-hidden border px-3.5 py-1.5 text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer shrink-0 transition-colors ${TAB_TILTS[tab.id]} ${
+                          active
+                            ? "border-foreground text-background"
+                            : "bg-background text-muted-foreground border-border-strong hover:border-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="notif-filter-plate"
+                            transition={MOTION_SPRING.tabIndicator}
+                            className="absolute inset-0 bg-foreground"
+                          />
+                        )}
+                        <span className="relative z-10 p-unskew flex items-center gap-1.5">
+                          <span>{tab.label}</span>
+                          {tab.count > 0 && (
+                            <span
+                              className={`text-[10px] font-mono px-1.5 tabular-nums ${
+                                active
+                                  ? "bg-background/20 text-background"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {tab.count}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 lg:w-52 p-cut-sm border border-border-strong focus-within:border-foreground bg-input flex items-center transition-colors">
+                    <Search className="w-3.5 h-3.5 text-muted-foreground ml-2.5 shrink-0" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter alerts..."
+                      aria-label="Filter notifications"
+                      className="w-full bg-transparent px-2 py-1.5 text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        aria-label="Clear filter"
+                        className="p-1 mr-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("light");
+                      setGroupSimilar((v) => !v);
+                    }}
+                    title="Group repeated upvotes or comments on the same listing"
+                    className={`p-skew p-hard-press px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.14em] border cursor-pointer shrink-0 ${
+                      groupSimilar
+                        ? "bg-foreground text-background border-foreground"
+                        : "bg-background text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
+                    }`}
+                  >
+                    <span className="p-unskew block">
+                      {groupSimilar ? "Grouped" : "Raw Feed"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Guest Banner if not signed in */}
         {!profile && !isAuthLoading && (
-          <div className="p-4 bg-card border-2 border-border game-chamfer-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-            <div className="flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
-              <GiCharacter className="w-4 h-4 text-[#5865F2] shrink-0" />
-              <span>
-                Sign in with Discord to receive live listing alerts.
-              </span>
+          <div className="relative isolate md:rotate-[0.45deg]">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[5px] translate-y-[5px] border border-border-strong p-slash-bg -z-10 pointer-events-none"
+            />
+            <div className="p-4 bg-card border-2 border-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
+                <span className="p-skew w-8 h-8 bg-foreground text-background flex items-center justify-center shrink-0">
+                  <GiCharacter className="w-4 h-4 p-unskew" />
+                </span>
+                <span>
+                  Sign in with Discord to receive live listing alerts, replies,
+                  and market updates.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={loginWithDiscord}
+                className="p-skew p-hard-press p-hard-shadow-sm game-sheen px-4 py-1.5 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
+              >
+                <span className="p-unskew block">Sign In</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={loginWithDiscord}
-              className="game-skew game-sheen px-4 py-1.5 bg-[#5865F2] hover:brightness-110 text-white border-2 border-white/25 text-[11.5px] font-black italic uppercase tracking-wider transition-[filter] shrink-0 cursor-pointer"
-            >
-              <span className="game-unskew block">Sign In</span>
-            </button>
           </div>
         )}
 
@@ -502,18 +660,18 @@ export function NotificationsChannel() {
             <NotificationsSkeletonList count={4} />
           ) : null
         ) : !profile ? (
-          <EmptyState
-            icon={<GiCharacter className="w-5 h-5 text-[#5865F2]" />}
-            title="Sign in with Discord to view your notifications"
-            description="Log in with Discord to receive live alerts when other traders comment on or upvote your listings."
-            action={{
-              label: "Sign In with Discord",
-              onClick: loginWithDiscord,
-            }}
+          <PersonaEmptyCard
+            icon={<GiCharacter className="w-5 h-5" />}
+            kicker="SIGN IN"
+            title="Sign In to View Alerts"
+            description="Sign in with Discord to see comments, replies, upvotes on your ads, staff notices, and value updates."
+            actionLabel="Sign In with Discord"
+            onAction={loginWithDiscord}
           />
         ) : groupedNotifications.length === 0 ? (
-          <EmptyState
+          <PersonaEmptyCard
             icon={<GiRingingBell className="w-5 h-5" />}
+            kicker={searchQuery.trim() ? "NO RESULTS" : "ALL CLEAR"}
             title={
               searchQuery.trim()
                 ? "No Matching Alerts"
@@ -523,235 +681,263 @@ export function NotificationsChannel() {
             }
             description={
               searchQuery.trim()
-                ? "Try clearing your filter query."
-                : "Activity on your listings and value updates will appear here."
+                ? "No notifications matched what you searched for."
+                : "Comments on your trade ads, replies, and value updates will show up here."
             }
-            action={{
-              label: searchQuery.trim() ? "Clear Filter" : "Browse Trading Board",
-              onClick: () => {
-                if (searchQuery.trim()) {
-                  setSearchQuery("");
-                } else {
-                  window.document.dispatchEvent(
-                    new CustomEvent("navigate", { detail: "trading-ads" })
-                  );
-                }
-              },
+            actionLabel={
+              searchQuery.trim() ? "Clear Filter" : "Browse Trading Board"
+            }
+            onAction={() => {
+              if (searchQuery.trim()) {
+                setSearchQuery("");
+              } else {
+                window.document.dispatchEvent(
+                  new CustomEvent("navigate", { detail: "trading-ads" })
+                );
+              }
             }}
           />
         ) : (
-          <div className="flex flex-col gap-2.5">
-            {groupedNotifications.map((group) => {
-              const notification = group.latest;
-              const isGroup = group.items.length > 1;
-              const hasUnread = group.unreadCount > 0;
-              const isValueUpdate = notification.type === "value_update";
-              const isWarning = notification.type === "warning";
-              const isUpvote = notification.type === "upvote";
-              const isReply = notification.type === "reply";
-              const isComment = notification.type === "comment";
+          <div className="flex flex-col gap-3">
+            <AnimatePresence initial={false}>
+              {groupedNotifications.map((group, idx) => {
+                const notification = group.latest;
+                const isGroup = group.items.length > 1;
+                const hasUnread = group.unreadCount > 0;
+                const isValueUpdate = notification.type === "value_update";
+                const isWarning = notification.type === "warning";
+                const isUpvote = notification.type === "upvote";
+                const isReply = notification.type === "reply";
+                const isComment = notification.type === "comment";
 
-              const uniqueActors = Array.from(
-                new Set(
-                  group.items
-                    .map((i) => i.actor?.username)
-                    .filter((u): u is string => Boolean(u))
-                )
-              );
+                const uniqueActors = Array.from(
+                  new Set(
+                    group.items
+                      .map((i) => i.actor?.username)
+                      .filter((u): u is string => Boolean(u))
+                  )
+                );
 
-              const headline = isValueUpdate
-                ? "Market values updated"
-                : isWarning
-                ? notification.actor?.username
-                  ? `Staff notice from @${notification.actor.username}`
-                  : "Staff notice"
-                : isGroup
-                ? (() => {
-                    const lead = uniqueActors[0] || "A trader";
-                    const others = group.items.length - 1;
-                    if (isUpvote) {
-                      return `${lead} + ${others} more upvoted listing`;
-                    }
-                    if (isReply) {
-                      return `${group.items.length} replies on your comment`;
-                    }
-                    return `${group.items.length} comments on listing`;
-                  })()
-                : isUpvote
-                ? `${notification.actor?.username || "A trader"} upvoted your ${
-                    notification.comment_id ? "comment" : "listing"
-                  }`
-                : isReply
-                ? `${notification.actor?.username || "A trader"} replied to your comment`
-                : isComment
-                ? `${notification.actor?.username || "A trader"} commented on your listing`
-                : notification.title || "System alert";
-
-              return (
-                <div
-                  key={group.key}
-                  className={`group relative flex flex-col md:flex-row items-start md:items-center gap-3.5 p-3.5 rounded-[8px] border transition-colors ${
-                    hasUnread
-                      ? "border-border-strong bg-accent/50"
-                      : "border-border bg-card hover:border-border-strong"
-                  }`}
-                >
-                  <div
-                    className="flex-1 flex items-start gap-3.5 min-w-0 w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      void handleGroupClick(group);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        void handleGroupClick(group);
+                const headline = isValueUpdate
+                  ? "Market values updated"
+                  : isWarning
+                  ? notification.actor?.username
+                    ? `Staff notice from @${notification.actor.username}`
+                    : "Staff notice"
+                  : isGroup
+                  ? (() => {
+                      const lead = uniqueActors[0] || "A trader";
+                      const others = group.items.length - 1;
+                      if (isUpvote) {
+                        return `${lead} + ${others} more upvoted listing`;
                       }
-                    }}
-                    aria-label={
-                      hasUnread
-                        ? "Open and mark read"
-                        : "Open notification"
+                      if (isReply) {
+                        return `${group.items.length} replies on your comment`;
+                      }
+                      return `${group.items.length} comments on listing`;
+                    })()
+                  : isUpvote
+                  ? `${notification.actor?.username || "A trader"} upvoted your ${
+                      notification.comment_id ? "comment" : "listing"
+                    }`
+                  : isReply
+                  ? `${
+                      notification.actor?.username || "A trader"
+                    } replied to your comment`
+                  : isComment
+                  ? `${
+                      notification.actor?.username || "A trader"
+                    } commented on your listing`
+                  : notification.title || "System alert";
+
+                const indexLabel = String(idx + 1).padStart(2, "0");
+
+                return (
+                  <motion.div
+                    key={group.key}
+                    layout={!reducedMotion}
+                    initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, x: 24, transition: { duration: 0.14 } }
                     }
+                    transition={{
+                      duration: 0.18,
+                      ease: MOTION_EASING_ARRAY.easeOut,
+                    }}
+                    className={`group relative overflow-hidden flex flex-col md:flex-row items-start md:items-center gap-3.5 p-4 p-cut-sm p-zine-hover ${
+                      CARD_TILTS[idx % CARD_TILTS.length]
+                    } ${
+                      hasUnread
+                        ? "border-2 border-foreground bg-card p-hard-shadow-sm"
+                        : "border border-border-strong bg-card/80"
+                    }`}
                   >
-                    {/* Icon / Avatar */}
-                    {isValueUpdate ? (
-                      <div className="w-10 h-10 game-chamfer-sm border-2 border-[#23a559]/50 bg-[#23a559]/15 flex items-center justify-center shrink-0 text-[#23a559]">
-                        <GiProgression className="w-5 h-5" />
-                      </div>
-                    ) : isWarning ? (
-                      <div className="w-10 h-10 game-chamfer-sm border-2 border-[#f97316]/50 bg-[#f97316]/15 flex items-center justify-center shrink-0 text-[#f97316]">
-                        <GiShield className="w-5 h-5" />
-                      </div>
-                    ) : notification.type === "system" ? (
-                      <div className="w-10 h-10 game-chamfer-sm border-2 border-border bg-muted flex items-center justify-center shrink-0 text-foreground">
-                        <GiScrollUnfurled className="w-5 h-5 text-primary" />
-                      </div>
-                    ) : (
-                      <div className="relative shrink-0">
-                        <UserAvatar
-                          avatarUrl={notification.actor?.avatar_url}
-                          username={notification.actor?.username}
-                          discordId={notification.actor?.discord_id}
-                          className="w-10 h-10 game-chamfer-sm border-2 border-border bg-muted"
-                        />
-                        {isGroup && (
-                          <span className="game-skew absolute -bottom-1 -right-1 px-1.5 py-0.2 bg-primary text-primary-foreground border border-white/30 text-[9px] font-black italic leading-tight">
-                            <span className="game-unskew block">
-                              {group.items.length}x
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    )}
+                    {/* Subtle Ghost Index Number */}
+                    <span
+                      aria-hidden="true"
+                      className="p-ghost-num pointer-events-none select-none font-black italic text-[46px] leading-none absolute right-20 -bottom-2 opacity-40 hidden sm:block"
+                    >
+                      {indexLabel}
+                    </span>
 
-                    {/* Content */}
-                    <div className="flex flex-col flex-1 min-w-0 gap-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {isValueUpdate && (
-                          <span className="game-skew px-2 py-0.5 bg-[#23a559] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block">
-                              Value Update
-                            </span>
-                          </span>
-                        )}
-                        {isWarning && (
-                          <span className="game-skew px-2 py-0.5 bg-[#f97316] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block">
-                              Staff Notice
-                            </span>
-                          </span>
-                        )}
-                        {isReply && (
-                          <span className="game-skew px-2 py-0.5 bg-[#5865F2] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block">
-                              Reply
-                            </span>
-                          </span>
-                        )}
-                        {isComment && (
-                          <span className="game-skew px-2 py-0.5 bg-[#5865F2] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block">
-                              Comment
-                            </span>
-                          </span>
-                        )}
-                        {isUpvote && (
-                          <span className="game-skew px-2 py-0.5 bg-primary text-primary-foreground border border-primary font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block">
-                              Upvote
-                            </span>
-                          </span>
-                        )}
-
-                        <span className="text-[13px] font-black italic tracking-tight text-foreground">
-                          {headline}
-                        </span>
-
-                        {hasUnread && (
-                          <span
-                            className="w-2 h-2 rotate-45 bg-primary shrink-0"
-                            title="Unread"
+                    <div
+                      className="relative z-10 flex-1 flex items-start gap-3.5 min-w-0 w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        void handleGroupClick(group);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          void handleGroupClick(group);
+                        }
+                      }}
+                      aria-label={
+                        hasUnread
+                          ? "Open and mark read"
+                          : "Open notification"
+                      }
+                    >
+                      {/* Portrait / Type Stamp */}
+                      {isValueUpdate ? (
+                        <div className="w-11 h-11 border-2 border-foreground/75 bg-background flex items-center justify-center shrink-0 text-success p-hard-shadow-sm">
+                          <GiProgression className="w-5 h-5" />
+                        </div>
+                      ) : isWarning ? (
+                        <div className="w-11 h-11 border-2 border-[#dc2626] bg-background flex items-center justify-center shrink-0 text-[#dc2626] p-hard-shadow-sm">
+                          <GiShield className="w-5 h-5" />
+                        </div>
+                      ) : notification.type === "system" ? (
+                        <div className="w-11 h-11 border-2 border-foreground/75 bg-background flex items-center justify-center shrink-0 text-foreground p-hard-shadow-sm">
+                          <GiScrollUnfurled className="w-5 h-5" />
+                        </div>
+                      ) : (
+                        <div className="relative shrink-0">
+                          <UserAvatar
+                            avatarUrl={notification.actor?.avatar_url}
+                            username={notification.actor?.username}
+                            discordId={notification.actor?.discord_id}
+                            className="w-11 h-11 rounded-[2px] border-2 border-foreground/80 bg-muted"
                           />
-                        )}
-                      </div>
-
-                      {notification.message && (
-                        <p className="text-[12px] text-muted-foreground leading-snug line-clamp-2">
-                          {notification.message}
-                        </p>
+                          {isGroup && (
+                            <span className="p-skew absolute -bottom-1.5 -right-1.5 px-1.5 py-0.2 bg-foreground text-background text-[9px] font-mono font-black leading-tight tabular-nums border border-background">
+                              <span className="p-unskew block">
+                                {group.items.length}x
+                              </span>
+                            </span>
+                          )}
+                        </div>
                       )}
 
-                      <div className="flex items-center gap-3 text-[11px] font-mono text-muted-foreground mt-0.5">
-                        <span>
-                          {formatDistanceToNow(new Date(notification.created_at), {
-                            addSuffix: true,
-                          })}
-                        </span>
-                        {notification.ad_id && (
-                          <span className="text-primary font-black italic uppercase tracking-wider text-[10px] group-hover:underline">
-                            Open Thread #{notification.ad_id.slice(0, 6)} →
+                      {/* Dispatch Content */}
+                      <div className="flex flex-col flex-1 min-w-0 gap-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {hasUnread && (
+                            <span className="p-skew px-1.5 py-0.5 bg-[#dc2626] text-white font-mono font-black text-[9px] uppercase tracking-wider shrink-0">
+                              <span className="p-unskew block">NEW</span>
+                            </span>
+                          )}
+                          {isValueUpdate && (
+                            <span className="p-skew px-2 py-0.5 bg-background text-foreground border border-border-strong font-mono font-black text-[9.5px] uppercase tracking-wider">
+                              <span className="p-unskew flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rotate-45 bg-success" />
+                                Value Update
+                              </span>
+                            </span>
+                          )}
+                          {isWarning && (
+                            <span className="p-skew px-2 py-0.5 bg-background text-foreground border border-[#dc2626]/70 font-mono font-black text-[9.5px] uppercase tracking-wider">
+                              <span className="p-unskew flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rotate-45 bg-[#dc2626]" />
+                                Staff Notice
+                              </span>
+                            </span>
+                          )}
+                          {isReply && (
+                            <span className="p-skew px-2 py-0.5 bg-background text-foreground border border-border-strong font-mono font-black text-[9.5px] uppercase tracking-wider">
+                              <span className="p-unskew block">Reply</span>
+                            </span>
+                          )}
+                          {isComment && (
+                            <span className="p-skew px-2 py-0.5 bg-background text-foreground border border-border-strong font-mono font-black text-[9.5px] uppercase tracking-wider">
+                              <span className="p-unskew block">Comment</span>
+                            </span>
+                          )}
+                          {isUpvote && (
+                            <span className="p-skew px-2 py-0.5 bg-foreground text-background border border-foreground font-mono font-black text-[9.5px] uppercase tracking-wider">
+                              <span className="p-unskew block">Upvote</span>
+                            </span>
+                          )}
+
+                          <span className="text-[13.5px] font-black italic tracking-tight text-foreground">
+                            {headline}
                           </span>
+                        </div>
+
+                        {notification.message && (
+                          <p className="text-[12.5px] text-muted-foreground leading-snug line-clamp-2">
+                            {notification.message}
+                          </p>
                         )}
-                        {isValueUpdate && (
-                          <span className="text-[#23a559] font-black italic uppercase tracking-wider text-[10px] group-hover:underline">
-                            Open Update Log →
+
+                        <div className="flex items-center gap-3 text-[10.5px] font-mono uppercase tracking-[0.12em] text-muted-foreground mt-0.5 flex-wrap">
+                          <span>
+                            {formatDistanceToNow(
+                              new Date(notification.created_at),
+                              { addSuffix: true }
+                            )}
                           </span>
-                        )}
+                          {notification.ad_id && (
+                            <span className="text-foreground font-bold inline-flex items-center gap-0.5 group-hover:underline">
+                              Thread #{notification.ad_id.slice(0, 6)}
+                              <ArrowUpRight className="w-3 h-3" />
+                            </span>
+                          )}
+                          {isValueUpdate && (
+                            <span className="text-foreground font-bold inline-flex items-center gap-0.5 group-hover:underline">
+                              Update Log
+                              <ArrowUpRight className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-1.5 self-end md:self-center shrink-0">
-                    {hasUnread && (
+                    {/* Crisp Skewed Controls */}
+                    <div className="relative z-10 flex items-center gap-1.5 self-end md:self-center shrink-0 px-1 md:px-0">
+                      {hasUnread && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkGroupRead(group)}
+                          aria-label="Mark as read"
+                          title="Mark as read"
+                          className="p-skew p-hard-press w-8 h-8 flex items-center justify-center text-foreground hover:text-background bg-background hover:bg-foreground border border-border-strong hover:border-foreground cursor-pointer touch-manipulation"
+                        >
+                          <GiCheckMark className="w-3.5 h-3.5 p-unskew" />
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => handleMarkGroupRead(group)}
-                        aria-label="Mark as read"
-                        title="Mark as read"
-                        className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center text-muted-foreground hover:text-primary bg-popover/70 hover:bg-primary/15 border-2 border-border hover:border-primary/50 game-chamfer-sm transition-colors cursor-pointer touch-manipulation"
+                        onClick={() => handleDeleteGroup(group)}
+                        aria-label="Delete notification"
+                        title="Remove"
+                        className="p-skew p-hard-press w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-white bg-background hover:bg-[#b91c1c] border border-border-strong hover:border-[#b91c1c] cursor-pointer touch-manipulation"
                       >
-                        <GiCheckMark className="w-3.5 h-3.5" />
+                        <GiTrashCan className="w-3.5 h-3.5 p-unskew" />
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteGroup(group)}
-                      aria-label="Delete notification"
-                      title="Remove"
-                      className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center text-muted-foreground hover:text-destructive bg-popover/70 hover:bg-destructive/15 border-2 border-border hover:border-destructive/50 game-chamfer-sm transition-colors cursor-pointer touch-manipulation"
-                    >
-                      <GiTrashCan className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

@@ -69,13 +69,13 @@ export function SentimentVoteStrip({ unitId }: { unitId: string }) {
             ? "Will this unit be higher next week? Vote higher."
             : `${pct}% bullish (${total} vote${total === 1 ? "" : "s"})`
         }
-        className={`flex items-center justify-center w-6 h-6 rounded-[4px] border transition-colors cursor-pointer ${
+        className={`flex items-center justify-center w-6 h-6 rounded-[2px] border transition-[background-color,border-color,color,transform] active:scale-95 cursor-pointer ${
           userVote === 1
-            ? "bg-[#23a559] text-white border-[#23a559]"
-            : "bg-popover border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+            ? "bg-emerald-600 text-white border-emerald-400"
+            : "bg-popover/90 border-border-strong/75 text-muted-foreground hover:text-foreground hover:border-foreground"
         }`}
       >
-        <FiTrendingUp className="w-3.5 h-3.5" />
+        <FiTrendingUp className="w-3 h-3" />
       </button>
       <button
         type="button"
@@ -83,17 +83,17 @@ export function SentimentVoteStrip({ unitId }: { unitId: string }) {
         aria-label="Vote lower next week"
         aria-pressed={userVote === -1}
         title="Will this unit be lower next week? Vote lower."
-        className={`flex items-center justify-center w-6 h-6 rounded-[4px] border transition-colors cursor-pointer ${
+        className={`flex items-center justify-center w-6 h-6 rounded-[2px] border transition-[background-color,border-color,color,transform] active:scale-95 cursor-pointer ${
           userVote === -1
-            ? "bg-destructive text-white border-destructive"
-            : "bg-popover border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+            ? "bg-[#b91c1c] text-white border-[#f87171]/60"
+            : "bg-popover/90 border-border-strong/75 text-muted-foreground hover:text-foreground hover:border-foreground"
         }`}
       >
-        <FiTrendingDown className="w-3.5 h-3.5" />
+        <FiTrendingDown className="w-3 h-3" />
       </button>
       {pct !== null && (
         <span
-          className="text-[9.5px] font-mono font-bold text-muted-foreground tabular-nums ml-0.5"
+          className="text-[9.5px] font-mono font-black text-foreground/75 tabular-nums ml-0.5 leading-none"
           title={`${upvotes} higher, ${downvotes} lower`}
         >
           {pct}%

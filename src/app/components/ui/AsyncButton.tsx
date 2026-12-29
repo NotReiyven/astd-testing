@@ -24,6 +24,8 @@ export interface AsyncButtonProps
   status?: AsyncActionStatus;
   /** Optional accessible announcement when loading starts. */
   loadingAnnouncement?: string;
+  /** Skip inline scale transform/transition so CSS skew or press classes control transform. */
+  preserveTransform?: boolean;
 }
 
 export const AsyncButton = React.forwardRef<
@@ -39,6 +41,7 @@ export const AsyncButton = React.forwardRef<
       isLoading: externalLoading,
       status: externalStatus,
       loadingAnnouncement,
+      preserveTransform = false,
       onClick,
       children,
       style,
@@ -129,8 +132,13 @@ export const AsyncButton = React.forwardRef<
         onClick={handleClick}
         className={cn(buttonVariants({ variant, size, className }))}
         style={{
-          transform: reducedMotion ? undefined : `scale(${scaleValue})`,
-          transition: reducedMotion
+          transform:
+            reducedMotion || preserveTransform
+              ? undefined
+              : `scale(${scaleValue})`,
+          transition: preserveTransform
+            ? undefined
+            : reducedMotion
             ? MOTION_TRANSITION.fadeOnly
             : `background-color 140ms ease, border-color 140ms ease, color 140ms ease, ${MOTION_TRANSITION.buttonPress}`,
           ...style,

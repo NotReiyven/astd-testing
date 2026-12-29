@@ -31,7 +31,10 @@ export function useClickOutside(
 }
 
 export interface SelectMenuProps {
-  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
+  icon?: React.ComponentType<{
+    className?: string;
+    "aria-hidden"?: boolean | "true" | "false";
+  }>;
   value: string;
   options: Record<string, string>;
   onChange: (val: string) => void;
@@ -49,7 +52,7 @@ export function SelectMenu({
   defaultLabel,
   ariaLabel,
   className = "",
-  menuMinWidth = 180,
+  menuMinWidth = 188,
 }: SelectMenuProps) {
   const listboxId = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -59,7 +62,7 @@ export function SelectMenu({
     left: number;
     width: number;
     placeAbove: boolean;
-  }>({ top: 0, left: 0, width: 180, placeAbove: false });
+  }>({ top: 0, left: 0, width: 188, placeAbove: false });
 
   const ref = useRef<HTMLDivElement>(null);
   const portalRef = useRef<HTMLDivElement>(null);
@@ -73,9 +76,10 @@ export function SelectMenu({
     if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const width = Math.max(rect.width, menuMinWidth);
-    const estimatedHeight = Math.min(optionKeys.length * 36 + 12, 300);
+    const estimatedHeight = Math.min(optionKeys.length * 34 + 14, 300);
     const spaceBelow = window.innerHeight - rect.bottom - 12;
-    const placeAbove = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
+    const placeAbove =
+      spaceBelow < estimatedHeight && rect.top > estimatedHeight;
     const clampedLeft = Math.max(
       12,
       Math.min(rect.left, window.innerWidth - width - 12)
@@ -146,7 +150,9 @@ export function SelectMenu({
       : undefined;
 
   const displayLabel =
-    value === "all" && defaultLabel ? defaultLabel : options[value] ?? defaultLabel;
+    value === "all" && defaultLabel
+      ? defaultLabel
+      : options[value] ?? defaultLabel;
 
   return (
     <div ref={ref} className={cn("relative w-full", className)}>
@@ -161,20 +167,20 @@ export function SelectMenu({
         aria-controls={isOpen ? listboxId : undefined}
         aria-activedescendant={activeDescendant}
         className={cn(
-          "w-full flex items-center justify-between bg-input hover:bg-muted/70 rounded-[6px] border px-3 h-[var(--ui-height-input,36px)] transition-[background-color,border-color,box-shadow] duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "w-full flex items-center justify-between bg-card hover:bg-popover p-cut-sm border px-3 h-[var(--ui-height-input,36px)] transition-[background-color,border-color,box-shadow] duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground",
           isOpen
-            ? "border-primary ring-2 ring-ring/20"
-            : "border-border hover:border-border-strong"
+            ? "border-foreground p-hard-shadow-sm bg-popover"
+            : "border-border-strong hover:border-foreground"
         )}
       >
-        <span className="flex items-center min-w-0 pointer-events-none flex-1 pr-1.5 gap-2">
+        <span className="flex items-center min-w-0 pointer-events-none flex-1 pr-2 gap-2">
           {Icon && (
             <Icon
               className="w-3.5 h-3.5 text-muted-foreground shrink-0"
               aria-hidden="true"
             />
           )}
-          <span className="text-[12.5px] font-medium text-foreground truncate leading-none">
+          <span className="text-[11.5px] font-black italic uppercase tracking-wide text-foreground truncate leading-none">
             {displayLabel}
           </span>
         </span>
@@ -194,7 +200,7 @@ export function SelectMenu({
             id={listboxId}
             role="listbox"
             className={cn(
-              "fixed bg-popover border border-border-strong rounded-[8px] shadow-xl z-[100020] p-1 flex flex-col gap-0.5 max-h-[300px] overflow-y-auto custom-scrollbar animate-popover-in",
+              "fixed z-[100025] animate-popover-in",
               coords.placeAbove && "-translate-y-full"
             )}
             style={{
@@ -203,37 +209,43 @@ export function SelectMenu({
               width: coords.width,
             }}
           >
-            {optionKeys.map((k, i) => {
-              const isSelected = value === k;
-              const isFocused = focusedIndex === i;
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  id={`${listboxId}-opt-${k}`}
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => handleSelect(k)}
-                  onMouseEnter={() => setFocusedIndex(i)}
-                  className={cn(
-                    "flex items-center justify-between text-left px-2.5 py-2 rounded-[5px] text-[12.5px] font-medium transition-colors cursor-pointer w-full",
-                    isSelected
-                      ? "bg-primary/14 text-primary font-semibold"
-                      : isFocused
-                      ? "bg-muted text-foreground"
-                      : "text-secondary-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <span className="truncate pr-3">{options[k]}</span>
-                  {isSelected && (
-                    <Check
-                      className="w-3.5 h-3.5 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[4px] translate-y-[4px] border border-border-strong bg-foreground/12 p-slash-bg pointer-events-none"
+            />
+            <div className="relative bg-popover border-2 border-foreground p-cut-sm p-1.5 flex flex-col gap-0.5 max-h-[300px] overflow-y-auto custom-scrollbar">
+              {optionKeys.map((k, i) => {
+                const isSelected = value === k;
+                const isFocused = focusedIndex === i;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    id={`${listboxId}-opt-${k}`}
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelect(k)}
+                    onMouseEnter={() => setFocusedIndex(i)}
+                    className={cn(
+                      "flex items-center justify-between text-left px-2.5 py-2 border text-[11.5px] font-bold uppercase tracking-wide transition-all duration-100 cursor-pointer w-full",
+                      isSelected
+                        ? "bg-foreground text-background border-foreground font-black italic translate-x-[2px]"
+                        : isFocused
+                        ? "bg-card text-foreground border-foreground/60 translate-x-[2px]"
+                        : "bg-transparent text-muted-foreground border-transparent hover:bg-card hover:text-foreground hover:border-border-strong"
+                    )}
+                  >
+                    <span className="truncate pr-3">{options[k]}</span>
+                    {isSelected && (
+                      <Check
+                        className="w-3.5 h-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>,
           document.body
         )}

@@ -6,6 +6,7 @@ import {
   GiHourglass,
   GiShieldEchoes,
 } from "react-icons/gi";
+import { ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useTradingAdsStore } from "../../../store/useTradingAdsStore";
@@ -21,8 +22,10 @@ import { getProxyImage, handleImageError } from "../../../data";
 import { getAvatarStyle, getInitials } from "../TradeAnalyzer/summaryUtils";
 import { AsyncButton } from "../ui/AsyncButton";
 import { useAdCooldown } from "../../../hooks/useAdCooldown";
+import { usePrefersReducedMotion } from "../../../lib/motionTokens";
 
 const MAX_NOTE_LENGTH = 500;
+const MAX_ACTIVE_ADS_REGULAR_DISPLAY = 3;
 
 const TTL_OPTIONS = [
   { hours: 1, label: "1h" },
@@ -43,48 +46,58 @@ const PRESET_NOTES = [
 const FORMAT_OPTIONS = [
   {
     id: "standard" as const,
+    index: "01",
     label: "Specific Trade",
     sub: "Give & Get",
     icon: GiTrade,
-    activeBorder: "bg-[#5865F2] border-[#5865F2] text-white shadow-xs",
-    iconColor: "text-white",
-    dotColor: "bg-white",
+    offsetClass: "md:ml-0 md:-rotate-[1.4deg]",
   },
   {
     id: "lf_offers" as const,
+    index: "02",
     label: "Taking Offers",
     sub: "Open Request",
     icon: GiMegaphone,
-    activeBorder: "bg-[#d97706] border-[#d97706] text-white shadow-xs",
-    iconColor: "text-white",
-    dotColor: "bg-white",
+    offsetClass: "md:ml-3 md:rotate-[0.2deg]",
   },
   {
     id: "inventory" as const,
+    index: "03",
     label: "Vault Showcase",
     sub: "Top 10 Units",
     icon: GiChest,
-    activeBorder: "bg-[#23a559] border-[#23a559] text-white shadow-xs",
-    iconColor: "text-white",
-    dotColor: "bg-white",
+    offsetClass: "md:ml-6 md:-rotate-[0.9deg]",
   },
 ];
 
+const COMMAND_SPRING = {
+  type: "spring" as const,
+  stiffness: 520,
+  damping: 36,
+  mass: 0.8,
+};
+
 function formatPublishError(err: any): string {
-  const raw =
-    typeof err?.message === "string" ? err.message.trim() : "";
+  const raw = typeof err?.message === "string" ? err.message.trim() : "";
   const lower = raw.toLowerCase();
 
   if (lower.includes("infinite recursion")) {
     return "Trade board is temporarily unavailable. Please try again in a few minutes.";
   }
-  if (lower.includes("active listing limit") || lower.includes("listing limit reached")) {
+  if (
+    lower.includes("active listing limit") ||
+    lower.includes("listing limit reached")
+  ) {
     return "You already have 3 active listings. Delete one before posting a new ad.";
   }
   if (lower.includes("cooldown")) {
     return raw;
   }
-  if (lower.includes("rate limit") || lower.includes("429") || lower.includes("too many requests")) {
+  if (
+    lower.includes("rate limit") ||
+    lower.includes("429") ||
+    lower.includes("too many requests")
+  ) {
     return "You are posting too quickly. Please wait a moment and try again.";
   }
   if (lower.includes("jwt") || lower.includes("session")) {
@@ -96,6 +109,7 @@ function formatPublishError(err: any): string {
 }
 
 export function AdComposerModal() {
+  const reducedMotion = usePrefersReducedMotion();
   const profile = useAuthStore((s) => s.profile);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
 
@@ -121,7 +135,6 @@ export function AdComposerModal() {
   const [adType, setAdType] = useState<"standard" | "lf_offers" | "inventory">(
     "standard"
   );
-
   const [note, setNote] = useState("");
   const [ttl, setTtl] = useState(4);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -146,7 +159,7 @@ export function AdComposerModal() {
       previousFocusRef.current = document.activeElement as HTMLElement | null;
       const focusTimer = setTimeout(() => {
         firstFormatBtnRef.current?.focus();
-      }, 20);
+      }, 40);
       return () => clearTimeout(focusTimer);
     } else if (
       previousFocusRef.current &&
@@ -443,13 +456,13 @@ export function AdComposerModal() {
   const renderItemPills = (items: TradeCard[], emptyText: string) => {
     if (items.length === 0) {
       return (
-        <span className="text-[11px] text-muted-foreground italic">
+        <span className="text-[11.5px] text-muted-foreground font-mono">
           {emptyText}
         </span>
       );
     }
     return (
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap">
         {items.slice(0, 6).map((item) => {
           const master = ALL_UNITS.find((u) => u.id === item.id);
           const proxyUrl = master
@@ -458,10 +471,10 @@ export function AdComposerModal() {
           return (
             <div
               key={item.id}
-              className="flex items-center gap-1.5 bg-card border border-border rounded-[4px] pl-1 pr-2 py-0.5 text-[11px] font-bold text-foreground"
+              className="flex items-center gap-1.5 bg-card border border-border-strong rounded-[2px] pl-1 pr-2 py-1 text-[11px] font-bold text-foreground p-hard-shadow-sm transition-transform duration-150 hover:-translate-y-0.5"
               title={item.name}
             >
-              <div className="w-4 h-4 rounded-[2px] overflow-hidden shrink-0 bg-muted flex items-center justify-center">
+              <div className="w-4 h-4 rounded-[1px] overflow-hidden shrink-0 bg-muted flex items-center justify-center border border-border">
                 {proxyUrl ? (
                   <img
                     src={proxyUrl}
@@ -478,33 +491,91 @@ export function AdComposerModal() {
                   </span>
                 )}
               </div>
-              <span className="truncate max-w-[90px]">{item.name}</span>
+              <span className="truncate max-w-[96px] uppercase tracking-tight text-[10.5px]">
+                {item.name}
+              </span>
               {item.qty > 1 && (
-                <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
-                  x{item.qty}
+                <span className="text-[10px] font-mono font-black text-background bg-foreground px-1 rounded-[1px] tabular-nums">
+                  ×{item.qty}
                 </span>
               )}
             </div>
           );
         })}
         {items.length > 6 && (
-          <span className="text-[11px] font-mono font-bold text-muted-foreground px-1.5 py-0.5 bg-card border border-border rounded-[4px] tabular-nums">
-            +{items.length - 6} more
+          <span className="p-skew px-2 py-0.5 bg-foreground text-background text-[10px] font-mono font-black tabular-nums">
+            <span className="p-unskew block">+{items.length - 6}</span>
           </span>
         )}
       </div>
     );
   };
 
+  const activeFormat =
+    FORMAT_OPTIONS.find((f) => f.id === adType) || FORMAT_OPTIONS[0];
   const isNoteOverLimit = note.length > MAX_NOTE_LENGTH;
+  const noteRatio = Math.min(100, (note.length / MAX_NOTE_LENGTH) * 100);
   const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
+
+  const giveTotalQty = giveItems.reduce((s, i) => s + i.qty, 0);
+  const getTotalQty = getItems.reduce((s, i) => s + i.qty, 0);
+  const vaultReadyCount = Math.min(10, unpinnedInventory.length);
+
+  const isLoadoutReady =
+    adType === "standard"
+      ? hasGiveItems && hasGetItems
+      : adType === "lf_offers"
+      ? hasGiveItems
+      : hasUnpinnedInventory;
+
+  const statusMeta = (() => {
+    if (error) {
+      return {
+        label: "Check error",
+        dotClass: "bg-destructive",
+      };
+    }
+    if (isOnCooldown && !isStaff) {
+      return {
+        label: `Cooldown ${formattedCooldown}`,
+        dotClass: "bg-warning",
+      };
+    }
+    if (isAtMaxActiveAds && !isStaff) {
+      return {
+        label: `Limit ${activeAdsCount}/${MAX_ACTIVE_ADS_REGULAR_DISPLAY}`,
+        dotClass: "bg-destructive",
+      };
+    }
+    if (isOffline) {
+      return {
+        label: "Offline queue",
+        dotClass: "bg-warning",
+      };
+    }
+    if (!isLoadoutReady) {
+      return {
+        label: "Add units first",
+        dotClass: "bg-muted-foreground",
+      };
+    }
+    return {
+      label: "Ready to post",
+      dotClass: "bg-success",
+    };
+  })();
 
   return (
     <AnimatePresence>
       {isComposerOpen && (
-        <div
+        <motion.div
+          key="ad-composer-overlay"
           ref={dialogRef}
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-black/80 select-none font-sans"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, pointerEvents: "auto" }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+          transition={{ duration: reducedMotion ? 0.01 : 0.12 }}
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/80 select-none font-sans"
           role="dialog"
           aria-modal="true"
           aria-label="Publish Trade Ad"
@@ -512,271 +583,508 @@ export function AdComposerModal() {
             if (e.target === e.currentTarget) handleClose();
           }}
         >
+          {/* Outer offset backing wrapper for physical cutout shadow */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.25 }}
-            className="bg-card border border-border rounded-[10px] shadow-[0_24px_80px_rgba(0,0,0,0.85)] flex flex-col relative w-full max-w-3xl max-h-[90vh] overflow-hidden"
+            initial={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 10 }
+            }
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0 }
+            }
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 8 }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0.01 }
+                : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }
+            }
+            style={{ willChange: "transform, opacity" }}
+            className="relative w-full max-w-[860px] max-h-[92vh] flex flex-col"
           >
-            {/* Blended Halftone Header */}
+            {/* Hard cutout shadow frame behind the clipped modal */}
             <div
-              className="relative flex items-center justify-between gap-3 px-5 py-3.5 shrink-0 overflow-hidden border-b border-border/60"
-              style={{
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--primary) 22%, transparent) 0%, color-mix(in srgb, var(--primary) 6%, transparent) 70%, transparent 100%)",
-              }}
-            >
+              aria-hidden="true"
+              className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[7px] translate-y-[7px] bg-foreground/15 border border-foreground/25 p-slash-bg p-panel"
+            />
+
+            {/* Main clipped slab */}
+            <div className="relative bg-card border border-border-strong p-cut-sm sm:p-panel flex flex-col max-h-[92dvh] overflow-hidden shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)]">
+              {/* Top crisp diagonal hairline bar */}
               <div
-                className="absolute inset-0 game-halftone pointer-events-none opacity-40"
-                style={{
-                  maskImage:
-                    "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
-                  WebkitMaskImage:
-                    "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%)",
-                }}
-              />
-
-              <div className="relative z-10 flex items-center gap-3 min-w-0">
-                <h2 className="text-[16px] sm:text-[18px] font-black italic uppercase tracking-tight text-foreground truncate">
-                  Publish Trade Ad
-                </h2>
-
-                {isStaff ? (
-                  <span className="game-skew hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-[3px] bg-primary/15 border border-primary/50 text-primary text-[10px] font-black italic font-mono uppercase tracking-wider shrink-0">
-                    <span className="game-unskew flex items-center gap-1">
-                      <GiShieldEchoes className="w-3 h-3" /> Staff Bypass
-                    </span>
-                  </span>
-                ) : (
-                  <span className="game-skew hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-[3px] bg-muted border border-border text-muted-foreground text-[10px] font-black italic font-mono uppercase tracking-wider shrink-0">
-                    <span className="game-unskew">
-                      {activeAdsCount}/{MAX_ACTIVE_ADS_REGULAR_DISPLAY} Active
-                    </span>
-                  </span>
-                )}
+                aria-hidden="true"
+                className="h-[3px] w-full bg-foreground shrink-0 flex"
+              >
+                <span className="w-[41%] bg-foreground" />
+                <span className="flex-1 bg-border-strong" />
               </div>
 
+              {/* Close button (refined crimson diamond) */}
               <button
                 type="button"
                 onClick={handleClose}
                 aria-label="Close Publish Trade Ad modal"
-                className="relative z-10 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-destructive text-destructive-foreground border-2 border-white/75 hover:brightness-110 active:scale-95 transition-[transform,filter] shrink-0 cursor-pointer game-diamond shadow-sm focus-visible:outline-none"
+                className="absolute top-3.5 right-3.5 sm:right-4 z-30 inline-flex items-center justify-center w-8 h-8 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white active:scale-95 transition-[background-color,border-color,transform] duration-150 cursor-pointer game-diamond drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171]"
               >
                 <svg
                   viewBox="0 0 16 16"
                   fill="none"
-                  className="w-4 h-4 game-undiamond"
+                  className="w-3.5 h-3.5 game-undiamond"
                   stroke="currentColor"
-                  strokeWidth="2.4"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
+                  aria-hidden="true"
                 >
                   <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" />
                 </svg>
               </button>
-            </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-4">
-              {showDiscardConfirm && (
-                <div
-                  role="alert"
-                  className="bg-popover border border-[#FAA61A]/50 rounded-[8px] p-3.5 flex flex-col gap-2.5 shadow-sm"
-                >
-                  <span className="text-[12.5px] font-bold text-foreground leading-snug">
-                    Unsaved trade note draft. Discard your note and close?
-                  </span>
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowDiscardConfirm(false)}
-                      className="px-3 py-1.5 rounded-[5px] text-[11.5px] font-bold bg-muted hover:bg-card text-foreground border border-border transition-colors cursor-pointer"
-                    >
-                      Keep Editing
-                    </button>
-                    <button
-                      type="button"
-                      onClick={forceClose}
-                      className="px-3 py-1.5 rounded-[5px] text-[11.5px] font-bold bg-destructive text-white hover:bg-destructive/90 transition-colors cursor-pointer"
-                    >
-                      Discard Draft
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {isOffline && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="bg-[#d97706] text-white border border-[#f59e0b]/40 px-3.5 py-2.5 rounded-[6px] text-[12px] font-bold flex items-center gap-2.5 shadow-xs"
-                >
-                  <svg
+              {/* Main asymmetric split body (flex-col on mobile prevents row clipping) */}
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar flex flex-col md:grid md:grid-cols-[41%_59%]">
+                {/* LEFT COLUMN: Editorial Command Rail */}
+                <aside className="relative shrink-0 overflow-visible md:overflow-hidden bg-background p-halftone border-b md:border-b-0 md:border-r border-border-strong flex flex-col justify-between pt-6 pb-5 px-5 sm:p-6 md:pt-6">
+                  {/* Subtle angled editorial slash lines */}
+                  <div
                     aria-hidden="true"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="w-4 h-4 shrink-0"
+                    className="hidden md:block pointer-events-none absolute -top-12 -right-8 w-24 h-[140%] rotate-[14deg] border-l border-r border-foreground/[0.06]"
+                  />
+
+                  {/* Giant dynamic ghost numeral */}
+                  <div
+                    aria-hidden="true"
+                    className="hidden md:block absolute -bottom-8 -right-4 pointer-events-none overflow-hidden"
                   >
-                    <path
-                      d="M2 2L14 14M10.7 10.7A5.5 5.5 0 0 0 5.3 5.3M13.5 7.5A9 9 0 0 0 5.2 4.2M2.5 7.5A9 9 0 0 1 4 6.2M8 13h.01"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span>You're offline. Your listing will be queued and publish automatically when you reconnect.</span>
-                </div>
-              )}
-
-              {error && (
-                <div
-                  role="alert"
-                  aria-live="polite"
-                  className="bg-[#ef4444] text-white border border-[#ef4444]/40 px-3.5 py-2.5 rounded-[6px] text-[12px] font-bold flex items-center gap-2.5 shadow-xs"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
-                  <span className="leading-snug">{error}</span>
-                </div>
-              )}
-
-              {isOnCooldown && (
-                <div
-                  role="alert"
-                  className="bg-[#d97706] text-white border border-[#f59e0b]/40 px-3.5 py-2.5 rounded-[6px] text-[12px] font-bold flex items-center justify-between gap-2.5 shadow-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <GiHourglass
-                      className="w-4 h-4 text-white animate-spin"
-                      style={{ animationDuration: "8s" }}
-                    />
-                    <span>Posting cooldown active:</span>
+                    <AnimatePresence mode="wait">
+                      <motion.span
+                        key={activeFormat.index}
+                        initial={
+                          reducedMotion
+                            ? { opacity: 1 }
+                            : { opacity: 0, y: 20, x: 10 }
+                        }
+                        animate={{ opacity: 1, y: 0, x: 0 }}
+                        exit={
+                          reducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: -18, x: -10 }
+                        }
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="block font-black italic text-[148px] leading-[0.82] tracking-[-0.06em] p-ghost-num"
+                      >
+                        {activeFormat.index}
+                      </motion.span>
+                    </AnimatePresence>
                   </div>
-                  <span className="font-mono font-bold px-2 py-0.5 rounded bg-black/30 text-white tabular-nums">
-                    {formattedCooldown}
-                  </span>
-                </div>
-              )}
 
-              {isAtMaxActiveAds && !isOnCooldown && (
-                <div
-                  role="alert"
-                  className="bg-[#ef4444] text-white border border-[#ef4444]/40 px-3.5 py-2.5 rounded-[6px] text-[12px] font-bold flex items-center justify-between gap-2.5 shadow-xs"
-                >
-                  <span>
-                    Listing limit reached (
-                    {activeAdsCount}/{isStaff ? "∞" : "3"}
-                    {pendingQueueCount > 0
-                      ? ` (includes ${pendingQueueCount} queued offline)`
-                      : ""}
-                    ). Delete an existing ad to post.
-                  </span>
-                  <span className="font-mono font-bold px-2 py-0.5 rounded bg-black/30 text-white">
-                    {activeAdsCount}/{isStaff ? "∞" : "3"}
-                  </span>
-                </div>
-              )}
+                  <div className="relative z-10 flex flex-col gap-5 sm:gap-6">
+                    {/* Cutout Title Block */}
+                    <div className="flex flex-col items-start gap-1.5 pr-12 md:pr-0 pl-1 md:pl-0">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-block w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+                        <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
+                          New Listing
+                        </span>
+                      </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                {/* Left Column: Listing Type + Trade Loadout */}
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-2">
-                    <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
-                      Listing Type
-                    </span>
+                      <h2 className="flex flex-col items-start leading-none mt-0.5">
+                        <span className="text-[14px] sm:text-[16px] font-black italic uppercase tracking-[0.06em] text-muted-foreground ml-1">
+                          Publish
+                        </span>
+                        <span className="p-skew mt-0.5 inline-block bg-foreground text-background px-3 sm:px-3.5 py-1 p-hard-shadow">
+                          <span className="p-unskew block text-[22px] sm:text-[27px] font-black italic uppercase tracking-[-0.03em] leading-[1.02]">
+                            Trade Ad
+                          </span>
+                        </span>
+                      </h2>
 
-                    <div className="grid grid-cols-1 gap-2">
-                      {FORMAT_OPTIONS.map((fmt, idx) => {
-                        const Icon = fmt.icon;
-                        const isSelected = adType === fmt.id;
-                        return (
-                          <button
-                            key={fmt.id}
-                            ref={idx === 0 ? firstFormatBtnRef : undefined}
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic("light");
-                              setAdType(fmt.id);
-                            }}
-                            className={`flex items-center justify-between px-3.5 py-2.5 rounded-[6px] border text-left transition-[background-color,border-color,color] duration-150 cursor-pointer focus-visible:outline-none ${
-                              isSelected
-                                ? "bg-primary/15 border-primary text-foreground ring-1 ring-primary/40"
-                                : "bg-popover hover:bg-muted border-border text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div
-                                className={`w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 border ${
+                      <div className="mt-1.5 flex items-center gap-2">
+                        {isStaff ? (
+                          <span className="p-skew inline-flex items-center px-2.5 py-0.5 bg-card border border-border-strong text-foreground text-[10px] font-mono font-bold uppercase tracking-wider p-hard-shadow-sm">
+                            <span className="p-unskew flex items-center gap-1.5">
+                              <GiShieldEchoes className="w-3 h-3" />
+                              Staff Bypass
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="p-skew inline-flex items-center px-2.5 py-0.5 bg-card border border-border text-muted-foreground text-[10px] font-mono font-bold uppercase tracking-wider tabular-nums">
+                            <span className="p-unskew">
+                              {activeAdsCount}/{MAX_ACTIVE_ADS_REGULAR_DISPLAY}{" "}
+                              Active
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Staggered Persona Command Stack */}
+                    <div
+                      className="flex flex-col gap-2"
+                      role="radiogroup"
+                      aria-label="Listing Type"
+                    >
+                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground flex items-center gap-2">
+                        <span>Listing Type</span>
+                        <span className="flex-1 h-px bg-border" />
+                      </span>
+
+                      <div className="flex flex-col gap-2 sm:gap-2.5 pt-0.5 px-1 md:px-0">
+                        {FORMAT_OPTIONS.map((fmt, idx) => {
+                          const Icon = fmt.icon;
+                          const isSelected = adType === fmt.id;
+                          return (
+                            <motion.div
+                              key={fmt.id}
+                              initial={
+                                reducedMotion
+                                  ? false
+                                  : { opacity: 0, x: -16 }
+                              }
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{
+                                delay: reducedMotion ? 0 : 0.04 + idx * 0.045,
+                                duration: 0.22,
+                                ease: [0.16, 1, 0.3, 1],
+                              }}
+                              className={fmt.offsetClass}
+                            >
+                              <button
+                                ref={idx === 0 ? firstFormatBtnRef : undefined}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                onClick={() => {
+                                  triggerHaptic("light");
+                                  setAdType(fmt.id);
+                                }}
+                                className={`group relative w-full p-skew px-3 sm:px-3.5 py-2.5 text-left cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background game-sheen transition-[transform,border-color,color] duration-150 ${
                                   isSelected
-                                    ? "bg-primary text-primary-foreground border-primary"
-                                    : "bg-card text-muted-foreground border-border"
+                                    ? "border-foreground text-background md:translate-x-1.5"
+                                    : "border-border-strong bg-card/85 hover:bg-card text-foreground hover:border-foreground md:hover:translate-x-1.5"
                                 }`}
                               >
-                                <Icon className="w-4 h-4" />
-                              </div>
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[12.5px] font-black italic uppercase tracking-wide text-foreground leading-tight truncate">
-                                  {fmt.label}
+                                {/* Shared-element sliding high-contrast inverted plate */}
+                                {isSelected && (
+                                  <motion.span
+                                    layoutId="ad-composer-command-plate"
+                                    transition={
+                                      reducedMotion
+                                        ? { duration: 0 }
+                                        : COMMAND_SPRING
+                                    }
+                                    aria-hidden="true"
+                                    className="absolute inset-0 bg-foreground p-hard-shadow pointer-events-none"
+                                  />
+                                )}
+
+                                <span className="p-unskew relative z-10 flex items-center justify-between gap-2.5">
+                                  <span className="flex items-center gap-3 min-w-0">
+                                    <span
+                                      className={`text-[10px] font-mono font-black tabular-nums tracking-wider shrink-0 ${
+                                        isSelected
+                                          ? "text-background/60"
+                                          : "text-muted-foreground"
+                                      }`}
+                                    >
+                                      {fmt.index}
+                                    </span>
+                                    <span
+                                      className={`w-7 h-7 flex items-center justify-center shrink-0 border transition-colors ${
+                                        isSelected
+                                          ? "bg-background text-foreground border-background"
+                                          : "bg-background text-foreground border-border-strong group-hover:border-foreground"
+                                      }`}
+                                    >
+                                      <Icon className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span className="flex flex-col min-w-0">
+                                      <span
+                                        className={`text-[13px] font-black italic uppercase tracking-[0.02em] leading-tight truncate ${
+                                          isSelected
+                                            ? "text-background"
+                                            : "text-foreground"
+                                        }`}
+                                      >
+                                        {fmt.label}
+                                      </span>
+                                      <span
+                                        className={`text-[10.5px] font-mono truncate ${
+                                          isSelected
+                                            ? "text-background/75"
+                                            : "text-muted-foreground"
+                                        }`}
+                                      >
+                                        {fmt.sub}
+                                      </span>
+                                    </span>
+                                  </span>
+
+                                  <span
+                                    aria-hidden="true"
+                                    className={`text-[13px] font-black leading-none transition-[transform,opacity] duration-150 shrink-0 ${
+                                      isSelected
+                                        ? "text-background opacity-100 translate-x-0"
+                                        : "text-muted-foreground opacity-0 -translate-x-1.5 group-hover:opacity-60 group-hover:translate-x-0"
+                                    }`}
+                                  >
+                                    ▸
+                                  </span>
                                 </span>
-                                <span className="text-[11px] font-medium text-muted-foreground truncate">
-                                  {fmt.sub}
-                                </span>
-                              </div>
-                            </div>
-                            <span
-                              className={`w-2.5 h-2.5 rounded-full shrink-0 ml-2 ${
-                                isSelected
-                                  ? "bg-primary shadow-[0_0_8px_var(--primary)]"
-                                  : "border border-border bg-transparent"
-                              }`}
-                            />
-                          </button>
-                        );
-                      })}
+                              </button>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <div
-                      className={`bg-popover/60 border rounded-[6px] p-3.5 flex flex-col gap-3 ${
-                        itemsError ? "border-destructive" : "border-border"
-                      }`}
-                    >
-                      {adType === "inventory" ? (
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
-                            Vault Units
+                  {/* Subtle Atlus-style keycap hint footer */}
+                  <div className="relative z-10 hidden md:flex items-center gap-4 pt-8 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <kbd className="p-skew px-1.5 py-0.5 bg-card border border-border-strong text-foreground text-[9.5px] font-bold">
+                        <span className="p-unskew block">ESC</span>
+                      </kbd>
+                      <span>Close</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <kbd className="p-skew px-1.5 py-0.5 bg-card border border-border-strong text-foreground text-[9.5px] font-bold">
+                        <span className="p-unskew block">CTRL+↵</span>
+                      </kbd>
+                      <span>Post</span>
+                    </span>
+                  </div>
+                </aside>
+
+                {/* RIGHT COLUMN: Composition Stage */}
+                <div className="relative flex flex-col gap-5 p-5 sm:p-6 pt-5 md:pt-12 bg-card">
+                  {/* Inline Alert Strip Stack */}
+                  <AnimatePresence initial={false}>
+                    {showDiscardConfirm && (
+                      <motion.div
+                        key="discard"
+                        role="alert"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.16 }}
+                        className="bg-background border border-warning/60 p-3.5 flex flex-col gap-2.5 p-hard-shadow-sm"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="p-skew px-1.5 py-0.5 bg-warning text-warning-foreground text-[9.5px] font-mono font-black uppercase">
+                            <span className="p-unskew block">Draft</span>
                           </span>
-                          <span className="text-[12px] font-mono font-bold text-foreground tabular-nums">
-                            {hasUnpinnedInventory
-                              ? `Top ${Math.min(10, unpinnedInventory.length)} unlocked units ready`
-                              : "No unlocked units in Vault"}
+                          <span className="text-[12px] font-semibold text-foreground leading-snug">
+                            Discard your unsaved trade note and close?
                           </span>
                         </div>
-                      ) : (
-                        <>
-                          <div className="flex flex-col gap-1.5">
-                            <span className="text-[10.5px] font-black italic uppercase tracking-wider text-[#FAA61A] tabular-nums">
-                              Offering ({giveItems.reduce((s, i) => s + i.qty, 0)})
-                            </span>
-                            {renderItemPills(
-                              giveItems,
-                              "No units in Give column. Add units in calculator."
-                            )}
-                          </div>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowDiscardConfirm(false)}
+                            className="p-skew px-3 py-1 bg-card border border-border-strong hover:border-foreground text-foreground text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                          >
+                            <span className="p-unskew block">Keep</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={forceClose}
+                            className="p-skew px-3 py-1 bg-destructive text-destructive-foreground border border-destructive text-[11px] font-bold uppercase tracking-wider cursor-pointer hover:brightness-110 transition-[filter]"
+                          >
+                            <span className="p-unskew block">Discard</span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
 
-                          {adType === "standard" && (
-                            <div className="flex flex-col gap-1.5 pt-2.5 border-t border-border/70">
-                              <span className="text-[10.5px] font-black italic uppercase tracking-wider text-primary tabular-nums">
-                                Requesting ({getItems.reduce((s, i) => s + i.qty, 0)})
-                              </span>
-                              {renderItemPills(
-                                getItems,
-                                "No units in Get column. Add units in calculator."
-                              )}
+                    {isOffline && (
+                      <motion.div
+                        key="offline"
+                        role="status"
+                        aria-live="polite"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        className="bg-background border border-warning/50 px-3.5 py-2.5 text-[11.5px] text-foreground flex items-center gap-2.5"
+                      >
+                        <span className="p-skew px-1.5 py-0.5 bg-warning text-warning-foreground text-[9.5px] font-mono font-black uppercase shrink-0">
+                          <span className="p-unskew block">Offline</span>
+                        </span>
+                        <span className="leading-snug text-muted-foreground">
+                          Your listing will queue and post automatically when
+                          reconnected.
+                        </span>
+                      </motion.div>
+                    )}
+
+                    {error && (
+                      <motion.div
+                        key="error"
+                        role="alert"
+                        aria-live="polite"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        className="bg-background border border-destructive/60 px-3.5 py-2.5 text-[11.5px] text-foreground flex items-center gap-2.5"
+                      >
+                        <span className="p-skew px-1.5 py-0.5 bg-destructive text-destructive-foreground text-[9.5px] font-mono font-black uppercase shrink-0">
+                          <span className="p-unskew block">Error</span>
+                        </span>
+                        <span className="leading-snug">{error}</span>
+                      </motion.div>
+                    )}
+
+                    {isOnCooldown && !isStaff && (
+                      <motion.div
+                        key="cooldown"
+                        role="alert"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        className="bg-background border border-warning/50 px-3.5 py-2.5 text-[11.5px] flex items-center justify-between gap-2.5"
+                      >
+                        <span className="flex items-center gap-2 text-foreground font-semibold">
+                          <GiHourglass className="w-3.5 h-3.5 text-warning shrink-0" />
+                          Posting cooldown active
+                        </span>
+                        <span className="p-skew px-2 py-0.5 bg-foreground text-background font-mono font-black text-[11px] tabular-nums">
+                          <span className="p-unskew block">
+                            {formattedCooldown}
+                          </span>
+                        </span>
+                      </motion.div>
+                    )}
+
+                    {isAtMaxActiveAds && !isOnCooldown && !isStaff && (
+                      <motion.div
+                        key="limit"
+                        role="alert"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        className="bg-background border border-destructive/60 px-3.5 py-2.5 text-[11.5px] flex items-center justify-between gap-2.5"
+                      >
+                        <span className="text-foreground">
+                          Listing limit reached
+                          {pendingQueueCount > 0
+                            ? ` (${pendingQueueCount} queued offline)`
+                            : ""}
+                          . Delete an ad to post.
+                        </span>
+                        <span className="p-skew px-2 py-0.5 bg-destructive text-destructive-foreground font-mono font-black text-[11px] tabular-nums shrink-0">
+                          <span className="p-unskew block">
+                            {activeAdsCount}/{MAX_ACTIVE_ADS_REGULAR_DISPLAY}
+                          </span>
+                        </span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* 01 / Loadout Snapshot */}
+                  <section className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
+                        Units
+                      </span>
+                      <span className="flex-1 h-px bg-border" />
+                      <span className="w-1.5 h-1.5 rotate-45 border border-border-strong" />
+                    </div>
+
+                    <div
+                      className={`relative bg-background border bg-canvas-dots p-3.5 sm:p-4 overflow-hidden transition-colors ${
+                        itemsError ? "border-destructive" : "border-border-strong"
+                      }`}
+                    >
+                      {/* Corner registration ticks */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1.5 left-1.5 w-2 h-2 border-t border-l border-foreground/25"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-1.5 right-1.5 w-2 h-2 border-b border-r border-foreground/25"
+                      />
+
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={adType}
+                          initial={
+                            reducedMotion
+                              ? { opacity: 1 }
+                              : { opacity: 0, x: 14 }
+                          }
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={
+                            reducedMotion
+                              ? { opacity: 0 }
+                              : { opacity: 0, x: -12 }
+                          }
+                          transition={{
+                            duration: 0.16,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
+                          className="flex flex-col gap-3"
+                        >
+                          {adType === "inventory" ? (
+                            <div className="flex items-center justify-between gap-4">
+                              <div className="flex flex-col gap-1">
+                                <span className="p-skew inline-flex w-fit px-2 py-0.5 bg-foreground text-background text-[9.5px] font-mono font-black uppercase tracking-wider">
+                                  <span className="p-unskew">From Vault</span>
+                                </span>
+                                <span className="text-[12px] text-muted-foreground">
+                                  {hasUnpinnedInventory
+                                    ? `Showcasing top ${vaultReadyCount} unlocked units by value.`
+                                    : "No unlocked units found in My Vault."}
+                                </span>
+                              </div>
+                              <div className="flex flex-col items-end shrink-0">
+                                <span className="font-mono font-black text-[28px] leading-none text-foreground tabular-nums">
+                                  {String(vaultReadyCount).padStart(2, "0")}
+                                </span>
+                                <span className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground">
+                                  / 10 max
+                                </span>
+                              </div>
                             </div>
+                          ) : (
+                            <>
+                              <div className="flex flex-col gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="p-skew inline-flex px-2 py-0.5 bg-foreground text-background text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums">
+                                    <span className="p-unskew">
+                                      Offering · {giveTotalQty}
+                                    </span>
+                                  </span>
+                                </div>
+                                {renderItemPills(
+                                  giveItems,
+                                  "No units in Give column. Add units in the analyzer."
+                                )}
+                              </div>
+
+                              {adType === "standard" && (
+                                <div className="flex flex-col gap-2 pt-3 border-t border-border/80">
+                                  <div className="flex items-center gap-2">
+                                    <span className="p-skew inline-flex px-2 py-0.5 border border-foreground/50 bg-card text-foreground text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums">
+                                      <span className="p-unskew">
+                                        Requesting · {getTotalQty}
+                                      </span>
+                                    </span>
+                                  </div>
+                                  {renderItemPills(
+                                    getItems,
+                                    "No units in Get column. Add units in the analyzer."
+                                  )}
+                                </div>
+                              )}
+                            </>
                           )}
-                        </>
-                      )}
+                        </motion.div>
+                      </AnimatePresence>
                     </div>
 
                     {itemsError && (
@@ -788,26 +1096,24 @@ export function AdComposerModal() {
                         {itemsError}
                       </p>
                     )}
-                  </div>
-                </div>
+                  </section>
 
-                {/* Right Column: Trade Note + Expiration */}
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
+                  {/* 02 / Trade Note */}
+                  <section className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="ad-composer-note"
-                        className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground"
+                        className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground flex items-center gap-2"
                       >
-                        Trade Note{" "}
-                        <span className="text-muted-foreground/60 font-normal normal-case">
-                          (optional)
+                        <span>Trade Note</span>
+                        <span className="text-muted-foreground/60 lowercase tracking-normal">
+                          optional
                         </span>
                       </label>
                       <span
-                        className={`text-[10px] font-mono tabular-nums ${
+                        className={`text-[10.5px] font-mono font-bold tabular-nums ${
                           isNoteOverLimit
-                            ? "text-destructive font-bold"
+                            ? "text-destructive"
                             : "text-muted-foreground"
                         }`}
                       >
@@ -815,24 +1121,39 @@ export function AdComposerModal() {
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5">
+                    {/* Razor-thin note length bar */}
+                    <div
+                      aria-hidden="true"
+                      className="h-[2px] w-full bg-border overflow-hidden"
+                    >
+                      <div
+                        className={`h-full transition-[width,background-color] duration-150 ${
+                          isNoteOverLimit ? "bg-destructive" : "bg-foreground"
+                        }`}
+                        style={{ width: `${noteRatio}%` }}
+                      />
+                    </div>
+
+                    {/* Tactile skewed preset stamp tags */}
+                    <div className="flex flex-wrap gap-1.5 pt-0.5 px-1">
                       {PRESET_NOTES.map((preset) => {
                         const isActive = note === preset;
                         return (
                           <button
                             key={preset}
                             type="button"
+                            aria-pressed={isActive}
                             onClick={() => {
                               triggerHaptic("light");
                               setNote(isActive ? "" : preset);
                             }}
-                            className={`game-skew px-2.5 py-1 text-[10.5px] font-bold rounded-[3px] border transition-colors cursor-pointer ${
+                            className={`p-skew p-hard-press game-sheen px-2.5 py-1 text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wide border cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground ${
                               isActive
-                                ? "bg-primary border-primary text-primary-foreground"
-                                : "border-border bg-popover hover:bg-muted text-muted-foreground hover:text-foreground"
+                                ? "bg-foreground border-foreground text-background p-hard-shadow-sm"
+                                : "border-border-strong bg-background text-muted-foreground hover:text-foreground hover:border-foreground"
                             }`}
                           >
-                            <span className="game-unskew block">{preset}</span>
+                            <span className="p-unskew block whitespace-nowrap">{preset}</span>
                           </button>
                         );
                       })}
@@ -850,15 +1171,16 @@ export function AdComposerModal() {
                           void handlePublish();
                         }
                       }}
-                      autoFocus
-                      placeholder="Add context or specific conditions…"
+                      placeholder="Add specific conditions, trade notes, or preferred units..."
                       aria-invalid={Boolean(noteError || isNoteOverLimit)}
-                      aria-describedby={noteError ? "ad-composer-note-error" : undefined}
-                      rows={4}
-                      className={`w-full min-h-[96px] max-h-[160px] resize-y rounded-[6px] border bg-input px-3 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground outline-none transition-colors ${
+                      aria-describedby={
+                        noteError ? "ad-composer-note-error" : undefined
+                      }
+                      rows={3}
+                      className={`w-full min-h-[88px] max-h-[150px] resize-y rounded-[2px] border bg-input px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground/70 outline-none transition-[border-color,box-shadow] duration-150 ${
                         noteError || isNoteOverLimit
                           ? "border-destructive focus-visible:border-destructive"
-                          : "border-border focus-visible:border-primary"
+                          : "border-border-strong focus-visible:border-foreground focus-visible:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_18%,transparent)]"
                       }`}
                     />
 
@@ -872,74 +1194,114 @@ export function AdComposerModal() {
                         {noteError}
                       </p>
                     )}
-                  </div>
+                  </section>
 
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/60">
-                    <span className="text-[11px] font-black italic uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 shrink-0">
-                      <GiHourglass className="w-3.5 h-3.5 text-muted-foreground" />{" "}
+                  {/* 03 / Expiry Selector */}
+                  <section className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground flex items-center gap-1.5 shrink-0">
+                      <GiHourglass className="w-3.5 h-3.5" />
                       Expires In
                     </span>
 
-                    <div className="grid grid-cols-4 gap-1.5 w-[220px]">
-                      {TTL_OPTIONS.map((option) => (
-                        <button
-                          key={option.hours}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic("light");
-                            setTtl(option.hours);
-                          }}
-                          className={`game-skew py-1.5 rounded-[3px] text-[11px] font-black italic font-mono transition-colors cursor-pointer tabular-nums border ${
-                            ttl === option.hours
-                              ? "bg-foreground text-background border-foreground shadow-xs"
-                              : "bg-popover border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                          }`}
-                        >
-                          <span className="game-unskew block">{option.label}</span>
-                        </button>
-                      ))}
+                    <div
+                      className="p-skew inline-grid grid-cols-4 border border-border-strong bg-background p-0.5 w-full sm:w-[236px]"
+                      role="radiogroup"
+                      aria-label="Listing expiration duration"
+                    >
+                      {TTL_OPTIONS.map((option) => {
+                        const isSelected = ttl === option.hours;
+                        return (
+                          <button
+                            key={option.hours}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => {
+                              triggerHaptic("light");
+                              setTtl(option.hours);
+                            }}
+                            className={`relative py-1.5 text-[11px] font-mono font-black uppercase tracking-wider cursor-pointer transition-colors tabular-nums focus-visible:outline-none ${
+                              isSelected
+                                ? "text-background"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {isSelected && (
+                              <motion.span
+                                layoutId="ad-composer-ttl-plate"
+                                transition={
+                                  reducedMotion
+                                    ? { duration: 0 }
+                                    : COMMAND_SPRING
+                                }
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-foreground"
+                              />
+                            )}
+                            <span className="p-unskew relative z-10 block">
+                              {option.label}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
+                  </section>
+                </div>
+              </div>
+
+              {/* Action Footer Bar */}
+              <div className="relative z-10 px-6 sm:px-6 py-3.5 bg-background border-t border-border-strong flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 text-[10.5px] font-mono uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
+                  <span
+                    aria-hidden="true"
+                    className={`w-2 h-2 rotate-45 shrink-0 ${statusMeta.dotClass}`}
+                  />
+                  <span>{statusMeta.label}</span>
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto px-1 sm:px-0">
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    disabled={isPublishing}
+                    className="flex-1 sm:flex-none p-skew p-hard-press px-4 h-10 text-[11.5px] font-black italic uppercase tracking-[0.08em] text-foreground bg-card hover:bg-muted border border-border-strong rounded-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="p-unskew block">Cancel</span>
+                  </button>
+
+                  <AsyncButton
+                    type="button"
+                    onClick={handlePublish}
+                    isLoading={isPublishing}
+                    loadingAnnouncement="Publishing..."
+                    preserveTransform
+                    disabled={
+                      isPublishing ||
+                      (!isStaff && (isOnCooldown || isAtMaxActiveAds))
+                    }
+                    className="flex-1 sm:flex-none p-skew p-hard-press p-hard-shadow-sm game-sheen px-6 h-10 bg-foreground hover:bg-foreground/95 text-background text-[12px] font-black italic uppercase tracking-[0.08em] rounded-[1px] border border-foreground flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    <span className="p-unskew flex items-center justify-center gap-1.5">
+                      <span>
+                        {isOnCooldown && !isStaff
+                          ? `Cooldown (${formattedCooldown})`
+                          : isAtMaxActiveAds && !isStaff
+                          ? `Limit (${activeAdsCount}/${MAX_ACTIVE_ADS_REGULAR_DISPLAY})`
+                          : isOffline
+                          ? "Queue Listing"
+                          : "Publish Listing"}
+                      </span>
+                      {!isPublishing && (
+                        <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.6]" />
+                      )}
+                    </span>
+                  </AsyncButton>
                 </div>
               </div>
             </div>
-
-            <div className="px-5 py-3.5 bg-popover/60 border-t border-border flex items-center justify-end gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={isPublishing}
-                className="game-skew px-4 h-9 text-[12px] font-black italic uppercase tracking-wider text-foreground bg-card hover:bg-muted border border-border rounded-[3px] focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <span className="game-unskew block">Cancel</span>
-              </button>
-
-              <AsyncButton
-                type="button"
-                onClick={handlePublish}
-                isLoading={isPublishing}
-                loadingAnnouncement="Publishing…"
-                disabled={
-                  isPublishing || (!isStaff && (isOnCooldown || isAtMaxActiveAds))
-                }
-                className="game-skew px-5 h-9 bg-[#23a559] hover:bg-[#1f934f] text-white text-[12px] font-black italic uppercase tracking-wider rounded-[3px] transition-[background-color,border-color,opacity] duration-150 flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#23a559] cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed border border-white/25"
-              >
-                <span className="game-unskew block">
-                  {isOnCooldown
-                    ? `Cooldown (${formattedCooldown})`
-                    : isAtMaxActiveAds && !isStaff
-                    ? `Limit Reached (${activeAdsCount}/${MAX_ACTIVE_ADS_REGULAR_DISPLAY})`
-                    : isOffline
-                    ? "Queue Listing (Offline)"
-                    : "Publish Listing"}
-                </span>
-              </AsyncButton>
-            </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );
 }
-
-const MAX_ACTIVE_ADS_REGULAR_DISPLAY = 3;

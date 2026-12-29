@@ -69,7 +69,7 @@ export function UnitImageLightbox({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1000010] flex flex-col bg-black/92 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[1000010] flex flex-col bg-black/92 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={`${unitName} image viewer`}

@@ -201,12 +201,12 @@ export function AdminChannel({
       {
         id: "manage_comments",
         label: "Moderate Comments",
-        desc: "Delete abusive comments and purge threads",
+        desc: "Delete abusive comments and clean up threads",
         allowedForCaller: true,
       },
       {
         id: "view_audit_logs",
-        label: "View Audit Stream",
+        label: "View Activity Log",
         desc: "Inspect system security and moderation records",
         allowedForCaller: true,
       },
@@ -1489,7 +1489,7 @@ export function AdminChannel({
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="h-28 bg-card border border-border rounded-[6px] animate-pulse"
+                    className="h-28 bg-card border border-border-strong p-halftone"
                   />
                 ))}
               </div>
@@ -1590,7 +1590,7 @@ export function AdminChannel({
                           <span className="text-foreground">
                             {(ad.give_items || [])
                               .map((i) => `${i.qty}×${i.name}`)
-                              .join(", ") || "—"}
+                              .join(", ") || "-"}
                           </span>
                         </div>
                         <div className="truncate border-l border-border pl-2">
@@ -1975,7 +1975,7 @@ export function AdminChannel({
                   <div className="flex items-center justify-between border-b border-border pb-2">
                     <span className="text-[12px] font-bold text-foreground flex items-center gap-1.5">
                       <GiCycle className="w-3.5 h-3.5 text-[#eab308]" />
-                      Discord Identity &amp; Account Sync
+                      Discord Account Sync
                     </span>
                     <span className="text-[10px] font-mono text-[#eab308] px-1.5 py-0.5 rounded bg-[#eab308]/10 border border-[#eab308]/30">
                       Master Clearance
@@ -2236,7 +2236,7 @@ export function AdminChannel({
                 Array.from({ length: 7 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-12 rounded-[5px] bg-input/60 border border-border animate-pulse"
+                    className="h-12 bg-input/60 border border-border-strong p-halftone"
                   />
                 ))
               ) : displayedUsers.length === 0 ? (
@@ -2917,13 +2917,13 @@ export function AdminChannel({
                           onClick={() =>
                             setModActionData({
                               type: "purge_ads",
-                              label: "Purge User Ads",
+                              label: "Delete User Ads",
                               isDestructive: true,
                             })
                           }
                           className="h-8 px-3 rounded-[4px] bg-input hover:bg-destructive/15 border border-border hover:border-destructive/50 text-foreground hover:text-destructive text-[11px] font-mono flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          <span>Purge Active Ads</span>
+                          <span>Delete Active Ads</span>
                           <span className="text-[9.5px] opacity-70">
                             MOD+ ({userIntel.adCount})
                           </span>
@@ -2959,13 +2959,13 @@ export function AdminChannel({
                           onClick={() =>
                             setModActionData({
                               type: "purge_comments",
-                              label: "Purge Comments",
+                              label: "Delete Comments",
                               isDestructive: true,
                             })
                           }
                           className="h-8 px-3 rounded-[4px] bg-input hover:bg-destructive/15 border border-border hover:border-destructive/50 text-foreground hover:text-destructive text-[11px] font-mono flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          <span>Purge Comments</span>
+                          <span>Delete Comments</span>
                           <span className="text-[9.5px] opacity-70">
                             ADMIN+ ({userIntel.commentCount})
                           </span>
@@ -3117,7 +3117,7 @@ export function AdminChannel({
                                 Give:{" "}
                                 {(ad.give_items || [])
                                   .map((i) => `${i.qty}×${i.name}`)
-                                  .join(", ") || "—"}
+                                  .join(", ") || "-"}
                               </div>
                               <div className="truncate text-foreground">
                                 Get:{" "}

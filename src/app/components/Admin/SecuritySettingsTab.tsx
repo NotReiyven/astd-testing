@@ -61,7 +61,7 @@ const ALERT_PRESETS: {
     label: "Sheet Sync",
     severity: "info",
     message:
-      "Market values and unit tiers are syncing with the latest update log.",
+      "Market values and unit tiers are updating with the latest changes.",
   },
   {
     label: "Maintenance",
@@ -392,7 +392,7 @@ export const SecuritySettingsTab = () => {
         setClearanceStep("locked");
         setChallengeInput("");
         setAckChecked(false);
-        addToast("Security terminal locked (session timeout).", "info");
+        addToast("Admin security locked after timeout.", "info");
       }
     };
     updateTimer();
@@ -444,7 +444,7 @@ export const SecuritySettingsTab = () => {
     setAckChecked(true);
     setUnlockExpiresAt(Date.now() + 10 * 60 * 1000);
     setClearanceStep("unlocked");
-    addToast("Security terminal unlocked (10m).", "success");
+    addToast("Admin security unlocked for 10m.", "success");
   };
 
   const handleLockTerminal = () => {
@@ -514,14 +514,14 @@ export const SecuritySettingsTab = () => {
       if (error) throw error;
 
       triggerHaptic("heavy");
-      addToast("Broadcast deployed.", "success");
+      addToast("Site announcement sent.", "success");
       setMessage("");
       setLinkUrl("");
       setLinkText("");
       setConfirmingCritical(false);
       await fetchAlerts();
     } catch (err) {
-      addToast("Broadcast failed.", "error");
+      addToast("Failed to send announcement.", "error");
       logger.error("ASTD-UI-010", "Broadcast failed", { err });
     } finally {
       setSubmitting(false);
@@ -667,7 +667,7 @@ export const SecuritySettingsTab = () => {
                 >
                   ✓
                 </span>
-                <span>Confirm global broadcast responsibility</span>
+                <span>Confirm sending this banner to everyone</span>
               </button>
 
               <div className="flex flex-col gap-1">
@@ -725,7 +725,7 @@ export const SecuritySettingsTab = () => {
                   type="submit"
                   className="flex-1 h-8 rounded-[4px] bg-destructive hover:bg-destructive/90 text-white text-[11px] cursor-pointer transition-colors"
                 >
-                  Unlock Terminal
+                  Unlock Security
                 </button>
               </div>
             </form>
@@ -745,7 +745,7 @@ export const SecuritySettingsTab = () => {
           <div className="flex items-center gap-2">
             <GiShieldEchoes className="w-4 h-4 text-destructive" />
             <span className="text-[13px] text-foreground">
-              Emergency Broadcast
+              Site Announcement
             </span>
             <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#23a559]/15 text-[#23a559] border border-[#23a559]/40">
               {minsLeft}:{secsLeft.toString().padStart(2, "0")}
@@ -835,7 +835,7 @@ export const SecuritySettingsTab = () => {
               setMessage(e.target.value);
               setConfirmingCritical(false);
             }}
-            placeholder="Broadcast message…"
+            placeholder="Announcement message..."
             aria-label="Broadcast message"
             className="w-full h-20 bg-input border border-border rounded-[4px] p-2.5 text-[12px] font-mono text-foreground focus:outline-none focus:border-primary resize-none"
           />
@@ -886,8 +886,8 @@ export const SecuritySettingsTab = () => {
               {submitting
                 ? "Sending…"
                 : confirmingCritical
-                ? "Confirm Critical Broadcast"
-                : "Broadcast"}
+                ? "Confirm Important Banner"
+                : "Send Banner"}
             </button>
           </div>
         </div>

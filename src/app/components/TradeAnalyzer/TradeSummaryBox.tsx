@@ -44,7 +44,6 @@ export function TradeSummaryBox({
   ALL_UNITS,
   isCompact = false,
 }: TradeSummaryBoxProps) {
-  const [activeTip, setActiveTip] = useState<string | null>(null);
   const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
 
   const rawSettings = useTradeStore((s) => s.analyzerSettings);
@@ -87,16 +86,6 @@ export function TradeSummaryBox({
     if (score >= 3.0) return "High";
     if (score <= 0.6) return "Low";
     return "Avg";
-  };
-
-  const handleEnter = (tip: string) => {
-    if (window.matchMedia("(hover: hover)").matches) {
-      setActiveTip(tip);
-    }
-  };
-
-  const handleLeave = () => {
-    setActiveTip(null);
   };
 
   const handleToggleExpanded = () => {
@@ -155,26 +144,26 @@ export function TradeSummaryBox({
 
   if (isCompact) {
     return (
-      <div className="flex-shrink-0 mx-[var(--panel-p)] mt-[var(--gap-sm)] rounded-[6px] px-3.5 py-2.5 bg-popover border border-border flex items-center justify-between shadow-sm z-20 animate-fade-in min-w-0">
+      <div className="flex-shrink-0 mx-[var(--panel-p)] mt-[var(--gap-sm)] p-cut-sm px-3.5 py-2.5 bg-background border border-border-strong flex items-center justify-between p-hard-shadow-sm z-20 animate-fade-in min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[12px] font-medium text-muted-foreground">
-            Give:
+          <span className="p-skew px-1.5 py-[1px] bg-foreground text-background text-[9px] font-mono font-black uppercase">
+            <span className="p-unskew block">Give</span>
           </span>
-          <span className="text-[12px] font-black font-mono text-[#FAA61A] truncate">
+          <span className="text-[12px] font-black font-mono text-foreground truncate tabular-nums">
             <RollingNumber value={giveTotal} />
           </span>
         </div>
 
-        <div className="flex items-center gap-1 font-mono text-[11px] font-black shrink-0">
+        <div className="flex items-center gap-1 font-mono text-[11px] font-black shrink-0 tabular-nums">
           {isOcPresent ? (
-            <span className="text-muted-foreground">N/A (O/C)</span>
+            <span className="text-muted-foreground">O/C</span>
           ) : (
             <span
               className={
                 valDiff > 0
-                  ? "text-[#23a559]"
+                  ? "text-success"
                   : valDiff < 0
-                  ? "text-rose-400"
+                  ? "text-destructive"
                   : "text-foreground"
               }
             >
@@ -185,10 +174,10 @@ export function TradeSummaryBox({
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[12px] font-medium text-muted-foreground">
-            Get:
+          <span className="p-skew px-1.5 py-[1px] border border-foreground/50 text-foreground text-[9px] font-mono font-black uppercase">
+            <span className="p-unskew block">Get</span>
           </span>
-          <span className="text-[12px] font-black font-mono text-primary truncate">
+          <span className="text-[12px] font-black font-mono text-foreground truncate tabular-nums">
             <RollingNumber value={getTotal} />
           </span>
         </div>
@@ -200,19 +189,31 @@ export function TradeSummaryBox({
 
   return (
     <div
-      className={`flex-shrink-0 mx-[var(--panel-p)] mt-[var(--gap-md)] rounded-[8px] p-[var(--panel-p)] relative bg-card border transition-[border-color,box-shadow] duration-300 z-20 shadow-sm flex flex-col gap-2.5 min-w-0 self-stretch ${
+      className={`flex-shrink-0 mx-[var(--panel-p)] mt-[var(--gap-md)] p-cut-sm p-[var(--panel-p)] relative bg-background p-halftone border transition-[border-color,box-shadow] duration-200 z-20 p-hard-shadow-sm flex flex-col gap-3 min-w-0 self-stretch ${
         isAnalyzerTarget
-          ? "border-primary shadow-[0_0_20px_var(--primary)] ring-4 ring-primary/30 z-[100005]"
-          : "border-border"
+          ? "border-foreground ring-2 ring-foreground/40 z-[100005]"
+          : "border-border-strong"
       }`}
     >
-      <div className="flex items-start justify-between w-full gap-2 min-w-0">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1.5 right-1.5 w-2 h-2 border-t border-r border-foreground/25"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-1.5 left-1.5 w-2 h-2 border-b border-l border-foreground/25"
+      />
+
+      <div className="flex flex-wrap items-start justify-between w-full gap-x-2 gap-y-2 min-w-0">
         <div className="flex-1 min-w-0 text-left">
-          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
-            Total Give
-          </p>
+          <span className="p-skew inline-flex items-center gap-1.5 px-2 py-[1px] bg-foreground text-background text-[9.5px] font-mono font-black uppercase tracking-wider mb-1.5">
+            <span className="p-unskew flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block" />
+              Give
+            </span>
+          </span>
           <p
-            className="text-[16px] md:text-[18px] font-black text-foreground font-mono tabular-nums truncate"
+            className="text-[17px] md:text-[19px] font-black italic text-foreground font-mono tabular-nums truncate leading-tight"
             title={giveTotal.toLocaleString()}
           >
             {isOcPresent && giveTotal === 0 ? (
@@ -223,43 +224,45 @@ export function TradeSummaryBox({
           </p>
         </div>
 
-        <div className="flex flex-col items-center px-1 md:px-2 shrink-0">
+        <div className="flex flex-col items-center px-1.5 md:px-2 shrink-0 pt-0.5">
           {isOcPresent ? (
             <>
-              <span className="text-[14px] md:text-[16px] font-black font-mono tabular-nums text-muted-foreground">
-                N/A
+              <span className="p-skew px-2 py-0.5 bg-card border border-border-strong text-[12px] font-black font-mono tabular-nums text-muted-foreground">
+                <span className="p-unskew block">N/A</span>
               </span>
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mt-0.5">
-                O/C Present
+              <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-[0.14em] mt-1">
+                O/C
               </span>
             </>
           ) : giveTotal > 0 && getTotal > 0 ? (
             <>
               <span
-                className={`text-[14px] md:text-[16px] font-black font-mono tabular-nums flex items-center ${
+                className={`p-skew px-2 py-0.5 border text-[12px] md:text-[13px] font-black font-mono tabular-nums ${
                   getTotal > giveTotal
-                    ? "text-[#23a559]"
+                    ? "bg-success/12 border-success/50 text-success"
                     : getTotal < giveTotal
-                    ? "text-rose-400"
-                    : "text-foreground"
+                    ? "bg-destructive/12 border-destructive/50 text-destructive"
+                    : "bg-card border-border-strong text-foreground"
                 }`}
               >
-                {getTotal > giveTotal ? "+" : ""}
-                <RollingNumber value={valDiff} />
+                <span className="p-unskew flex items-center">
+                  {getTotal > giveTotal ? "+" : ""}
+                  <RollingNumber value={valDiff} />
+                </span>
               </span>
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mt-0.5">
-                Raw Diff
+              <span className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-[0.14em] mt-1">
+                Net Diff
               </span>
             </>
           ) : null}
         </div>
 
         <div className="flex-1 min-w-0 text-right">
-          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
-            Total Get
-          </p>
+          <span className="p-skew inline-flex items-center px-2 py-[1px] border border-foreground/55 bg-card text-foreground text-[9.5px] font-mono font-black uppercase tracking-wider mb-1.5">
+            <span className="p-unskew">Get</span>
+          </span>
           <p
-            className="text-[16px] md:text-[18px] font-black text-foreground font-mono tabular-nums truncate"
+            className="text-[17px] md:text-[19px] font-black italic text-foreground font-mono tabular-nums truncate leading-tight"
             title={getTotal.toLocaleString()}
           >
             {isOcPresent && getTotal === 0 ? (
@@ -270,16 +273,16 @@ export function TradeSummaryBox({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 ml-1 shrink-0">
+        <div className="flex items-center gap-1.5 ml-1 shrink-0 pt-0.5">
           <button
             type="button"
             onClick={handleLogTrade}
             disabled={giveItems.length === 0 && getItems.length === 0}
             title="Log this trade to your Journal"
             aria-label="Log trade to journal"
-            className="p-1.5 md:p-2 rounded-[4px] bg-muted hover:bg-primary/20 text-muted-foreground hover:text-primary border border-border transition-colors shrink-0 disabled:opacity-50 cursor-pointer flex items-center justify-center"
+            className="p-skew p-hard-press w-8 h-8 bg-card hover:bg-foreground text-foreground hover:text-background border border-border-strong hover:border-foreground transition-colors shrink-0 disabled:opacity-40 cursor-pointer flex items-center justify-center"
           >
-            <GiScrollUnfurled className="w-4 h-4" />
+            <GiScrollUnfurled className="w-3.5 h-3.5 p-unskew" />
           </button>
           
           <button
@@ -288,14 +291,15 @@ export function TradeSummaryBox({
             disabled={giveItems.length === 0 && getItems.length === 0}
             title="Copy formatted trade to clipboard"
             aria-label="Copy trade to clipboard"
-            className="p-1.5 md:p-2 rounded-[4px] bg-muted hover:bg-primary/20 text-muted-foreground hover:text-primary border border-border transition-colors shrink-0 disabled:opacity-50 cursor-pointer flex items-center justify-center"
+            className="p-skew p-hard-press w-8 h-8 bg-card hover:bg-foreground text-foreground hover:text-background border border-border-strong hover:border-foreground transition-colors shrink-0 disabled:opacity-40 cursor-pointer flex items-center justify-center"
           >
-            <FiCopy className="w-4 h-4" />
+            <FiCopy className="w-3.5 h-3.5 p-unskew" />
           </button>
         </div>
       </div>
 
-      <div className="flex w-full h-[6px] gap-1.5 rounded-full overflow-hidden bg-popover">
+      {/* Skewed high-contrast comparison bar */}
+      <div className="p-skew flex w-full h-[7px] gap-1 overflow-hidden bg-card border border-border">
         {isOcPresent ? (
           <div className="w-full h-full bg-muted transition-[width] duration-500" />
         ) : (
@@ -311,7 +315,7 @@ export function TradeSummaryBox({
 
             {getTotal > 0 && (
               <div
-                className="bg-primary transition-[width] duration-500"
+                className="bg-foreground transition-[width] duration-500"
                 style={{
                   width: `${Math.max(0, Math.min(100, getPercent))}%`,
                 }}
@@ -326,7 +330,7 @@ export function TradeSummaryBox({
           <button
             type="button"
             onClick={handleToggleExpanded}
-            className="flex items-center justify-between w-full -my-0.5 px-1 py-1 text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground focus-visible:outline-none rounded-[4px] cursor-pointer transition-colors"
+            className="flex items-center justify-between w-full -my-0.5 px-0.5 py-1 text-[9.5px] font-mono font-bold uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground focus-visible:outline-none cursor-pointer transition-colors"
             aria-expanded={isMetricsVisible}
             aria-label={
               isMetricsVisible
@@ -334,10 +338,11 @@ export function TradeSummaryBox({
                 : "Expand trade metrics"
             }
           >
-            <span>
+            <span className="flex items-center gap-2">
+              <span className="w-1 h-1 rotate-45 bg-foreground/60" />
               {isMetricsVisible
-                ? "Forecast & Metrics"
-                : "Show Metrics (ST - LT - Rarity - Liq)"}
+                ? "Trade Stats"
+                : "Show Trade Stats"}
             </span>
 
             <svg
@@ -358,25 +363,27 @@ export function TradeSummaryBox({
           {isMetricsVisible && (
             <div className={`grid ${gridColsClass} gap-1.5 w-full min-w-0`}>
               {settings.showStFlip && (
-                <div
+                <button
+                  type="button"
                   onClick={handleOpenBreakdown}
-                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[6px] bg-background border border-border hover:bg-popover transition-colors cursor-pointer relative"
-                  onMouseEnter={() => handleEnter("st")}
-                  onMouseLeave={handleLeave}
+                  data-tooltip="Short-Term Flip"
+                  data-tooltip-sub="Positive favors your side. Click for breakdown."
+                  data-tooltip-side="top"
+                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[2px] bg-card border border-border-strong hover:border-foreground hover:-translate-y-0.5 transition-[transform,border-color] cursor-pointer"
                 >
                   <div className="flex items-center gap-1 mb-1 max-w-full">
                     <GiUpgrade className="w-3 h-3 text-[#FAA61A] shrink-0" />
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground truncate">
                       ST Flip
                     </span>
                   </div>
 
                   <span
-                    className={`text-[12px] font-black font-mono tabular-nums leading-none truncate max-w-full ${
+                    className={`text-[12.5px] font-black font-mono tabular-nums leading-none truncate max-w-full ${
                       forecast.st > 0
-                        ? "text-[#23a559]"
+                        ? "text-success"
                         : forecast.st < 0
-                        ? "text-rose-400"
+                        ? "text-destructive"
                         : "text-foreground"
                     }`}
                   >
@@ -384,41 +391,32 @@ export function TradeSummaryBox({
                       ? `${forecast.st > 0 ? "+" : ""}${forecast.st.toFixed(1)}`
                       : "-"}
                   </span>
-
-                  <div
-                    className={`absolute top-full mt-2 left-0 w-[180px] bg-popover border border-border text-foreground text-[11px] p-2.5 rounded-[6px] shadow-lg pointer-events-none transition-opacity z-[100] text-center ${
-                      activeTip === "st" ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    <strong className="text-[#FAA61A] block mb-1">
-                      Short-Term Flip
-                    </strong>
-                    Scores above 0 are wins. Click to see the exact math breakdown.
-                  </div>
-                </div>
+                </button>
               )}
 
               {settings.showLtHold && (
-                <div
+                <button
+                  type="button"
                   onClick={handleOpenBreakdown}
-                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[6px] bg-background border border-border hover:bg-popover transition-colors cursor-pointer relative"
-                  onMouseEnter={() => handleEnter("lt")}
-                  onMouseLeave={handleLeave}
+                  data-tooltip="Long-Term Hold"
+                  data-tooltip-sub="Positive favors your side. Click for breakdown."
+                  data-tooltip-side="top"
+                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[2px] bg-card border border-border-strong hover:border-foreground hover:-translate-y-0.5 transition-[transform,border-color] cursor-pointer"
                 >
                   <div className="flex items-center gap-1 mb-1 max-w-full">
-                    <GiHourglass className="w-3 h-3 text-primary shrink-0" />
+                    <GiHourglass className="w-3 h-3 text-foreground shrink-0" />
 
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground truncate">
                       LT Hold
                     </span>
                   </div>
 
                   <span
-                    className={`text-[12px] font-black font-mono tabular-nums leading-none truncate max-w-full ${
+                    className={`text-[12.5px] font-black font-mono tabular-nums leading-none truncate max-w-full ${
                       forecast.lt > 0
-                        ? "text-[#23a559]"
+                        ? "text-success"
                         : forecast.lt < 0
-                        ? "text-rose-400"
+                        ? "text-destructive"
                         : "text-foreground"
                     }`}
                   >
@@ -426,27 +424,17 @@ export function TradeSummaryBox({
                       ? `${forecast.lt > 0 ? "+" : ""}${forecast.lt.toFixed(1)}`
                       : "-"}
                   </span>
-
-                  <div
-                    className={`absolute top-full mt-2 left-1/2 -translate-x-1/2 w-[180px] bg-popover border border-border text-foreground text-[11px] p-2.5 rounded-[6px] shadow-lg pointer-events-none transition-opacity z-[100] text-center ${
-                      activeTip === "lt" ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    <strong className="text-primary block mb-1">
-                      Long-Term Hold
-                    </strong>
-                    Scores above 0 are wins. Click to see the exact math breakdown.
-                  </div>
-                </div>
+                </button>
               )}
 
               {settings.showRarity && (
                 <div
-                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[6px] bg-background border border-border hover:bg-popover transition-colors cursor-help relative"
-                  onMouseEnter={() => handleEnter("rarity")}
-                  onMouseLeave={handleLeave}
+                  data-tooltip="Rarity (0 to 20)"
+                  data-tooltip-sub="Higher means rarer and harder to find."
+                  data-tooltip-side="top"
+                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[2px] bg-card border border-border-strong hover:border-foreground hover:-translate-y-0.5 transition-[transform,border-color] cursor-help"
                 >
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mb-1 truncate max-w-full">
+                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground mb-1 truncate max-w-full">
                     Rarity
                   </span>
 
@@ -461,30 +449,17 @@ export function TradeSummaryBox({
                       {avgStat(getItems, "rarity", ALL_UNITS)}
                     </span>
                   </span>
-
-                  <div
-                    className={`absolute top-full mt-2 right-0 w-[160px] bg-popover border border-border text-foreground text-[11px] p-2.5 rounded-[6px] shadow-lg pointer-events-none transition-opacity z-[100] text-center ${
-                      activeTip === "rarity" ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    <strong className="text-foreground block mb-1">
-                      Rarity (0 to 20)
-                    </strong>
-                    <span className="text-[#23a559] font-bold">
-                      Higher is better.
-                    </span>{" "}
-                    Determines absolute scarcity.
-                  </div>
                 </div>
               )}
 
               {settings.showLiquidity && (
                 <div
-                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[6px] bg-background border border-border hover:bg-popover transition-colors cursor-help relative"
-                  onMouseEnter={() => handleEnter("liquidity")}
-                  onMouseLeave={handleLeave}
+                  data-tooltip="Liquidity"
+                  data-tooltip-sub="Higher means easier to trade away quickly."
+                  data-tooltip-side="top"
+                  className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[2px] bg-card border border-border-strong hover:border-foreground hover:-translate-y-0.5 transition-[transform,border-color] cursor-help"
                 >
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mb-1 truncate max-w-full">
+                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground mb-1 truncate max-w-full">
                     Liquidity
                   </span>
 
@@ -495,57 +470,48 @@ export function TradeSummaryBox({
                     </span>
                     <span className="truncate">{getLiqLabel(getItems)}</span>
                   </span>
-
-                  <div
-                    className={`absolute top-full mt-2 right-0 w-[160px] bg-popover border border-border text-foreground text-[11px] p-2.5 rounded-[6px] shadow-lg pointer-events-none transition-opacity z-[100] text-center ${
-                      activeTip === "liquidity" ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    <strong className="text-foreground block mb-1">
-                      Liquidity
-                    </strong>
-                    <span className="text-[#23a559] font-bold">
-                      High is better.
-                    </span>{" "}
-                    How fast you can find a buyer.
-                  </div>
                 </div>
               )}
             </div>
           )}
 
           {showBreakdown && (
-            <div className="mt-2 p-3 bg-popover border border-border rounded-[6px] text-[11px] font-mono text-muted-foreground animate-fade-in shadow-inner flex flex-col gap-1.5 min-w-0 w-full">
-              <div className="flex items-center justify-between border-b border-border pb-1.5 mb-1.5 text-foreground font-bold font-sans text-[12px]">
+            <div className="mt-1 p-3 bg-card border border-border-strong rounded-[2px] text-[11px] font-mono text-muted-foreground animate-fade-in flex flex-col gap-1.5 min-w-0 w-full">
+              <div className="flex items-center justify-between border-b border-border-strong pb-1.5 mb-1 text-foreground font-bold font-sans text-[11.5px] uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
                   <GiCalculator className="w-3.5 h-3.5" /> Score Breakdown
                 </span>
-                <button onClick={() => setShowBreakdown(false)} className="text-muted-foreground hover:text-foreground">
+                <button
+                  type="button"
+                  onClick={() => setShowBreakdown(false)}
+                  aria-label="Close score breakdown"
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                >
                   <FiChevronUp className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="flex justify-between items-center">
-                <span>Raw Value Ratio:</span>
-                <span className="text-foreground font-bold">{forecast.rawValueRatio.toFixed(2)}x</span>
+                <span>Value Ratio</span>
+                <span className="text-foreground font-bold tabular-nums">{forecast.rawValueRatio.toFixed(2)}x</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Liquidity Multiplier:</span>
-                <span className="text-foreground font-bold">{forecast.stLiquidityMult.toFixed(2)}x</span>
+                <span>Liquidity Factor</span>
+                <span className="text-foreground font-bold tabular-nums">{forecast.stLiquidityMult.toFixed(2)}x</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Rarity Multiplier:</span>
-                <span className="text-foreground font-bold">{forecast.stRarityMult.toFixed(2)}x</span>
+                <span>Rarity Factor</span>
+                <span className="text-foreground font-bold tabular-nums">{forecast.stRarityMult.toFixed(2)}x</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Status Momentum (ST):</span>
-                <span className={`font-bold ${forecast.stMomentum > 1 ? 'text-[#23a559]' : forecast.stMomentum < 1 ? 'text-rose-400' : 'text-foreground'}`}>
+                <span>Short-Term Trend</span>
+                <span className={`font-bold tabular-nums ${forecast.stMomentum > 1 ? "text-success" : forecast.stMomentum < 1 ? "text-destructive" : "text-foreground"}`}>
                   {forecast.stMomentum > 1 ? "+" : ""}{((forecast.stMomentum - 1) * 100).toFixed(1)}%
                 </span>
               </div>
-              <div className="flex justify-between items-center border-t border-border pt-1.5 mt-1.5">
-                <span className="font-sans font-bold text-foreground">Formula:</span>
-                <span className="text-foreground/70 text-[10px]">(0.8 * value) + (0.6 * liq) + (0.1 * rarity)</span>
+              <div className="flex justify-between items-center border-t border-border pt-1.5 mt-1 gap-2">
+                <span className="font-mono font-bold text-foreground uppercase text-[10px] shrink-0">Formula</span>
+                <span className="text-muted-foreground text-[10px] text-right">(0.8 × val) + (0.6 × liq) + (0.1 × rar)</span>
               </div>
             </div>
           )}

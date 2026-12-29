@@ -144,7 +144,7 @@ export const TERMS_OF_SERVICE: LegalDocumentData = {
       id: "intellectual-property",
       title: "9. Intellectual Property",
       paragraphs: [
-        "The Service's interface design, original code, custom visual layout, trade analyzer logic, and curated educational guides are owned by ASTD Value List and its contributors. Underlying game assets and character likenesses remain the property of their respective copyright and trademark holders.",
+        "The Service's interface design, original code, custom visual layout, trade analyzer logic, and community trading guides are owned by ASTD Value List and its contributors. Underlying game assets and character likenesses remain the property of their respective copyright and trademark holders.",
       ],
     },
     {
@@ -259,7 +259,7 @@ export const PRIVACY_POLICY: LegalDocumentData = {
         "Upstash Redis: Processes client IP addresses in a temporary sliding-window counter solely to enforce API rate limits on /api/syncSheet and /api/cronHistory.",
         "Google Sheets: Used as an upstream, read-only data source by our server functions to synchronize community unit values and tier changes. No user personal data is sent to Google Sheets.",
         "Discord (OAuth & CDN): Authenticates your identity on login and serves user avatar images from cdn.discordapp.com / media.discordapp.net.",
-        "Google Analytics (Google Consent Mode v2): Collects usage telemetry only in accordance with your cookie consent choice.",
+        "Google Analytics (Google Consent Mode v2): Collects basic site analytics only in accordance with your cookie consent choice.",
         "External Links: Outbound links clicked within the app are intercepted by our external-link warning modal before opening. If you choose to trust a domain, that preference is saved locally in your browser (astd_trusted_domains). We are not responsible for the privacy practices of external sites.",
       ],
     },

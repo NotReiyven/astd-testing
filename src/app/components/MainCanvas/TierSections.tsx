@@ -67,6 +67,12 @@ export function processUnits(
         return a.name.localeCompare(b.name);
       return valB - valA;
     }
+    if (sortMode === "rarity-asc") {
+      if (a.rarity !== b.rarity) return a.rarity - b.rarity;
+      if (valA === Infinity && valB === Infinity)
+        return a.name.localeCompare(b.name);
+      return valB - valA;
+    }
     if (sortMode === "alpha-asc") return a.name.localeCompare(b.name);
     return 0;
   });
@@ -216,22 +222,24 @@ export function TierSubHeader({
   count: number;
 }) {
   return (
-    <div className="flex items-center w-full py-3 mt-4 mb-2">
-      <div className="flex items-baseline gap-2 shrink-0">
-        <span className="text-sm font-semibold text-muted-foreground">
-          {label}
+    <div className="flex items-center w-full py-2.5 mt-3 mb-1.5 gap-3">
+      <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+        <span className="p-skew bg-foreground text-background px-3 py-1 border border-foreground p-hard-shadow-sm md:-rotate-[0.6deg]">
+          <span className="p-unskew block text-[11.5px] font-black italic uppercase tracking-wider leading-none">
+            {label}
+          </span>
         </span>
         {valueRange && (
-          <span className="text-[12px] font-bold text-foreground/90 font-mono">
-            {valueRange}
+          <span className="p-skew bg-card border border-border-strong px-2 py-0.5 text-[10.5px] font-bold text-foreground font-mono tabular-nums md:rotate-[0.5deg]">
+            <span className="p-unskew block leading-none">{valueRange}</span>
           </span>
         )}
       </div>
 
-      <div className="flex-1 h-px bg-border/60 mx-4" />
+      <div className="flex-1 h-[1px] bg-border-strong/70" />
 
-      <span className="shrink-0 text-[10px] font-black font-mono text-muted-foreground bg-muted border border-border px-2 py-1 rounded-[4px] leading-none">
-        {count}
+      <span className="shrink-0 p-skew text-[10px] font-black font-mono text-muted-foreground bg-card border border-border-strong px-2.5 py-1 leading-none tabular-nums">
+        <span className="p-unskew block leading-none">{count}</span>
       </span>
     </div>
   );

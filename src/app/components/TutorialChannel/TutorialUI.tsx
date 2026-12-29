@@ -55,7 +55,7 @@ export function MissionCard({
   instruction,
   hint,
   isDone,
-  accent,
+  accent: _accent,
   action,
 }: {
   title: string;
@@ -67,22 +67,23 @@ export function MissionCard({
 }) {
   return (
     <div
-      className={`p-4 rounded-[8px] border transition-[background-color,border-color,box-shadow] duration-200 relative flex flex-col justify-between ${
+      className={`p-4 p-cut-sm border p-zine-hover relative flex flex-col justify-between ${
         isDone
-          ? "bg-card border-border shadow-none"
-          : "bg-popover border-border hover:border-primary shadow-sm"
+          ? "bg-card/70 border-border"
+          : "bg-card border-border-strong"
       }`}
     >
       <div>
         <div className="flex items-center justify-between mb-2">
           <span
-            className="text-[10px] font-bold uppercase tracking-wider transition-colors duration-300"
-            style={{ color: isDone ? "var(--muted-foreground)" : accent }}
+            className={`text-[10px] font-black uppercase tracking-widest transition-colors duration-300 ${
+              isDone ? "text-muted-foreground" : "text-foreground"
+            }`}
           >
             {title}
           </span>
           {isDone ? (
-            <IconCheckCircle className="w-4 h-4 text-[#23a559] shrink-0 animate-scale-in" />
+            <IconCheckCircle className="w-4 h-4 text-emerald-500 shrink-0 animate-scale-in" />
           ) : (
             <IconCircle className="w-4 h-4 text-muted-foreground shrink-0" />
           )}
@@ -96,11 +97,11 @@ export function MissionCard({
         </p>
       </div>
 
-      <div className="mt-3 flex items-center justify-between min-h-[28px]">
-        <span className="text-[11px] text-muted-foreground font-medium">
+      <div className="mt-3 flex items-center justify-between min-h-[28px] gap-2">
+        <span className="text-[11px] text-muted-foreground font-mono">
           {hint}
         </span>
-        {action && !isDone && <div>{action}</div>}
+        {action && !isDone && <div className="px-0.5">{action}</div>}
       </div>
     </div>
   );
@@ -140,19 +141,19 @@ export function TheoryEmbed({
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="bg-popover border border-border rounded-[8px] flex flex-col overflow-hidden shadow-md">
+    <div className="bg-card border border-border-strong p-cut-sm p-hard-shadow-sm flex flex-col overflow-hidden">
       <div className="flex items-stretch">
         <div className="p-5 md:p-6 flex-1 flex flex-col">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-[6px] bg-popover border border-border flex items-center justify-center shadow-inner">
+            <div className="w-8 h-8 rounded-[2px] bg-popover/70 border border-border-strong flex items-center justify-center shrink-0">
               {icon}
             </div>
-            <h3 className="text-[17px] font-black text-foreground uppercase tracking-wide">
+            <h3 className="text-[16px] font-black text-foreground uppercase tracking-wider">
               {title}
             </h3>
           </div>
 
-          <p className="text-[14px] text-foreground leading-[1.8] mb-5">
+          <p className="text-[14px] text-foreground/90 leading-[1.8] mb-5">
             {content}
           </p>
 
@@ -161,10 +162,10 @@ export function TheoryEmbed({
               <button
                 type="button"
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="flex items-center justify-between w-full text-left group focus-visible:outline-none"
+                className="flex items-center justify-between w-full text-left group focus-visible:outline-none cursor-pointer"
               >
                 <div className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground transition-colors">
-                  <span className="text-[12px] font-bold uppercase tracking-wider">
+                  <span className="text-[11px] font-black uppercase tracking-widest">
                     {historyTitle}
                   </span>
                 </div>
@@ -182,7 +183,7 @@ export function TheoryEmbed({
                   opacity: isExpanded ? 1 : 0,
                 }}
               >
-                <div className="mt-3 bg-popover p-3.5 rounded-[6px] border border-border text-[12.5px] text-muted-foreground leading-relaxed italic">
+                <div className="mt-3 bg-popover/50 p-3.5 p-cut-sm border border-border text-[12.5px] text-muted-foreground leading-relaxed italic">
                   &ldquo;{historyContent}&rdquo;
                 </div>
               </div>
@@ -209,7 +210,7 @@ export function TooltipText({
       style={{ color, textDecorationColor: `${color}80` }}
     >
       {text}
-      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-[220px] bg-popover border border-border text-foreground text-[12px] font-medium p-3 rounded-[8px] shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 animate-slide-up text-center leading-relaxed">
+      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-[220px] max-w-[calc(100vw-24px)] bg-popover border border-border-strong text-foreground text-[12px] font-medium p-3 rounded-[2px] p-hard-shadow-sm opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 text-center leading-relaxed">
         {tip}
         <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-[6px] border-transparent border-t-popover" />
       </div>

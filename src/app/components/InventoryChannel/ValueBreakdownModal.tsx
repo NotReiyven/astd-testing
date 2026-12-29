@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { GiCrown } from "react-icons/gi";
+import { AnimatePresence, motion } from "framer-motion";
 import { MasterUnit } from "../../../types";
 import { InventoryItem } from "../../../store/useInventoryStore";
 import { getTier, TIER_CONFIG } from "../../../data";
 import { getUnitConservativeValue } from "./inventoryUtils";
 import { UnitAvatar } from "../shared/UnitAvatar";
+import { BrandLogo } from "../shared/BrandLogo";
+import { usePrefersReducedMotion, MOTION_SPRING } from "../../../lib/motionTokens";
 
 const IconClose = ({ className }: { className?: string }) => (
   <svg
@@ -14,7 +16,7 @@ const IconClose = ({ className }: { className?: string }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={2.5}
+    strokeWidth={2.8}
     strokeLinecap="round"
     strokeLinejoin="round"
   >
@@ -34,8 +36,8 @@ const IconCopy = ({ className }: { className?: string }) => (
     strokeLinecap="round"
     strokeLinejoin="round"
   >
-    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    <rect x="9" y="9" width="13" height="13" rx="1" ry="1" />
+    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1" />
   </svg>
 );
 
@@ -73,18 +75,35 @@ interface SliceDatum {
   color: string;
 }
 
+const WHEEL_TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
+
+const ROW_CHAOS = [
+  "md:-rotate-[0.45deg]",
+  "md:rotate-[0.4deg]",
+  "md:-rotate-[0.25deg]",
+  "md:rotate-[0.5deg]",
+  "md:-rotate-[0.35deg]",
+];
+
+const ASSET_CHAOS = [
+  "md:-rotate-[0.55deg]",
+  "md:rotate-[0.45deg]",
+  "md:-rotate-[0.3deg]",
+  "md:rotate-[0.55deg]",
+  "md:-rotate-[0.4deg]",
+];
+
 function ModalContent({
   onClose,
   items,
   onSelectTier,
   onInspectItem,
 }: Omit<ValueBreakdownModalProps, "isOpen">) {
+  const reducedMotion = usePrefersReducedMotion();
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const [dimension, setDimension] = useState<BreakdownDimension>("tier");
   const [assetTab, setAssetTab] = useState<AssetTab>("value");
-  const [hoveredIndex, setHoveredIndex] = useState<number | undefined>(
-    undefined
-  );
+  const [hoveredIndex, setHoveredIndex] = useState<number | undefined>(undefined);
   const [lockedIndex, setLockedIndex] = useState<number | undefined>(undefined);
   const [copied, setCopied] = useState(false);
 
@@ -202,14 +221,14 @@ function ModalContent({
         name: TIER_CONFIG[tierKey]?.label || tierKey,
         value: stats.value,
         count: stats.count,
-        color: TIER_CONFIG[tierKey]?.badgeColor || "#5865F2",
+        color: TIER_CONFIG[tierKey]?.badgeColor || "#a1a1aa",
       }))
       .sort((a, b) => b.value - a.value);
 
     const liqColors: Record<string, string> = {
-      "High Liquidity": "#4DB6AC",
-      "Average Liquidity": "#FACC15",
-      "Low Liquidity": "#EF4444",
+      "High Liquidity": "#34d399",
+      "Average Liquidity": "#d4d4d8",
+      "Low Liquidity": "#f87171",
     };
     const liqData: SliceDatum[] = Array.from(liqMap.entries())
       .map(([key, stats]) => ({
@@ -217,13 +236,13 @@ function ModalContent({
         name: key,
         value: stats.value,
         count: stats.count,
-        color: liqColors[key] || "#5865F2",
+        color: liqColors[key] || "#a1a1aa",
       }))
       .sort((a, b) => b.value - a.value);
 
     const unobColors: Record<string, string> = {
-      Unobtainable: "#A855F7",
-      Obtainable: "#3B82F6",
+      Unobtainable: "#f87171",
+      Obtainable: "#d4d4d8",
     };
     const unobData: SliceDatum[] = Array.from(unobMap.entries())
       .map(([key, stats]) => ({
@@ -231,7 +250,7 @@ function ModalContent({
         name: key,
         value: stats.value,
         count: stats.count,
-        color: unobColors[key] || "#5865F2",
+        color: unobColors[key] || "#a1a1aa",
       }))
       .sort((a, b) => b.value - a.value);
 
@@ -293,11 +312,38 @@ function ModalContent({
   const displayedAssets =
     assetTab === "value" ? analytics.topByValue : analytics.topByStack;
 
+  const topAssetBasis = useMemo(() => {
+    if (displayedAssets.length === 0) return 1;
+    if (assetTab === "value") {
+      return Math.max(
+        ...displayedAssets.map(
+          (it) => getUnitConservativeValue(it.master) * it.quantity
+        ),
+        1
+      );
+    }
+    return Math.max(...displayedAssets.map((it) => it.quantity), 1);
+  }, [displayedAssets, assetTab]);
+
+  const topSlicePct =
+    data.length > 0 && analytics.totalValue > 0
+      ? Math.round(
+          ((activeSlice ? activeSlice.value : data[0].value) /
+            analytics.totalValue) *
+            100
+        )
+      : 0;
+
+  const avgValue =
+    analytics.totalUnits > 0
+      ? Math.floor(analytics.totalValue / analytics.totalUnits)
+      : 0;
+
   const handleCopyReport = () => {
     const tierLines = analytics.tierData
       .map(
         (t) =>
-          `• ${t.name}: ${t.value.toLocaleString()} (${(
+          `- ${t.name}: ${t.value.toLocaleString()} (${(
             (t.value / (analytics.totalValue || 1)) *
             100
           ).toFixed(1)}%, ${t.count} units)`
@@ -320,454 +366,761 @@ function ModalContent({
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const size = 236;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 84;
+  const circumference = 2 * Math.PI * radius;
+  const gapPx = data.length > 1 ? 4 : 0;
+  const total = analytics.totalValue || 1;
+
   return (
-    <div
+    <motion.div
+      key="vault-breakdown-overlay"
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="wealth-modal-title"
-      className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, pointerEvents: "auto" }}
+      exit={{ opacity: 0, pointerEvents: "none" }}
+      transition={{ duration: reducedMotion ? 0.01 : 0.12 }}
+      className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-6 bg-black/80 select-none font-sans"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        className="absolute inset-0 bg-background/90 animate-in fade-in duration-150"
-        onClick={onClose}
-      />
+      {/* Ambient BrandLogo in backdrop */}
+      <BrandLogo className="hidden md:block pointer-events-none absolute -bottom-24 -left-16 w-[380px] h-[380px] text-white/[0.04] -rotate-[16deg]" />
 
-      <div className="game-chamfer bg-card border-2 border-border shadow-2xl w-full max-w-5xl relative z-10 flex flex-col overflow-hidden max-h-[92vh] animate-in fade-in zoom-in-95 duration-200 ease-out">
-        {/* Game Header Bar */}
-        <div className="game-header-bar relative px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0 border-b-2 border-border overflow-hidden">
-          <div className="game-halftone pointer-events-none absolute inset-0 z-0" />
-          <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-            <span className="game-skew px-2 py-1 rounded-[3px] bg-black/30 border border-white/20 text-white text-[10px] font-black italic uppercase shrink-0">
-              <span className="game-unskew block leading-none">VAULT</span>
-            </span>
-            <h2
-              id="wealth-modal-title"
-              className="text-base sm:text-xl font-black italic uppercase tracking-wider text-white game-text-outline truncate"
-            >
-              Wealth Distribution
-            </h2>
-            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-[3px] bg-black/30 border border-white/15 text-[10px] font-mono font-bold text-white/90 shrink-0">
-              {analytics.totalUnits} units • {items.length} unique
-            </span>
-          </div>
+      <motion.div
+        initial={
+          reducedMotion
+            ? { opacity: 0 }
+            : { opacity: 0, y: 10 }
+        }
+        animate={
+          reducedMotion
+            ? { opacity: 1 }
+            : { opacity: 1, y: 0 }
+        }
+        exit={
+          reducedMotion
+            ? { opacity: 0 }
+            : { opacity: 0, y: 8 }
+        }
+        transition={
+          reducedMotion
+            ? { duration: 0.01 }
+            : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }
+        }
+        style={{ willChange: "transform, opacity" }}
+        className="relative w-full max-w-[1040px] max-h-[92dvh] flex flex-col"
+      >
+        {/* Hard cutout offset backing frame */}
+        <div
+          aria-hidden="true"
+          className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[8px] translate-y-[8px] bg-foreground/15 border border-foreground/30 p-panel"
+        />
 
-          <div className="relative z-10 flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handleCopyReport}
-              className="game-skew px-3 py-1.5 rounded-[3px] bg-input hover:bg-muted border border-border text-foreground text-[10px] font-black italic uppercase tracking-wider transition-colors cursor-pointer shadow-xs"
-              title="Copy breakdown report to clipboard"
+        {/* Main Clipped Dossier Slab */}
+        <div className="relative p-cut-sm sm:p-panel bg-card border border-border-strong shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] w-full flex flex-col overflow-hidden max-h-[92dvh]">
+          <div
+            aria-hidden="true"
+            className="h-[2px] w-full bg-foreground shrink-0"
+          />
+
+          {/* Halftone Editorial Header Bar */}
+          <div className="relative px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4 shrink-0 bg-background p-halftone border-b border-border-strong">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 overflow-hidden pointer-events-none"
             >
-              <span className="game-unskew flex items-center gap-1.5 leading-none">
-                {copied ? (
-                  <>
-                    <IconCheck className="w-3 h-3 text-emerald-400" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <IconCopy className="w-3 h-3" />
-                    <span className="hidden sm:inline">Copy Report</span>
-                  </>
-                )}
+              <BrandLogo className="absolute right-12 -top-10 w-[180px] h-[180px] text-foreground/[0.045] -rotate-[12deg]" />
+              <span className="hidden md:block absolute right-40 -bottom-6 text-[76px] font-black italic leading-none p-ghost-num opacity-45">
+                {String(topSlicePct).padStart(2, "0")}%
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close modal"
-              className="game-diamond w-8 h-8 bg-[#EF4444] hover:bg-[#DC2626] text-white border-2 border-white/90 flex items-center justify-center shadow-md cursor-pointer transition-transform active:scale-95"
-            >
-              <IconClose className="w-4 h-4 game-undiamond" />
-            </button>
-          </div>
-        </div>
-
-        {/* Main 2-Column Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.08fr_1fr] divide-y-2 lg:divide-y-0 lg:divide-x-2 divide-border overflow-y-auto custom-scrollbar">
-          {/* Left Column: Dimension Switcher + Interactive Donut + Breakdown Bars */}
-          <div className="p-4 sm:p-6 flex flex-col gap-4">
-            {/* Dimension Tabs */}
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5">
-                {(
-                  [
-                    { id: "tier", label: "By Tier" },
-                    { id: "liquidity", label: "Liquidity" },
-                    { id: "obtainability", label: "Obtainability" },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setDimension(tab.id)}
-                    className={`game-skew px-3 py-1.5 rounded-[3px] text-[10px] font-black italic uppercase tracking-wider transition-colors cursor-pointer border ${
-                      dimension === tab.id
-                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                        : "bg-input text-muted-foreground border-border hover:text-foreground"
-                    }`}
-                  >
-                    <span className="game-unskew block leading-none">
-                      {tab.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {lockedIndex !== undefined && (
-                <button
-                  type="button"
-                  onClick={() => setLockedIndex(undefined)}
-                  className="text-[10px] font-mono font-bold text-primary hover:underline cursor-pointer"
-                >
-                  Reset Selection
-                </button>
-              )}
             </div>
 
-            {/* Hardware-Accelerated SVG Donut Chart */}
-            <div className="h-[220px] sm:h-[240px] w-full relative flex items-center justify-center flex-shrink-0">
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10 px-10 text-center">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1 truncate max-w-[140px]">
-                  {activeSlice ? activeSlice.name : "Total Net Worth"}
-                </span>
-                <span className="text-2xl sm:text-3xl font-black italic font-mono tracking-tight text-foreground">
-                  {(activeSlice
-                    ? activeSlice.value
-                    : analytics.totalValue
-                  ).toLocaleString()}
-                </span>
-                {activeSlice && (
-                  <span className="text-[11px] font-mono font-bold text-primary mt-0.5">
-                    {(
-                      (activeSlice.value / (analytics.totalValue || 1)) *
-                      100
-                    ).toFixed(1)}
-                    % • {activeSlice.count} units
+            <div className="relative z-10 flex items-center gap-3 min-w-0">
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="text-foreground text-[9.5px] leading-none">
+                    ◆
                   </span>
+                  <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground truncate">
+                    Vault Value
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                  <h2
+                    id="wealth-modal-title"
+                    className="text-lg sm:text-[23px] font-black italic uppercase tracking-tight text-foreground leading-none truncate"
+                  >
+                    Breakdown
+                  </h2>
+                  <span className="hidden sm:inline-flex p-skew md:-rotate-[1deg] px-2.5 py-0.5 bg-foreground text-background text-[9.5px] font-mono font-black uppercase tracking-wider shrink-0 tabular-nums">
+                    <span className="p-unskew block leading-none">
+                      {analytics.totalUnits} / {items.length} unique
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 flex items-center gap-4 shrink-0 pr-1">
+              <button
+                type="button"
+                onClick={handleCopyReport}
+                className="p-skew p-hard-press px-3 py-1.5 bg-card hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground text-foreground text-[10px] font-black italic uppercase tracking-wider cursor-pointer"
+                title="Copy breakdown report to clipboard"
+              >
+                <span className="p-unskew flex items-center gap-1.5 leading-none">
+                  {copied ? (
+                    <>
+                      <IconCheck className="w-3 h-3 text-success" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconCopy className="w-3 h-3" />
+                      <span className="hidden sm:inline">Copy Report</span>
+                    </>
+                  )}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="game-diamond w-8 h-8 ml-1 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 flex items-center justify-center drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] cursor-pointer transition-[transform,background-color] active:scale-95 shrink-0"
+              >
+                <IconClose className="w-4 h-4 game-undiamond" />
+              </button>
+            </div>
+          </div>
+
+          {/* Main 2-Column Asymmetric Body */}
+          <div className="grid grid-cols-1 lg:grid-cols-[53%_47%] divide-y lg:divide-y-0 lg:divide-x divide-border-strong overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
+            {/* LEFT STAGE: Allocation Wheel + Coordinated-Chaos Ledger */}
+            <div className="relative p-4 sm:p-6 flex flex-col gap-4 bg-background bg-canvas-dots overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 overflow-hidden pointer-events-none"
+              >
+                <BrandLogo className="absolute -bottom-14 -left-12 w-[260px] h-[260px] text-foreground/[0.03] rotate-[10deg]" />
+              </div>
+
+              {/* Section Header + Slanted Command Tabs */}
+              <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap px-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
+                    01
+                  </span>
+                  <div className="flex items-center gap-1 max-w-full overflow-x-auto hide-scrollbar px-1 py-0.5">
+                    {(
+                      [
+                        { id: "tier", label: "By Tier", tilt: "md:-rotate-[0.9deg]" },
+                        { id: "liquidity", label: "Liquidity", tilt: "md:rotate-[0.8deg]" },
+                        { id: "obtainability", label: "Status", tilt: "md:-rotate-[0.6deg]" },
+                      ] as const
+                    ).map((tab) => {
+                      const isActive = dimension === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setDimension(tab.id)}
+                          className={`relative p-skew overflow-hidden px-3 py-1.5 text-[10px] font-black italic uppercase tracking-wider cursor-pointer transition-[transform,color,border-color,box-shadow] whitespace-nowrap border ${tab.tilt} ${
+                            isActive
+                              ? "text-background border-foreground p-hard-shadow-sm"
+                              : "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground hover:-translate-y-[1px]"
+                          }`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="vault-breakdown-dim-plate"
+                              transition={MOTION_SPRING.tabIndicator}
+                              className="absolute inset-0 bg-foreground z-0"
+                            />
+                          )}
+                          <span className="p-unskew relative z-10 block leading-none">
+                            {tab.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {lockedIndex !== undefined && (
+                  <button
+                    type="button"
+                    onClick={() => setLockedIndex(undefined)}
+                    className="p-skew p-hard-press px-2.5 py-1 bg-card border border-border-strong text-[9.5px] font-mono font-black uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background cursor-pointer"
+                  >
+                    <span className="p-unskew block leading-none">Reset</span>
+                  </button>
                 )}
               </div>
 
-              {(() => {
-                const size = 216;
-                const cx = size / 2;
-                const cy = size / 2;
-                const radius = 82;
-                const circumference = 2 * Math.PI * radius;
-                const gapPx = data.length > 1 ? 5 : 0;
-                const total = analytics.totalValue || 1;
-                let cumulativeOffset = 0;
+              {/* Tactical Reticle Donut Stage */}
+              <div className="relative z-10 h-[242px] sm:h-[256px] w-full flex items-center justify-center flex-shrink-0 bg-card p-halftone border border-border-strong p-cut-sm overflow-hidden md:-rotate-[0.35deg] p-zine-hover">
+                {/* Diagonal slash overlay corner */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 p-slash-bg rotate-12 opacity-60"
+                />
 
-                return (
-                  <svg
-                    viewBox={`0 0 ${size} ${size}`}
-                    className="w-[216px] h-[216px] -rotate-90 select-none"
-                    role="img"
-                    aria-label="Wealth distribution donut chart"
-                  >
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={radius + 16}
-                      fill="none"
-                      stroke="var(--border)"
-                      strokeWidth={1}
-                      strokeDasharray="4 6"
-                      opacity={0.75}
-                    />
+                {/* Corner registration ticks */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t border-l border-foreground/50"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-2 right-2 w-3 h-3 border-b border-r border-foreground/50"
+                />
+
+                {/* Slanted micro readout stamps */}
+                <span
+                  aria-hidden="true"
+                  className="p-skew pointer-events-none absolute top-2.5 right-3 bg-background border border-border-strong px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-widest text-foreground"
+                >
+                  <span className="p-unskew block leading-none">
+                    {activeIndex !== undefined
+                      ? `SEG ${String(activeIndex + 1).padStart(2, "0")}`
+                      : `${data.length} SEG`}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground"
+                >
+                  {dimension === "tier"
+                    ? "TIER DIST."
+                    : dimension === "liquidity"
+                    ? "LIQ. SPREAD"
+                    : "OBT. SPLIT"}
+                </span>
+
+                {/* Subtle BrandLogo behind wheel */}
+                <BrandLogo className="pointer-events-none absolute w-[150px] h-[150px] text-foreground/[0.045] -rotate-[14deg]" />
+
+                {/* Giant ghost index behind wheel */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-2 -bottom-6 text-[104px] font-black italic leading-none p-ghost-num opacity-45"
+                >
+                  {activeIndex !== undefined
+                    ? String(activeIndex + 1).padStart(2, "0")
+                    : "00"}
+                </span>
+
+                {/* Center Slanted Readout */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10 px-12 text-center">
+                  <span className="font-mono text-[9px] font-black uppercase tracking-[0.18em] text-muted-foreground mb-1 truncate max-w-[136px]">
+                    {activeSlice ? activeSlice.name : "Net Worth"}
+                  </span>
+                  <span className="text-[24px] sm:text-[28px] font-black italic font-mono tracking-tight text-foreground leading-none tabular-nums">
+                    {(activeSlice
+                      ? activeSlice.value
+                      : analytics.totalValue
+                    ).toLocaleString()}
+                  </span>
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <span className="p-skew px-1.5 py-0.5 bg-foreground text-background text-[9px] font-mono font-black uppercase tabular-nums">
+                      <span className="p-unskew block leading-none">
+                        {activeSlice
+                          ? `${(
+                              (activeSlice.value / (analytics.totalValue || 1)) *
+                              100
+                            ).toFixed(1)}%`
+                          : "100%"}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[9.5px] font-bold text-muted-foreground tabular-nums">
+                      {activeSlice ? activeSlice.count : analytics.totalUnits} u
+                    </span>
+                  </div>
+                </div>
+
+                {/* SVG Wheel with Calibration Reticle */}
+                <svg
+                  viewBox={`0 0 ${size} ${size}`}
+                  className="relative z-0 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px] select-none"
+                  role="img"
+                  aria-label="Wealth distribution donut chart"
+                >
+                  <line
+                    x1={cx}
+                    y1={8}
+                    x2={cx}
+                    y2={size - 8}
+                    stroke="var(--border-strong)"
+                    strokeWidth={0.75}
+                    opacity={0.4}
+                    strokeDasharray="2 5"
+                  />
+                  <line
+                    x1={8}
+                    y1={cy}
+                    x2={size - 8}
+                    y2={cy}
+                    stroke="var(--border-strong)"
+                    strokeWidth={0.75}
+                    opacity={0.4}
+                    strokeDasharray="2 5"
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={radius + 18}
+                    fill="none"
+                    stroke="var(--border-strong)"
+                    strokeWidth={1}
+                    strokeDasharray="3 5"
+                    opacity={0.65}
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={radius - 17}
+                    fill="none"
+                    stroke="var(--border-strong)"
+                    strokeWidth={1}
+                    opacity={0.55}
+                  />
+                  {WHEEL_TICKS.map((deg) => {
+                    const rad = (deg * Math.PI) / 180;
+                    const r1 = radius + 14;
+                    const r2 = radius + (deg % 90 === 0 ? 23 : 19);
+                    return (
+                      <line
+                        key={deg}
+                        x1={cx + Math.cos(rad) * r1}
+                        y1={cy + Math.sin(rad) * r1}
+                        x2={cx + Math.cos(rad) * r2}
+                        y2={cy + Math.sin(rad) * r2}
+                        stroke="var(--foreground)"
+                        strokeWidth={deg % 90 === 0 ? 1.5 : 0.9}
+                        opacity={deg % 90 === 0 ? 0.55 : 0.25}
+                      />
+                    );
+                  })}
+
+                  <g transform={`rotate(-90 ${cx} ${cy})`}>
                     <circle
                       cx={cx}
                       cy={cy}
                       r={radius}
                       fill="none"
                       stroke="var(--muted)"
-                      strokeWidth={18}
-                      opacity={0.4}
+                      strokeWidth={16}
+                      opacity={0.35}
                     />
-                    {data.map((entry, idx) => {
-                      const rawLen = (entry.value / total) * circumference;
-                      const dashLen = Math.max(rawLen - gapPx, 2);
-                      const dashOffset = -cumulativeOffset;
-                      cumulativeOffset += rawLen;
-                      const isSelected = activeIndex === idx;
-                      const isDimmed =
-                        activeIndex !== undefined && activeIndex !== idx;
+                    {(() => {
+                      let cumulativeOffset = 0;
+                      return data.map((entry, idx) => {
+                        const rawLen = (entry.value / total) * circumference;
+                        const dashLen = Math.max(rawLen - gapPx, 2);
+                        const dashOffset = -cumulativeOffset;
+                        cumulativeOffset += rawLen;
+                        const isSelected = activeIndex === idx;
+                        const isDimmed =
+                          activeIndex !== undefined && activeIndex !== idx;
 
-                      return (
-                        <circle
-                          key={`${entry.key}-${idx}`}
-                          cx={cx}
-                          cy={cy}
-                          r={radius}
-                          fill="none"
-                          stroke={entry.color}
-                          strokeWidth={isSelected ? 24 : 18}
-                          strokeDasharray={`${dashLen} ${circumference}`}
-                          strokeDashoffset={dashOffset}
-                          strokeLinecap="butt"
-                          opacity={isDimmed ? 0.3 : 1}
-                          style={
-                            isSelected
-                              ? { filter: `drop-shadow(0 0 8px ${entry.color})` }
-                              : undefined
-                          }
-                          className="cursor-pointer transition-[stroke-width,opacity,filter] duration-200 ease-out"
-                          onMouseEnter={() => setHoveredIndex(idx)}
-                          onMouseLeave={() => setHoveredIndex(undefined)}
-                          onClick={() =>
-                            setLockedIndex((prev) =>
-                              prev === idx ? undefined : idx
-                            )
-                          }
-                        />
-                      );
-                    })}
-                  </svg>
-                );
-              })()}
-            </div>
-
-            {/* Kinetic Breakdown Ledger */}
-            <div
-              key={dimension}
-              className="game-chamfer-sm border-2 border-border/70 p-1.5 flex flex-col gap-1 overflow-hidden bg-popover/25"
-            >
-              {data.map((entry, idx) => {
-                const pct =
-                  analytics.totalValue > 0
-                    ? (entry.value / analytics.totalValue) * 100
-                    : 0;
-                const isActive = activeIndex === idx;
-                return (
-                  <div
-                    key={entry.key}
-                    onMouseEnter={() => setHoveredIndex(idx)}
-                    onMouseLeave={() => setHoveredIndex(undefined)}
-                    onClick={() => {
-                      if (dimension === "tier" && onSelectTier) {
-                        onSelectTier(entry.key);
-                        onClose();
-                      } else {
-                        setLockedIndex((prev) => (prev === idx ? undefined : idx));
-                      }
-                    }}
-                    style={{ animationDelay: `${idx * 40}ms` }}
-                    className={`game-stagger-in game-sheen flex items-center justify-between gap-3 px-3.5 py-2.5 transition-all duration-200 cursor-pointer group ${
-                      isActive ? "bg-muted/75" : "hover:bg-muted/45"
-                    }`}
-                    title={
-                      dimension === "tier" && onSelectTier
-                        ? `Filter vault to ${entry.name}`
-                        : "Highlight slice"
-                    }
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 transition-transform duration-200 group-hover:translate-x-1">
-                      <span
-                        className="w-1.5 h-5 -skew-x-12 shrink-0"
-                        style={{ backgroundColor: entry.color }}
-                      />
-                      <span className="text-[12.5px] font-black italic uppercase tracking-wide text-foreground truncate">
-                        {entry.name}
-                      </span>
-                      {idx === 0 && (
-                        <GiCrown className="w-3.5 h-3.5 text-yellow-500 fill-current shrink-0" />
-                      )}
-                      <span className="text-[10px] font-mono text-muted-foreground shrink-0">
-                        {entry.count}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0 font-mono">
-                      <span className="text-[11px] text-muted-foreground">
-                        {pct.toFixed(1)}%
-                      </span>
-                      <span className="text-[13px] font-black text-foreground tabular-nums w-20 text-right">
-                        {entry.value.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-              {data.length === 0 && (
-                <div className="text-center py-6 text-xs text-muted-foreground">
-                  No valued units in vault yet.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: Asset Roster + Telemetry Strip */}
-          <div className="p-4 sm:p-6 bg-popover/20 flex flex-col justify-between gap-5">
-            <div className="flex flex-col gap-3">
-              {/* Leaderboard Header + Mode Switcher */}
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[11px] font-black italic text-muted-foreground uppercase tracking-widest">
-                  {assetTab === "value"
-                    ? "Top Vault Stacks"
-                    : "Largest Duplicate Stacks"}
-                </h3>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setAssetTab("value")}
-                    className={`game-skew px-2.5 py-1 rounded-[3px] text-[10px] font-black italic uppercase tracking-wider cursor-pointer border ${
-                      assetTab === "value"
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-input text-muted-foreground border-border hover:text-foreground"
-                    }`}
-                  >
-                    <span className="game-unskew block leading-none">
-                      Top Value
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAssetTab("stacks")}
-                    className={`game-skew px-2.5 py-1 rounded-[3px] text-[10px] font-black italic uppercase tracking-wider cursor-pointer border ${
-                      assetTab === "stacks"
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-input text-muted-foreground border-border hover:text-foreground"
-                    }`}
-                  >
-                    <span className="game-unskew block leading-none">
-                      Most Qty
-                    </span>
-                  </button>
-                </div>
+                        return (
+                          <circle
+                            key={`${entry.key}-${idx}`}
+                            cx={cx}
+                            cy={cy}
+                            r={radius}
+                            fill="none"
+                            stroke={entry.color}
+                            strokeWidth={isSelected ? 22 : 16}
+                            strokeDasharray={`${dashLen} ${circumference}`}
+                            strokeDashoffset={dashOffset}
+                            strokeLinecap="butt"
+                            opacity={isDimmed ? 0.22 : 1}
+                            className="cursor-pointer transition-[stroke-width,opacity] duration-150 ease-out"
+                            onMouseEnter={() => setHoveredIndex(idx)}
+                            onMouseLeave={() => setHoveredIndex(undefined)}
+                            onClick={() =>
+                              setLockedIndex((prev) =>
+                                prev === idx ? undefined : idx
+                              )
+                            }
+                          />
+                        );
+                      });
+                    })()}
+                  </g>
+                </svg>
               </div>
 
-              {/* Kinetic Asset Roster */}
-              <div
-                key={assetTab}
-                className="game-chamfer-sm border-2 border-border/70 p-1.5 flex flex-col gap-1 overflow-hidden bg-card"
-              >
-                {displayedAssets.map((item, idx) => {
-                  const unitVal = getUnitConservativeValue(item.master);
-                  const stackVal = unitVal * item.quantity;
-                  const share =
+              {/* Coordinated-Chaos Breakdown Ledger */}
+              <div key={dimension} className="relative z-10 flex flex-col gap-2">
+                {data.map((entry, idx) => {
+                  const pct =
                     analytics.totalValue > 0
-                      ? (stackVal / analytics.totalValue) * 100
+                      ? (entry.value / analytics.totalValue) * 100
                       : 0;
-                  const tier = getTier(item.master);
-                  const tierColor = TIER_CONFIG[tier]?.badgeColor || "#5865F2";
+                  const isActive = activeIndex === idx;
+                  const isDimmed = activeIndex !== undefined && !isActive;
 
                   return (
-                    <button
-                      key={item.id || idx}
-                      type="button"
+                    <div
+                      key={entry.key}
+                      onMouseEnter={() => setHoveredIndex(idx)}
+                      onMouseLeave={() => setHoveredIndex(undefined)}
                       onClick={() => {
-                        if (onInspectItem) {
-                          onInspectItem(item);
+                        if (dimension === "tier" && onSelectTier) {
+                          onSelectTier(entry.key);
                           onClose();
+                        } else {
+                          setLockedIndex((prev) =>
+                            prev === idx ? undefined : idx
+                          );
                         }
                       }}
-                      style={{ animationDelay: `${idx * 45}ms` }}
-                      className={`game-stagger-in game-sheen w-full text-left flex items-center gap-3 px-3.5 py-2.5 hover:bg-muted/45 transition-all duration-200 group relative ${
-                        onInspectItem ? "cursor-pointer" : "cursor-default"
+                      style={{ animationDelay: `${idx * 35}ms` }}
+                      className={`game-stagger-in relative p-cut-sm border overflow-hidden cursor-pointer p-zine-hover ${
+                        ROW_CHAOS[idx % ROW_CHAOS.length]
+                      } ${
+                        isActive
+                          ? "border-foreground bg-popover rotate-0 p-hard-shadow-sm opacity-100"
+                          : isDimmed
+                          ? "border-border bg-card/60 opacity-50"
+                          : "border-border-strong bg-card"
                       }`}
+                      title={
+                        dimension === "tier" && onSelectTier
+                          ? `Filter vault to ${entry.name}`
+                          : "Lock segment highlight"
+                      }
                     >
-                      <div className="game-chamfer-sm w-9 h-9 flex-shrink-0 relative overflow-hidden bg-popover border border-border">
-                        <UnitAvatar
-                          unitId={item.master.id}
-                          unitName={item.master.name}
-                          imageUrl={item.master.imageUrl}
-                        />
-                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 transition-[width,opacity] duration-300 ease-out"
+                        style={{
+                          width: `${Math.max(pct, 1.5)}%`,
+                          backgroundColor: entry.color,
+                          opacity: isActive ? 0.24 : 0.12,
+                        }}
+                      />
 
-                      <div className="flex flex-col flex-1 min-w-0 transition-transform duration-200 group-hover:translate-x-0.5">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-black italic uppercase text-[13px] text-foreground truncate leading-tight">
-                            {item.master.name}
-                          </span>
-                          {item.quantity > 1 && (
-                            <span className="text-[10px] font-mono font-black text-primary shrink-0">
-                              ×{item.quantity}
+                      <div className="relative z-10 flex items-center justify-between gap-2.5 px-3 py-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`p-skew w-6 h-5 flex items-center justify-center font-mono text-[9.5px] font-black shrink-0 ${
+                              isActive || idx === 0
+                                ? "bg-foreground text-background"
+                                : "bg-background text-muted-foreground border border-border-strong"
+                            }`}
+                          >
+                            <span className="p-unskew block leading-none">
+                              {String(idx + 1).padStart(2, "0")}
                             </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-mono text-muted-foreground">
-                          <span className="font-bold" style={{ color: tierColor }}>
-                            {tier}
                           </span>
-                          <span>·</span>
-                          <span>{share.toFixed(1)}%</span>
-                          {item.quantity > 1 && (
-                            <>
-                              <span>·</span>
-                              <span>{unitVal.toLocaleString()} ea</span>
-                            </>
-                          )}
+
+                          <span
+                            aria-hidden="true"
+                            className="w-2 h-2 rotate-45 shrink-0 border border-black/25"
+                            style={{ backgroundColor: entry.color }}
+                          />
+
+                          <span className="text-[12px] font-black italic uppercase tracking-wide text-foreground truncate">
+                            {entry.name}
+                          </span>
+
+                          <span className="text-[10px] font-mono font-bold text-muted-foreground shrink-0 tabular-nums">
+                            {entry.count}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 shrink-0 font-mono tabular-nums">
+                          <span className="text-[10.5px] font-bold text-muted-foreground">
+                            {pct.toFixed(1)}%
+                          </span>
+                          <span className="text-[12.5px] font-black text-foreground w-[4.8rem] text-right">
+                            {entry.value.toLocaleString()}
+                          </span>
                         </div>
                       </div>
-
-                      <span className="font-mono font-black text-[13.5px] text-foreground shrink-0 tabular-nums">
-                        {stackVal.toLocaleString()}
-                      </span>
-                    </button>
+                    </div>
                   );
                 })}
-                {displayedAssets.length === 0 && (
-                  <div className="text-sm text-muted-foreground text-center py-8">
-                    No assets found.
+                {data.length === 0 && (
+                  <div className="text-center py-6 text-xs text-muted-foreground border border-border-strong p-cut-sm bg-card">
+                    No valued units in vault yet.
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Clean Horizontal Telemetry Strip */}
-            <div className="border-2 border-border/70 rounded-[6px] bg-card grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1 overflow-hidden">
-              <div className="p-3 flex flex-col">
-                <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-                  Total Units
-                </span>
-                <span className="font-mono font-black text-[15px] text-foreground mt-0.5">
-                  {analytics.totalUnits.toLocaleString()}
-                </span>
+            {/* RIGHT STAGE: Ranked Unit Dossier + Telemetry Grid */}
+            <div className="relative p-4 sm:p-6 bg-card flex flex-col justify-between gap-5 overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 overflow-hidden pointer-events-none"
+              >
+                <BrandLogo className="absolute -bottom-12 -right-10 w-[230px] h-[230px] text-foreground/[0.035] -rotate-[12deg]" />
               </div>
-              <div className="p-3 flex flex-col">
-                <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-                  Avg / Median
-                </span>
-                <span className="font-mono font-black text-[15px] text-foreground mt-0.5">
-                  {analytics.totalUnits > 0
-                    ? Math.floor(
-                        analytics.totalValue / analytics.totalUnits
-                      ).toLocaleString()
-                    : 0}
-                  <span className="text-[11px] font-normal text-muted-foreground">
-                    {" "}
-                    / {analytics.medianUnitValue.toLocaleString()}
-                  </span>
-                </span>
+
+              <div className="relative z-10 flex flex-col gap-3">
+                {/* Leaderboard Header + Slanted Toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-strong pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
+                      02
+                    </span>
+                    <h3 className="text-[11.5px] font-black italic uppercase tracking-[0.16em] text-foreground">
+                      {assetTab === "value"
+                        ? "Top Vault Stacks"
+                        : "Largest Stacks"}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-1 mx-0.5">
+                    {(
+                      [
+                        { id: "value", label: "Top Value", tilt: "md:-rotate-[0.8deg]" },
+                        { id: "stacks", label: "Most Qty", tilt: "md:rotate-[0.8deg]" },
+                      ] as const
+                    ).map((tab) => {
+                      const active = assetTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setAssetTab(tab.id)}
+                          className={`relative p-skew overflow-hidden px-2.5 py-1 text-[9.5px] font-black italic uppercase tracking-wider cursor-pointer transition-[transform,color,border-color,box-shadow] whitespace-nowrap border ${tab.tilt} ${
+                            active
+                              ? "text-background border-foreground p-hard-shadow-sm"
+                              : "bg-background text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground hover:-translate-y-[1px]"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="vault-breakdown-asset-plate"
+                              transition={MOTION_SPRING.tabIndicator}
+                              className="absolute inset-0 bg-foreground z-0"
+                            />
+                          )}
+                          <span className="p-unskew relative z-10 block leading-none">
+                            {tab.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Ranked Asset Dossier Rows */}
+                <div key={assetTab} className="flex flex-col gap-2">
+                  {displayedAssets.map((item, idx) => {
+                    const unitVal = getUnitConservativeValue(item.master);
+                    const stackVal = unitVal * item.quantity;
+                    const share =
+                      analytics.totalValue > 0
+                        ? (stackVal / analytics.totalValue) * 100
+                        : 0;
+                    const relWidth =
+                      assetTab === "value"
+                        ? (stackVal / topAssetBasis) * 100
+                        : (item.quantity / topAssetBasis) * 100;
+                    const tier = getTier(item.master);
+                    const tierColor =
+                      TIER_CONFIG[tier]?.badgeColor || "#a1a1aa";
+
+                    return (
+                      <button
+                        key={item.id || idx}
+                        type="button"
+                        onClick={() => {
+                          if (onInspectItem) {
+                            onInspectItem(item);
+                            onClose();
+                          }
+                        }}
+                        style={{ animationDelay: `${idx * 40}ms` }}
+                        className={`game-stagger-in w-full text-left flex flex-col p-cut-sm border border-border-strong bg-background p-zine-hover group relative overflow-hidden ${
+                          ASSET_CHAOS[idx % ASSET_CHAOS.length]
+                        } ${onInspectItem ? "cursor-pointer" : "cursor-default"}`}
+                      >
+                        <div className="flex items-center gap-3 px-3 py-2.5">
+                          <span
+                            className={`font-mono text-[16px] font-black italic w-6 shrink-0 tabular-nums leading-none ${
+                              idx === 0
+                                ? "text-foreground"
+                                : "text-muted-foreground/70 group-hover:text-foreground"
+                            }`}
+                          >
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+
+                          <div className="relative w-9 h-9 shrink-0">
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 translate-x-[2px] translate-y-[2px] bg-foreground/20 border border-foreground/30 rounded-[2px] pointer-events-none"
+                            />
+                            <div className="relative z-10 w-9 h-9 rounded-[2px] overflow-hidden bg-popover border border-border-strong">
+                              <UnitAvatar
+                                unitId={item.master.id}
+                                unitName={item.master.name}
+                                imageUrl={item.master.imageUrl}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-black italic uppercase text-[12.5px] text-foreground truncate leading-tight">
+                                {item.master.name}
+                              </span>
+                              {item.quantity > 1 && (
+                                <span className="p-skew px-1.5 py-0.5 bg-foreground text-background text-[8.5px] font-mono font-black shrink-0 tabular-nums">
+                                  <span className="p-unskew block leading-none">
+                                    ×{item.quantity}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 mt-1 text-[9.5px] font-mono text-muted-foreground">
+                              <span className="inline-flex items-center gap-1 font-bold text-foreground/85">
+                                <span
+                                  aria-hidden="true"
+                                  className="w-1.5 h-1.5 rotate-45 inline-block"
+                                  style={{ backgroundColor: tierColor }}
+                                />
+                                {tier}
+                              </span>
+                              <span>/</span>
+                              <span className="tabular-nums">
+                                {share.toFixed(1)}%
+                              </span>
+                              {item.quantity > 1 && (
+                                <>
+                                  <span>/</span>
+                                  <span className="tabular-nums truncate">
+                                    {unitVal.toLocaleString()} ea
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <span className="font-mono font-black italic text-[13.5px] text-foreground shrink-0 tabular-nums">
+                            {assetTab === "value"
+                              ? stackVal.toLocaleString()
+                              : `×${item.quantity}`}
+                          </span>
+                        </div>
+
+                        <div className="h-[2px] w-full bg-border/50">
+                          <div
+                            className="h-full bg-foreground/80 transition-[width] duration-300"
+                            style={{ width: `${Math.max(relWidth, 2)}%` }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                  {displayedAssets.length === 0 && (
+                    <div className="text-xs text-muted-foreground text-center py-8 border border-border-strong p-cut-sm bg-background">
+                      No assets found.
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="p-3 flex flex-col">
-                <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-                  Top-3 Share
-                </span>
-                <span className="font-mono font-black text-[15px] text-foreground mt-0.5">
-                  {analytics.top3Concentration.toFixed(1)}%
-                </span>
-              </div>
-              <div className="p-3 flex flex-col">
-                <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider">
-                  Market Trend
-                </span>
-                <div className="flex items-center gap-2 font-mono font-bold text-[11px] mt-1">
-                  <span className="text-[#34a853]">▲{analytics.risingUnits}</span>
-                  <span className="text-muted-foreground">
-                    ●{analytics.stableUnits}
+
+              {/* Crisp 2×2 Telemetry Grid */}
+              <div className="relative z-10 grid grid-cols-2 gap-px bg-border-strong border border-border-strong p-cut-sm overflow-hidden md:rotate-[0.35deg]">
+                <div className="relative bg-background p-halftone p-3 flex flex-col">
+                  <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
+                    Total Units
                   </span>
-                  <span className="text-destructive">
-                    ▼{analytics.droppingUnits}
+                  <span className="font-mono font-black italic text-[18px] text-foreground mt-0.5 tabular-nums leading-tight">
+                    {analytics.totalUnits.toLocaleString()}
                   </span>
+                </div>
+
+                <div className="relative bg-background p-halftone p-3 flex flex-col">
+                  <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
+                    Avg / Median
+                  </span>
+                  <span className="font-mono font-black italic text-[17px] text-foreground mt-0.5 tabular-nums leading-tight truncate">
+                    {avgValue.toLocaleString()}
+                    <span className="text-[10px] font-bold not-italic text-muted-foreground">
+                      {" "}
+                      / {analytics.medianUnitValue.toLocaleString()}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="relative bg-background p-halftone p-3 flex flex-col">
+                  <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
+                    Top-3 Share
+                  </span>
+                  <span className="font-mono font-black italic text-[18px] text-foreground mt-0.5 tabular-nums leading-tight">
+                    {analytics.top3Concentration.toFixed(1)}%
+                  </span>
+                </div>
+
+                <div className="relative bg-background p-halftone p-3 flex flex-col">
+                  <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
+                    Market Trend
+                  </span>
+                  <div className="flex items-center gap-2.5 font-mono font-black text-[12px] mt-1 tabular-nums">
+                    <span className="text-success">
+                      ▲{analytics.risingUnits}
+                    </span>
+                    <span className="text-muted-foreground">
+                      ◆{analytics.stableUnits}
+                    </span>
+                    <span className="text-destructive">
+                      ▼{analytics.droppingUnits}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Minimal Atlus-Style Keycap Footer */}
+          <div className="hidden sm:flex items-center justify-between gap-4 px-5 py-2 bg-background border-t border-border-strong font-mono text-[9.5px] uppercase tracking-widest text-muted-foreground shrink-0">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1.5">
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                  ESC
+                </kbd>
+                Close
+              </span>
+              <span className="flex items-center gap-1.5">
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                  CLICK
+                </kbd>
+                {dimension === "tier" && onSelectTier
+                  ? "Filter Tier"
+                  : "Pin Slice"}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
+                  HOVER
+                </kbd>
+                Inspect Segment
+              </span>
+            </div>
+            <span className="font-bold text-foreground/75 tabular-nums">
+              {items.length} unique entries
+            </span>
+          </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -778,14 +1131,18 @@ export function ValueBreakdownModal({
   onSelectTier,
   onInspectItem,
 }: ValueBreakdownModalProps) {
-  if (!isOpen) return null;
   return createPortal(
-    <ModalContent
-      onClose={onClose}
-      items={items}
-      onSelectTier={onSelectTier}
-      onInspectItem={onInspectItem}
-    />,
+    <AnimatePresence>
+      {isOpen && (
+        <ModalContent
+          key="vault-breakdown-modal"
+          onClose={onClose}
+          items={items}
+          onSelectTier={onSelectTier}
+          onInspectItem={onInspectItem}
+        />
+      )}
+    </AnimatePresence>,
     document.body
   );
 }

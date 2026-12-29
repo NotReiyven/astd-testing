@@ -1224,9 +1224,9 @@ export function useAdminIntel() {
       .eq("user_id", selectedUser.id);
 
     if (error) {
-      showToast("Failed to purge user ads.", "error");
+      showToast("Failed to delete user ads.", "error");
     } else {
-      showToast("Purged all trading ads for user.");
+      showToast("Deleted all trading ads for user.");
       setUserIntel((prev) => ({ ...prev, adCount: 0, userAds: [] }));
       setPlatformAds((prev) =>
         prev.filter((a) => a.user_id !== selectedUser.id)
@@ -1259,7 +1259,7 @@ export function useAdminIntel() {
     if (error) {
       showToast("Failed to reset profile info.", "error");
     } else {
-      showToast("Profile identity reset.");
+      showToast("Profile info reset.");
       fetchUsers(searchQuery, showBannedOnly);
     }
   };
@@ -1281,9 +1281,9 @@ export function useAdminIntel() {
       .eq("user_id", selectedUser.id);
 
     if (error) {
-      showToast("Failed to purge user comments.", "error");
+      showToast("Failed to delete user comments.", "error");
     } else {
-      showToast("All user comments purged.");
+      showToast("Deleted all user comments.");
       setUserIntel((prev) => ({ ...prev, commentCount: 0 }));
       loadMetrics();
     }
@@ -1556,9 +1556,9 @@ export function useAdminIntel() {
       .lte("expires_at", now);
 
     if (error) {
-      showToast("Failed to purge expired ads.", "error");
+      showToast("Failed to clear expired ads.", "error");
     } else {
-      showToast("All expired trading ads purged from database.");
+      showToast("Cleared all expired trading ads.");
       loadMetrics();
       fetchPlatformAds(false);
     }

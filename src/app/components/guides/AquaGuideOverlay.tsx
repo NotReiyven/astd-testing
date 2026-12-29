@@ -521,7 +521,7 @@ export function AquaGuideOverlay({
                 <p className="text-[13px] text-muted-foreground leading-relaxed font-medium pt-0.5 min-h-[60px]">
                   {renderDialogue(displayedText)}
                   {isTyping && (
-                    <span className="inline-block w-1.5 h-3.5 bg-primary animate-pulse ml-1 align-middle" />
+                    <span className="inline-block w-1.5 h-3.5 bg-foreground ml-1 align-middle" />
                   )}
                 </p>
               </div>

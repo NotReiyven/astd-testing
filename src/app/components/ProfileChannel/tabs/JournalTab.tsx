@@ -12,69 +12,57 @@ export function JournalTab({ state }: { state: ProfileChannelState }) {
   const toggleJournalPrivacy = useTradeStore((s) => s.toggleJournalPrivacy);
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <h3 className="text-[18px] font-bold text-foreground">
-            Trade journal
+    <div className="flex flex-col gap-5 animate-fade-in">
+      <div className="relative p-cut-sm border border-border-strong bg-background p-halftone px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden">
+        <div className="relative z-10 flex flex-col gap-0.5 min-w-0">
+          <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
+            <span>Trade Journal</span>
+          </div>
+          <h3 className="text-[19px] font-black italic uppercase tracking-tight text-foreground leading-none">
+            Trade Journal
           </h3>
-          <p className="text-[13px] text-muted-foreground leading-relaxed max-w-xl">
-            Log trades from the Analyzer, then rate each one once you know how
-            it played out. Your win rate and average net value build from
-            there.
+          <p className="text-[12px] text-muted-foreground mt-0.5">
+            Log completed trades, track live profit drift, and review strategy performance.
           </p>
         </div>
 
         {isOwner && (
-          <div className="flex items-center gap-3 bg-card px-3.5 py-2.5 rounded-[8px] border border-border shrink-0 self-start">
-            <div className="flex flex-col">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={journalPublic}
+            onClick={() => toggleJournalPrivacy()}
+            className={`relative z-10 p-skew p-hard-press px-3 py-1.5 border text-[10px] font-black uppercase tracking-wider cursor-pointer shrink-0 self-start sm:self-center ${
+              journalPublic
+                ? "bg-foreground text-background border-foreground p-hard-shadow-sm"
+                : "bg-card text-muted-foreground border-border-strong hover:text-foreground hover:border-foreground"
+            }`}
+          >
+            <span className="p-unskew flex items-center gap-2 leading-none">
               <span
-                id="journal-visibility-label"
-                className="text-[13px] font-bold text-foreground"
-              >
-                {journalPublic ? "Public journal" : "Private journal"}
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                {journalPublic
-                  ? "Anyone can view your journal"
-                  : "Only you can view your journal"}
-              </span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={journalPublic}
-              aria-labelledby="journal-visibility-label"
-              onClick={() => toggleJournalPrivacy()}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
-                journalPublic
-                  ? "bg-primary border-primary"
-                  : "bg-muted border-border"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                  journalPublic ? "translate-x-6" : "translate-x-1"
+                className={`w-1.5 h-1.5 rotate-45 ${
+                  journalPublic ? "bg-emerald-500" : "bg-muted-foreground"
                 }`}
               />
-            </button>
-          </div>
+              <span>{journalPublic ? "Public Journal" : "Private Journal"}</span>
+            </span>
+          </button>
         )}
       </div>
 
       {isOwner || journalPublic ? (
         <TradeJournalTab />
       ) : (
-        <div className="flex flex-col items-center gap-3 text-center py-12 px-6 rounded-[8px] border border-dashed border-border bg-card">
-          <div className="w-12 h-12 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground">
-            <GiPadlock className="w-6 h-6" aria-hidden="true" />
+        <div className="flex flex-col items-center gap-3 text-center py-12 px-6 p-cut-sm border border-dashed border-border-strong bg-card p-halftone">
+          <div className="p-skew w-12 h-12 bg-background border border-border-strong flex items-center justify-center text-muted-foreground">
+            <GiPadlock className="w-5 h-5 p-unskew" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h4 className="text-[15px] font-extrabold text-foreground">
-              This journal is private
+            <h4 className="text-[15px] font-black italic uppercase text-foreground">
+              This Journal Is Private
             </h4>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-[12px] font-mono text-muted-foreground">
               This trader has chosen not to share their trade journal.
             </p>
           </div>

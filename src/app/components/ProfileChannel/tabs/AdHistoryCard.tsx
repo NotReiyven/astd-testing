@@ -95,13 +95,17 @@ export function AdHistoryCard({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="flex items-center gap-2 flex-wrap">
           {isLive ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#23a559] text-white border border-[#1a7a40] text-[11px] font-mono font-bold uppercase tracking-wider shadow-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-              LIVE · {remaining}
+            <span className="p-skew inline-flex items-center px-2.5 py-0.5 bg-foreground text-background border border-foreground text-[10.5px] font-mono font-black uppercase tracking-wider">
+              <span className="p-unskew inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rotate-45 bg-emerald-500" />
+                LIVE · {remaining}
+              </span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#475569] text-white border border-[#334155] text-[11px] font-mono font-bold uppercase tracking-wider shadow-xs">
-              EXPIRED · {formatTimeAgo(ad.created_at)}
+            <span className="p-skew inline-flex items-center px-2.5 py-0.5 bg-background text-muted-foreground border border-border-strong text-[10.5px] font-mono font-bold uppercase tracking-wider">
+              <span className="p-unskew block">
+                EXPIRED · {formatTimeAgo(ad.created_at)}
+              </span>
             </span>
           )}
 

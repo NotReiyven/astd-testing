@@ -1,9 +1,7 @@
 import { Compass, ArrowLeft, Calculator } from "lucide-react";
-import { usePrefersReducedMotion } from "../../lib/motionTokens";
+import { BrandLogo } from "./shared/BrandLogo";
 
 export function NotFoundChannel() {
-  const reducedMotion = usePrefersReducedMotion();
-
   const handleGoToValueList = () => {
     window.document.dispatchEvent(
       new CustomEvent("navigate", { detail: "value-list" })
@@ -15,42 +13,66 @@ export function NotFoundChannel() {
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none bg-background min-h-[400px]">
-      <div className="w-14 h-14 rounded-[12px] bg-primary/10 border border-primary/25 flex items-center justify-center text-primary mb-5 shadow-sm">
-        <Compass className={`w-7 h-7 ${reducedMotion ? "" : "animate-pulse"}`} />
-      </div>
+    <div className="relative flex-1 flex flex-col items-center justify-center p-6 text-center select-none bg-canvas-dots overflow-hidden min-h-[420px]">
+      <BrandLogo className="pointer-events-none select-none absolute -right-12 -bottom-12 w-72 h-72 text-foreground/[0.035] -rotate-[14deg]" />
 
-      <span className="text-[11px] font-mono font-semibold tracking-[0.14em] uppercase text-muted-foreground mb-2">
-        Error 404
-      </span>
+      <div className="relative isolate w-full max-w-lg md:-rotate-[0.6deg]">
+        <div
+          aria-hidden="true"
+          className="hidden sm:block absolute inset-0 translate-x-[6px] translate-y-[6px] border border-foreground/30 bg-foreground/10 p-slash-bg -z-10 pointer-events-none"
+        />
 
-      <h1 className="text-[24px] sm:text-[28px] font-semibold text-foreground tracking-tight mb-2.5">
-        Page not found
-      </h1>
+        <div className="relative border-2 border-foreground bg-card p-cut-sm p-halftone px-6 py-10 overflow-hidden flex flex-col items-center">
+          <span
+            aria-hidden="true"
+            className="p-ghost-num pointer-events-none select-none font-black italic text-[110px] leading-none absolute -top-6 right-4 opacity-50"
+          >
+            404
+          </span>
 
-      <p className="text-[13.5px] text-muted-foreground max-w-md mb-7 leading-relaxed">
-        The destination you are trying to reach doesn&apos;t exist or has moved.
-        Return to the live Value List or open the Trade Analyzer below.
-      </p>
+          <div className="relative z-10 flex flex-col items-center">
+            <span className="p-skew bg-[#dc2626] text-white px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.18em] mb-4">
+              <span className="p-unskew block">ERROR 404</span>
+            </span>
 
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
-        <button
-          type="button"
-          onClick={handleGoToValueList}
-          className="inline-flex items-center gap-2 px-4 h-9 rounded-[6px] bg-primary hover:bg-primary/90 text-primary-foreground text-[13px] font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Value List
-        </button>
+            <div className="p-skew w-12 h-12 bg-foreground text-background border border-foreground flex items-center justify-center mb-4 p-hard-shadow-sm">
+              <Compass className="w-6 h-6 p-unskew" />
+            </div>
 
-        <button
-          type="button"
-          onClick={handleOpenCalculator}
-          className="inline-flex items-center gap-2 px-4 h-9 rounded-[6px] bg-secondary hover:bg-accent text-secondary-foreground text-[13px] font-semibold border border-border shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
-        >
-          <Calculator className="w-4 h-4" />
-          Open Trade Analyzer
-        </button>
+            <h1 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-foreground mb-2">
+              Page Not Found
+            </h1>
+
+            <p className="text-[13px] text-muted-foreground max-w-sm mb-7 leading-relaxed">
+              The route you tried to reach does not exist or has moved. Jump
+              back to the Value List or open the Trade Analyzer.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleGoToValueList}
+                className="p-skew p-hard-press p-hard-shadow-sm px-4 h-9 bg-foreground text-background border border-foreground text-xs font-black italic uppercase tracking-wider cursor-pointer"
+              >
+                <span className="p-unskew inline-flex items-center gap-1.5">
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Value List</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenCalculator}
+                className="p-skew p-hard-press px-4 h-9 bg-background hover:bg-muted text-foreground border border-border-strong hover:border-foreground text-xs font-black italic uppercase tracking-wider cursor-pointer"
+              >
+                <span className="p-unskew inline-flex items-center gap-1.5">
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>Trade Analyzer</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

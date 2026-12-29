@@ -12,7 +12,7 @@ export function AdHistorySkeletonList({ count = 2 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4 animate-pulse"
+          className="bg-card border border-border-strong p-cut-sm p-halftone p-5 flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
             <div className="flex items-center gap-2">
