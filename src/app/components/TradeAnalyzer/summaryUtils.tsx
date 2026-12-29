@@ -311,7 +311,7 @@ export const getShareText = (
         ).toFixed(1)}%)`
       : "N/A";
 
-  const rShift = `${avgStat(giveItems, "rarity", ALL_UNITS)} ➔ ${avgStat(
+  const rShift = `${avgStat(giveItems, "rarity", ALL_UNITS)} → ${avgStat(
     getItems,
     "rarity",
     ALL_UNITS

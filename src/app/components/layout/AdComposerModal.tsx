@@ -666,7 +666,7 @@ export function AdComposerModal() {
                     Listing limit reached (
                     {activeAdsCount}/{isStaff ? "∞" : "3"}
                     {pendingQueueCount > 0
-                      ? ` — includes ${pendingQueueCount} queued offline`
+                      ? ` (includes ${pendingQueueCount} queued offline)`
                       : ""}
                     ). Delete an existing ad to post.
                   </span>
@@ -760,7 +760,7 @@ export function AdComposerModal() {
                             </span>
                             {renderItemPills(
                               giveItems,
-                              "No units in Give column — add units in calculator"
+                              "No units in Give column. Add units in calculator."
                             )}
                           </div>
 
@@ -771,7 +771,7 @@ export function AdComposerModal() {
                               </span>
                               {renderItemPills(
                                 getItems,
-                                "No units in Get column — add units in calculator"
+                                "No units in Get column. Add units in calculator."
                               )}
                             </div>
                           )}

@@ -226,9 +226,32 @@ export function AdminChannel({
     [isMaster, isAdmin]
   );
 
+  // User Directory Sort & Attribute Filters
+  const [userSortBy, setUserSortBy] = useState<
+    | "role"
+    | "rep-desc"
+    | "rep-asc"
+    | "newest"
+    | "oldest"
+    | "join-num"
+    | "name-asc"
+    | "name-desc"
+    | "roles-count"
+    | "online"
+  >("role");
+  const [userQuickFilter, setUserQuickFilter] = useState<
+    "none" | "online" | "roblox" | "neg-rep"
+  >("none");
+
   // Ad Moderation State
   const [adSearchQuery, setAdSearchQuery] = useState("");
   const [showExpiredAdsInFeed, setShowExpiredAdsInFeed] = useState(false);
+  const [adSortBy, setAdSortBy] = useState<
+    "newest" | "oldest" | "expiring" | "items" | "author"
+  >("newest");
+  const [adTypeFilter, setAdTypeFilter] = useState<
+    "all" | "standard" | "lf_offers" | "inventory"
+  >("all");
 
   // Master Lab State
   const [cheatTargetUserId, setCheatTargetUserId] = useState<string>("");
@@ -374,21 +397,201 @@ export function AdminChannel({
 
   const filteredPlatformAds = useMemo(() => {
     const q = adSearchQuery.trim().toLowerCase();
-    if (!q) return platformAds;
-    return platformAds.filter((ad) => {
-      const uname = ad.profiles?.username?.toLowerCase() || "";
-      const note = ad.note?.toLowerCase() || "";
-      const hasUnit =
-        ad.give_items?.some((i) => i.name.toLowerCase().includes(q)) ||
-        ad.get_items?.some((i) => i.name.toLowerCase().includes(q));
-      return (
-        uname.includes(q) ||
-        note.includes(q) ||
-        ad.id.toLowerCase().includes(q) ||
-        hasUnit
-      );
+    let list = platformAds;
+    if (adTypeFilter !== "all") {
+      list = list.filter((ad) => {
+        if (adTypeFilter === "inventory") return ad.ad_type === "inventory";
+        if (adTypeFilter === "lf_offers") {
+          return (
+            ad.ad_type === "lf_offers" ||
+            (ad.ad_type === "standard" && (!ad.get_items || ad.get_items.length === 0))
+          );
+        }
+        return (
+          ad.ad_type === "standard" &&
+          Boolean(ad.get_items && ad.get_items.length > 0)
+        );
+      });
+    }
+    if (q) {
+      list = list.filter((ad) => {
+        const uname = ad.profiles?.username?.toLowerCase() || "";
+        const note = ad.note?.toLowerCase() || "";
+        const hasUnit =
+          ad.give_items?.some((i) => i.name.toLowerCase().includes(q)) ||
+          ad.get_items?.some((i) => i.name.toLowerCase().includes(q));
+        return (
+          uname.includes(q) ||
+          note.includes(q) ||
+          ad.id.toLowerCase().includes(q) ||
+          hasUnit
+        );
+      });
+    }
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (adSortBy === "oldest") {
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      }
+      if (adSortBy === "expiring") {
+        return new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime();
+      }
+      if (adSortBy === "items") {
+        const aCount =
+          (a.give_items?.reduce((s, i) => s + i.qty, 0) || 0) +
+          (a.get_items?.reduce((s, i) => s + i.qty, 0) || 0);
+        const bCount =
+          (b.give_items?.reduce((s, i) => s + i.qty, 0) || 0) +
+          (b.get_items?.reduce((s, i) => s + i.qty, 0) || 0);
+        return bCount - aCount;
+      }
+      if (adSortBy === "author") {
+        return (a.profiles?.username || "").localeCompare(b.profiles?.username || "");
+      }
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [platformAds, adSearchQuery]);
+    return sorted;
+  }, [platformAds, adSearchQuery, adSortBy, adTypeFilter]);
+
+  const displayedUsers = useMemo(() => {
+    let list = users;
+    if (userQuickFilter === "online") {
+      list = list.filter((u) => u.effectiveStatus === "online");
+    } else if (userQuickFilter === "roblox") {
+      list = list.filter((u) => Boolean(u.roblox_username?.trim()));
+    } else if (userQuickFilter === "neg-rep") {
+      list = list.filter((u) => (u.global_rep ?? 0) < 0);
+    }
+
+    const roleRank = (r?: string) => {
+      const lower = (r || "user").toLowerCase();
+      if (lower === "master") return 0;
+      if (lower === "admin") return 1;
+      if (lower === "mod") return 2;
+      if (lower === "banned") return 99;
+      if (lower === "user") return 50;
+      const found = availableRoles.find((x) => x.name.toLowerCase() === lower);
+      return found ? Math.max(3, Math.min(49, found.rank)) : 40;
+    };
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      switch (userSortBy) {
+        case "rep-desc":
+          return (b.global_rep ?? 0) - (a.global_rep ?? 0);
+        case "rep-asc":
+          return (a.global_rep ?? 0) - (b.global_rep ?? 0);
+        case "newest":
+          return (
+            new Date(b.created_at || 0).getTime() -
+            new Date(a.created_at || 0).getTime()
+          );
+        case "oldest":
+          return (
+            new Date(a.created_at || 0).getTime() -
+            new Date(b.created_at || 0).getTime()
+          );
+        case "join-num":
+          return (a.join_number ?? 999999) - (b.join_number ?? 999999);
+        case "name-asc":
+          return (a.username || "").localeCompare(b.username || "");
+        case "name-desc":
+          return (b.username || "").localeCompare(a.username || "");
+        case "roles-count":
+          return (
+            (b.assigned_roles?.length || 1) - (a.assigned_roles?.length || 1)
+          );
+        case "online": {
+          const score = (s?: string) =>
+            s === "online" ? 0 : s === "dnd" ? 1 : 2;
+          return (
+            score(a.effectiveStatus) - score(b.effectiveStatus) ||
+            (b.global_rep ?? 0) - (a.global_rep ?? 0)
+          );
+        }
+        case "role":
+        default:
+          return (
+            roleRank(a.role) - roleRank(b.role) ||
+            (b.global_rep ?? 0) - (a.global_rep ?? 0)
+          );
+      }
+    });
+    return sorted;
+  }, [users, userQuickFilter, userSortBy, availableRoles]);
+
+  const onlineUserCount = useMemo(
+    () => allUsers.filter((u) => u.effectiveStatus === "online").length,
+    [allUsers]
+  );
+
+  const exportUsersCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = [
+      "User ID",
+      "Username",
+      "Role",
+      "Assigned Roles",
+      "Reputation",
+      "Roblox",
+      "Discord ID",
+      "Join #",
+      "Created At",
+    ];
+    const rows = displayedUsers.map((u) => [
+      esc(u.id),
+      esc(u.username),
+      esc(u.role),
+      esc((u.assigned_roles || []).join("; ")),
+      esc(u.global_rep ?? 0),
+      esc(u.roblox_username || ""),
+      esc(u.discord_id || ""),
+      esc(u.join_number ?? ""),
+      esc(u.created_at || ""),
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `users-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${displayedUsers.length} users`);
+  };
+
+  const exportAdsCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = [
+      "Ad ID",
+      "Author",
+      "Type",
+      "Offering",
+      "Requesting",
+      "Note",
+      "Created At",
+      "Expires At",
+    ];
+    const rows = filteredPlatformAds.map((ad) => [
+      esc(ad.id),
+      esc(ad.profiles?.username || ad.user_id),
+      esc(ad.ad_type),
+      esc((ad.give_items || []).map((i) => `${i.qty}x ${i.name}`).join("; ")),
+      esc((ad.get_items || []).map((i) => `${i.qty}x ${i.name}`).join("; ")),
+      esc(ad.note || ""),
+      esc(ad.created_at),
+      esc(ad.expires_at),
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `trading-ads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredPlatformAds.length} ads`);
+  };
 
   const matchingCheatUnits = useMemo(() => {
     const q = cheatUnitSearch.trim().toLowerCase();
@@ -446,7 +649,7 @@ export function AdminChannel({
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-background select-none overflow-hidden relative pb-[var(--mobile-nav-h)] lg:pb-0">
+    <div className="flex-1 flex flex-col h-full bg-canvas-grid select-none overflow-hidden relative pb-[var(--mobile-nav-h)] lg:pb-0">
       {/* =====================================================================
           COMPACT SINGLE-ROW TOOLBAR
       ===================================================================== */}
@@ -798,7 +1001,7 @@ export function AdminChannel({
                     </button>
                   </div>
 
-                  {/* Discord-Style Permissions Checklist */}
+                  {/* Permissions Checklist */}
                   <div className="flex flex-col gap-1.5 pt-2 border-t border-border">
                     <button
                       type="button"
@@ -814,7 +1017,7 @@ export function AdminChannel({
                     </button>
 
                     {showPermissionsPanel && (
-                      <div className="flex flex-col gap-1.5 p-2 rounded-[4px] bg-[#1e1f22] border border-border">
+                      <div className="flex flex-col gap-1.5 p-2 rounded-[4px] bg-popover border border-border">
                         {permissionConfig.map((p) => {
                           const isChecked = Boolean(newRolePermissions[p.id]);
                           const isDisabled = !p.allowedForCaller;
@@ -825,7 +1028,7 @@ export function AdminChannel({
                               className={`flex items-start gap-2 p-1.5 rounded-[3px] transition-colors ${
                                 isDisabled
                                   ? "opacity-40 cursor-not-allowed"
-                                  : "cursor-pointer hover:bg-[#2b2d31]"
+                                  : "cursor-pointer hover:bg-accent"
                               }`}
                             >
                               <input
@@ -1171,40 +1374,113 @@ export function AdminChannel({
       {activeTab === "ads" && canDeleteAds && (
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 animate-fade-in">
           <div className="max-w-6xl mx-auto flex flex-col gap-4">
-            <div className="bg-card border border-border rounded-[6px] p-3 flex flex-wrap items-center justify-between gap-2">
-              <input
-                type="text"
-                value={adSearchQuery}
-                onChange={(e) => setAdSearchQuery(e.target.value)}
-                placeholder="Filter ads by user, unit, or note…"
-                className="h-8 w-full sm:w-64 bg-input border border-border rounded-[4px] px-2.5 text-[11px] font-mono text-foreground focus:border-primary outline-none"
-              />
+            <div className="bg-card border border-border rounded-[8px] p-3 flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[200px]">
+                  <input
+                    type="text"
+                    value={adSearchQuery}
+                    onChange={(e) => setAdSearchQuery(e.target.value)}
+                    placeholder="Filter ads by user, unit, ID, or note..."
+                    className="h-8 w-full sm:w-64 bg-input border border-border rounded-[5px] px-2.5 text-[11.5px] font-mono text-foreground placeholder:text-muted-foreground focus:border-border-strong outline-none"
+                  />
+                  <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                    {filteredPlatformAds.length} shown
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-2">
-                {isMaster && (
-                  <label className="flex items-center gap-1.5 px-2.5 h-8 rounded-[4px] bg-input border border-border text-[11px] font-mono text-muted-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={showExpiredAdsInFeed}
-                      onChange={(e) => {
-                        setShowExpiredAdsInFeed(e.target.checked);
-                        fetchPlatformAds(e.target.checked);
-                      }}
-                      className="accent-primary rounded"
-                    />
-                    <span>Show Expired</span>
-                  </label>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={adSortBy}
+                    onChange={(e) =>
+                      setAdSortBy(
+                        e.target.value as
+                          | "newest"
+                          | "oldest"
+                          | "expiring"
+                          | "items"
+                          | "author"
+                      )
+                    }
+                    aria-label="Sort ads"
+                    className="h-8 px-2 rounded-[5px] bg-input border border-border text-[11px] font-mono text-foreground outline-none focus:border-border-strong cursor-pointer"
+                  >
+                    <option value="newest" className="bg-popover text-foreground">
+                      Newest posted
+                    </option>
+                    <option value="oldest" className="bg-popover text-foreground">
+                      Oldest posted
+                    </option>
+                    <option value="expiring" className="bg-popover text-foreground">
+                      Expiring soonest
+                    </option>
+                    <option value="items" className="bg-popover text-foreground">
+                      Most items
+                    </option>
+                    <option value="author" className="bg-popover text-foreground">
+                      Author A → Z
+                    </option>
+                  </select>
 
-                {isMaster && metrics.expiredAds > 0 && (
                   <button
                     type="button"
-                    onClick={masterPurgeExpiredAds}
-                    className="h-8 px-2.5 rounded-[4px] bg-destructive/15 hover:bg-destructive text-destructive hover:text-white border border-destructive/40 text-[11px] font-mono cursor-pointer transition-colors"
+                    onClick={exportAdsCsv}
+                    disabled={filteredPlatformAds.length === 0}
+                    className="h-8 px-2.5 rounded-[5px] bg-popover hover:bg-accent border border-border text-[11px] font-mono text-foreground cursor-pointer transition-colors disabled:opacity-40"
+                    title="Export filtered ads to CSV"
                   >
-                    Clean Expired ({metrics.expiredAds})
+                    CSV
                   </button>
-                )}
+
+                  {isMaster && (
+                    <label className="flex items-center gap-1.5 px-2.5 h-8 rounded-[5px] bg-input border border-border text-[11px] font-mono text-muted-foreground cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showExpiredAdsInFeed}
+                        onChange={(e) => {
+                          setShowExpiredAdsInFeed(e.target.checked);
+                          fetchPlatformAds(e.target.checked);
+                        }}
+                        className="accent-primary rounded"
+                      />
+                      <span>Show Expired</span>
+                    </label>
+                  )}
+
+                  {isMaster && metrics.expiredAds > 0 && (
+                    <button
+                      type="button"
+                      onClick={masterPurgeExpiredAds}
+                      className="h-8 px-2.5 rounded-[5px] bg-destructive/15 hover:bg-destructive text-destructive hover:text-white border border-destructive/40 text-[11px] font-mono cursor-pointer transition-colors"
+                    >
+                      Clean Expired ({metrics.expiredAds})
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-border/70">
+                {(
+                  [
+                    { id: "all", label: "All Types" },
+                    { id: "standard", label: "Specific" },
+                    { id: "lf_offers", label: "LF Offers" },
+                    { id: "inventory", label: "Showcase" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setAdTypeFilter(t.id)}
+                    className={`h-6 px-2.5 rounded-[4px] border text-[10.5px] font-mono cursor-pointer transition-colors ${
+                      adTypeFilter === t.id
+                        ? "bg-primary text-primary-foreground border-primary font-semibold"
+                        : "bg-popover/60 text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -1267,8 +1543,19 @@ export function AdminChannel({
                                 color={getRoleColor(ad.profiles?.role || "user")}
                                 size="xs"
                               />
-                              <span className="text-[10px] font-mono text-muted-foreground">
+                              <button
+                                type="button"
+                                onClick={() => handleCopyText(ad.id, "Ad ID")}
+                                title="Click to copy full Ad ID"
+                                className="text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+                              >
                                 #{ad.id.slice(0, 6)}
+                              </button>
+                              <span className="text-[10px] font-mono text-muted-foreground">
+                                {new Date(ad.created_at).toLocaleDateString([], {
+                                  month: "short",
+                                  day: "numeric",
+                                })}
                               </span>
                               {isExpired && (
                                 <span className="text-[9px] font-mono uppercase px-1 rounded bg-muted text-muted-foreground">
@@ -1847,7 +2134,7 @@ export function AdminChannel({
                       }}
                       className={`px-2 py-0.5 rounded-[4px] text-[10px] font-mono whitespace-nowrap transition-colors cursor-pointer border ${
                         active
-                          ? "bg-primary/20 text-primary border-primary/50"
+                          ? "bg-primary text-primary-foreground border-primary font-semibold"
                           : "bg-input/60 text-muted-foreground hover:text-foreground border-border"
                       }`}
                     >
@@ -1855,6 +2142,92 @@ export function AdminChannel({
                     </button>
                   );
                 })}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={userSortBy}
+                  onChange={(e) =>
+                    setUserSortBy(e.target.value as typeof userSortBy)
+                  }
+                  aria-label="Sort users"
+                  className="flex-1 min-w-0 h-7 px-2 rounded-[4px] bg-input border border-border text-[10.5px] font-mono text-foreground outline-none focus:border-border-strong cursor-pointer"
+                >
+                  <option value="role" className="bg-popover text-foreground">
+                    Sort: Role rank
+                  </option>
+                  <option value="rep-desc" className="bg-popover text-foreground">
+                    Sort: Rep high → low
+                  </option>
+                  <option value="rep-asc" className="bg-popover text-foreground">
+                    Sort: Rep low → high
+                  </option>
+                  <option value="newest" className="bg-popover text-foreground">
+                    Sort: Newest joined
+                  </option>
+                  <option value="oldest" className="bg-popover text-foreground">
+                    Sort: Oldest joined
+                  </option>
+                  <option value="join-num" className="bg-popover text-foreground">
+                    Sort: Member #
+                  </option>
+                  <option value="name-asc" className="bg-popover text-foreground">
+                    Sort: Name A → Z
+                  </option>
+                  <option value="name-desc" className="bg-popover text-foreground">
+                    Sort: Name Z → A
+                  </option>
+                  <option value="roles-count" className="bg-popover text-foreground">
+                    Sort: Most roles
+                  </option>
+                  <option value="online" className="bg-popover text-foreground">
+                    Sort: Online first
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  onClick={exportUsersCsv}
+                  disabled={displayedUsers.length === 0}
+                  title="Export filtered users to CSV"
+                  className="h-7 px-2 rounded-[4px] bg-popover hover:bg-accent border border-border text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer shrink-0 disabled:opacity-40"
+                >
+                  CSV
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  {(
+                    [
+                      { id: "online", label: "Online" },
+                      { id: "roblox", label: "Has Roblox" },
+                      { id: "neg-rep", label: "Neg Rep" },
+                    ] as const
+                  ).map((qf) => {
+                    const active = userQuickFilter === qf.id;
+                    return (
+                      <button
+                        key={qf.id}
+                        type="button"
+                        onClick={() =>
+                          setUserQuickFilter(active ? "none" : qf.id)
+                        }
+                        className={`px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-mono whitespace-nowrap cursor-pointer border transition-colors ${
+                          active
+                            ? qf.id === "neg-rep"
+                              ? "bg-destructive/15 text-destructive border-destructive/40"
+                              : "bg-accent text-foreground border-border-strong font-semibold"
+                            : "bg-transparent text-muted-foreground border-border/70 hover:text-foreground"
+                        }`}
+                      >
+                        {qf.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[10px] font-mono text-muted-foreground shrink-0 tabular-nums">
+                  {displayedUsers.length}
+                </span>
               </div>
             </div>
 
@@ -1866,12 +2239,12 @@ export function AdminChannel({
                     className="h-12 rounded-[5px] bg-input/60 border border-border animate-pulse"
                   />
                 ))
-              ) : users.length === 0 ? (
+              ) : displayedUsers.length === 0 ? (
                 <div className="text-center p-6 text-muted-foreground text-[11px] font-mono">
                   No matching accounts.
                 </div>
               ) : (
-                users.map((u) => {
+                displayedUsers.map((u) => {
                   const isSelected = selectedUser?.id === u.id;
                   const isBanned =
                     u.role === "banned" || u.assigned_roles?.includes("banned");
@@ -1951,40 +2324,61 @@ export function AdminChannel({
           </div>
 
           {/* RIGHT WORKSPACE */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 bg-background">
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 bg-canvas-grid">
             {!selectedUser ? (
               <div className="max-w-5xl mx-auto flex flex-col gap-4 animate-fade-in">
                 {/* Compact Telemetry Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
-                  <div className="bg-card border border-border rounded-[6px] p-3">
-                    <div className="text-[10px] text-muted-foreground">
-                      USERS
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 font-mono">
+                  <div className="bg-card border border-border rounded-[8px] p-3">
+                    <div className="text-[10px] text-muted-foreground uppercase">
+                      Users
                     </div>
-                    <div className="text-[18px] font-bold text-foreground mt-0.5">
+                    <div className="text-[18px] font-bold text-foreground mt-0.5 tabular-nums">
                       {metrics.totalUsers.toLocaleString()}
                     </div>
                   </div>
-                  <div className="bg-card border border-border rounded-[6px] p-3">
-                    <div className="text-[10px] text-muted-foreground">
-                      STAFF
+                  <div className="bg-card border border-border rounded-[8px] p-3">
+                    <div className="text-[10px] text-muted-foreground uppercase">
+                      Online
                     </div>
-                    <div className="text-[18px] font-bold text-[#eab308] mt-0.5">
+                    <div className="text-[18px] font-bold text-[#22c55e] mt-0.5 tabular-nums">
+                      {onlineUserCount}
+                    </div>
+                  </div>
+                  <div className="bg-card border border-border rounded-[8px] p-3">
+                    <div className="text-[10px] text-muted-foreground uppercase">
+                      Staff
+                    </div>
+                    <div className="text-[18px] font-bold text-[#eab308] mt-0.5 tabular-nums">
                       {metrics.staffCount}
                     </div>
                   </div>
-                  <div className="bg-card border border-border rounded-[6px] p-3">
-                    <div className="text-[10px] text-muted-foreground">
-                      LIVE ADS
+                  <div className="bg-card border border-border rounded-[8px] p-3">
+                    <div className="text-[10px] text-muted-foreground uppercase">
+                      Live Ads
                     </div>
-                    <div className="text-[18px] font-bold text-[#23a559] mt-0.5">
+                    <div className="text-[18px] font-bold text-foreground mt-0.5 tabular-nums">
                       {metrics.activeAds}
+                      {metrics.expiredAds > 0 && (
+                        <span className="text-[10.5px] font-normal text-muted-foreground ml-1">
+                          +{metrics.expiredAds} exp
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="bg-card border border-border rounded-[6px] p-3">
-                    <div className="text-[10px] text-muted-foreground">
-                      BANNED
+                  <div className="bg-card border border-border rounded-[8px] p-3">
+                    <div className="text-[10px] text-muted-foreground uppercase">
+                      Comments
                     </div>
-                    <div className="text-[18px] font-bold text-destructive mt-0.5">
+                    <div className="text-[18px] font-bold text-foreground mt-0.5 tabular-nums">
+                      {metrics.totalComments}
+                    </div>
+                  </div>
+                  <div className="bg-card border border-border rounded-[8px] p-3">
+                    <div className="text-[10px] text-muted-foreground uppercase">
+                      Banned
+                    </div>
+                    <div className="text-[18px] font-bold text-destructive mt-0.5 tabular-nums">
                       {metrics.bannedUsers}
                     </div>
                   </div>
@@ -1992,41 +2386,62 @@ export function AdminChannel({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                   {/* Quick Roster */}
-                  <div className="lg:col-span-6 bg-card border border-border rounded-[6px] p-3.5 flex flex-col gap-2.5">
+                  <div className="lg:col-span-6 bg-card border border-border rounded-[8px] p-3.5 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between border-b border-border pb-2">
-                      <span className="text-[12px] text-foreground">
+                      <span className="text-[12px] font-semibold text-foreground">
                         Accounts
                       </span>
                       <span className="text-[10px] font-mono text-muted-foreground">
-                        Select to inspect
+                        Top {Math.min(12, displayedUsers.length)} of {displayedUsers.length}
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      {users.slice(0, 10).map((u) => (
+                      {displayedUsers.slice(0, 12).map((u) => (
                         <button
                           key={u.id}
                           type="button"
                           onClick={() => setSelectedUser(u)}
-                          className="p-2 rounded-[5px] bg-input/50 hover:bg-input border border-border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+                          className="p-2 rounded-[6px] bg-popover/50 hover:bg-accent/70 border border-border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <UserAvatar
-                              avatarUrl={u.avatar_url}
-                              username={resolveSafeUsername(u.username, {
-                                joinNumber: u.join_number,
-                                discordId: u.discord_id,
-                                userId: u.id,
-                              })}
-                              discordId={u.discord_id}
-                              className="w-6 h-6 rounded-full shrink-0"
-                            />
-                            <span className="text-[11.5px] text-foreground truncate">
-                              {resolveSafeUsername(u.username, {
-                                joinNumber: u.join_number,
-                                discordId: u.discord_id,
-                                userId: u.id,
-                              })}
-                            </span>
+                            <div className="relative shrink-0">
+                              <UserAvatar
+                                avatarUrl={u.avatar_url}
+                                username={resolveSafeUsername(u.username, {
+                                  joinNumber: u.join_number,
+                                  discordId: u.discord_id,
+                                  userId: u.id,
+                                })}
+                                discordId={u.discord_id}
+                                className="w-7 h-7 rounded-full"
+                              />
+                              <span
+                                className="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-card"
+                                style={{
+                                  backgroundColor:
+                                    u.effectiveStatus === "online"
+                                      ? "#22c55e"
+                                      : u.effectiveStatus === "dnd"
+                                      ? "#ef4444"
+                                      : "#71717a",
+                                }}
+                              />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-[11.5px] font-medium text-foreground truncate leading-tight">
+                                {resolveSafeUsername(u.username, {
+                                  joinNumber: u.join_number,
+                                  discordId: u.discord_id,
+                                  userId: u.id,
+                                })}
+                              </span>
+                              <span className="text-[9.5px] font-mono text-muted-foreground truncate tabular-nums">
+                                {u.global_rep ?? 0} rep
+                                {typeof u.join_number === "number"
+                                  ? ` · #${u.join_number}`
+                                  : ""}
+                              </span>
+                            </div>
                           </div>
                           <DiscordRolePill
                             name={u.role}
@@ -2039,15 +2454,18 @@ export function AdminChannel({
                   </div>
 
                   {/* Audit Log Stream */}
-                  <div className="lg:col-span-6 bg-card border border-border rounded-[6px] p-3.5 flex flex-col gap-2.5">
+                  <div className="lg:col-span-6 bg-card border border-border rounded-[8px] p-3.5 flex flex-col gap-2.5">
                     <div className="flex items-center justify-between border-b border-border pb-2">
-                      <span className="text-[12px] text-foreground flex items-center gap-1.5">
-                        <GiScrollUnfurled className="w-3.5 h-3.5 text-primary" />
-                        Audit Stream
+                      <span className="text-[12px] font-semibold text-foreground">
+                        Recent Audit Log
                       </span>
-                      <span className="text-[10px] font-mono text-muted-foreground">
-                        {globalLogs.length}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("audit")}
+                        className="text-[10.5px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        Full log ({globalLogs.length}) →
+                      </button>
                     </div>
 
                     {globalLogs.length === 0 ? (
@@ -2055,25 +2473,43 @@ export function AdminChannel({
                         No logs recorded.
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-1.5 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
+                      <div className="flex flex-col divide-y divide-border border border-border rounded-[6px] overflow-hidden max-h-[340px] overflow-y-auto custom-scrollbar">
                         {globalLogs.slice(0, 12).map((log) => (
                           <div
                             key={log.id}
-                            className="p-2 rounded-[5px] bg-input/50 border border-border flex flex-col gap-0.5 font-mono"
+                            className="px-2.5 py-2 bg-popover/40 hover:bg-accent/40 flex flex-col gap-0.5 font-mono transition-colors"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10.5px] font-bold text-primary truncate">
+                              <span className="text-[10.5px] font-semibold text-foreground truncate">
                                 {log.action_type}
                               </span>
-                              <span className="text-[9.5px] text-muted-foreground shrink-0">
-                                {new Date(log.created_at).toLocaleTimeString()}
+                              <span className="text-[9.5px] text-muted-foreground shrink-0 tabular-nums">
+                                {new Date(log.created_at).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </span>
                             </div>
-                            <div className="text-[10.5px] text-foreground truncate">
-                              “{log.reason}” —{" "}
-                              <span className="text-muted-foreground">
-                                {log.profiles?.username || "Staff"}
-                              </span>
+                            <div className="text-[10.5px] text-muted-foreground truncate">
+                              {log.profiles?.username || "Staff"}
+                              {log.target_profile?.username ? (
+                                <>
+                                  {" "}→{" "}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const u = allUsers.find(
+                                        (x) => x.id === log.target_user_id
+                                      );
+                                      if (u) setSelectedUser(u);
+                                    }}
+                                    className="text-foreground hover:underline cursor-pointer"
+                                  >
+                                    @{log.target_profile.username}
+                                  </button>
+                                </>
+                              ) : null}
+                              {log.reason ? ` · "${log.reason}"` : ""}
                             </div>
                           </div>
                         ))}
@@ -2814,7 +3250,7 @@ export function AdminChannel({
                               </span>
                             </div>
                             <div className="text-[11px] text-foreground">
-                              “{log.reason}” —{" "}
+                              “{log.reason}” ·{" "}
                               <span className="text-muted-foreground">
                                 {log.profiles?.username || "Staff"}
                               </span>

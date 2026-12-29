@@ -230,25 +230,9 @@ export const TradingCardSlot = memo(
           {/* Bottom vignette blending portrait into the nameplate */}
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none z-20" />
 
-          {/* Top-left hexagonal tier crest */}
-          <div
-            className="absolute top-2 left-2.5 z-30 inline-flex items-center gap-1.5 px-3 py-1 bg-[#0b0d17]/85 shadow-md pointer-events-none select-none"
-            style={{
-              clipPath: "polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%)",
-            }}
-          >
-            <span
-              className="w-2 h-2 rotate-45 shrink-0"
-              style={{ backgroundColor: tierColor }}
-            />
-            <span className="text-[10.5px] font-black italic uppercase tracking-wider text-white game-text-outline leading-none">
-              {tierKey}
-            </span>
-          </div>
-
           {/* Top-right skewed badges (Obtainability + Lock + Qty) */}
           <div className="absolute top-2 right-2.5 z-50 flex items-center gap-1.5">
-            <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0b0d17]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+            <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
               <span className="game-unskew flex items-center gap-1.5">
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -268,7 +252,7 @@ export const TradingCardSlot = memo(
               </div>
             )}
             {!isWishlist && (
-              <div className="game-skew bg-[#0b0d17]/85 text-white font-mono font-black text-[10px] px-2 py-1 rounded-[2px] shadow-sm leading-none">
+              <div className="game-skew bg-[#0a0a0a]/85 text-white font-mono font-black text-[10px] px-2 py-1 rounded-[2px] shadow-sm leading-none">
                 <span className="game-unskew block game-text-outline">
                   x{item.quantity}
                 </span>
@@ -350,16 +334,20 @@ export const TradingCardSlot = memo(
 
           <div className="relative z-10 mt-auto flex flex-col gap-2 pt-1 w-full">
             <div
-              className="pl-2.5 border-l-[4px] w-full min-w-0"
-              style={{ borderColor: tierColor }}
+              className="relative px-2 py-1 w-full min-w-0 game-chamfer-sm"
+              style={{
+                background: `linear-gradient(90deg, ${tierColor}28 0%, ${tierColor}0a 65%, transparent 100%)`,
+              }}
             >
               {displayVal === "Owner's Choice" ? (
-                <span className="text-[13px] md:text-[15px] font-black tracking-tight truncate block w-fit bg-foreground text-background px-1.5 py-0.5 rounded-[2px] uppercase">
+                <span className="text-[13px] md:text-[15px] tracking-tight truncate block w-fit">
                   <JargonWrap
                     title="Owner's Choice (O/C)"
                     tip="This unit is so rare the owner dictates the price. Value depends entirely on what they want."
                   >
-                    Owner's Choice
+                    <span className="bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent font-black italic tracking-tight">
+                      Owner's Choice
+                    </span>
                   </JargonWrap>
                 </span>
               ) : (
@@ -367,6 +355,12 @@ export const TradingCardSlot = memo(
                   {displayVal}
                 </span>
               )}
+              <div
+                className="absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none"
+                style={{
+                  background: `linear-gradient(90deg, ${tierColor} 0%, transparent 100%)`,
+                }}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-2 border-t-[3px] border-border/75 pt-2 font-mono min-w-0">

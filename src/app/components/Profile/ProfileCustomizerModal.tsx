@@ -219,10 +219,7 @@ const LivePreviewCard = memo(function LivePreviewCard({
           Preview
         </span>
       </div>
-      <div
-        className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-lg"
-        style={{ borderTop: `4px solid ${accentColor}` }}
-      >
+      <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-lg">
         {/* Banner Area (No transition-all: stops laggy background gradient reflows) */}
         <div
           className="h-[88px] w-full relative border-b-2 border-border"

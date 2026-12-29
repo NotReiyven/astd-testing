@@ -3,18 +3,7 @@
 // ================================================
 
 import React, { useState, useMemo, useEffect } from "react";
-import { ExternalLink, ChevronRight, Check } from "lucide-react";
-import {
-  GiMeepleGroup,
-  GiSpanner,
-  GiSpellBook,
-  GiMagicPortal,
-  GiChatBubble,
-  GiScrollUnfurled,
-  GiTrophyCup,
-  GiClockwork,
-  GiCastle,
-} from "react-icons/gi";
+import { ExternalLink, ChevronRight, Check, Copy, Search } from "lucide-react";
 import { useUnits, useUnitSync, DEFAULT_CREDITS } from "../../context/UnitContext";
 import { safeOpenExternal } from "../../store/useExternalLinkStore";
 import { useLayoutStore } from "../../store/useLayoutStore";
@@ -30,7 +19,17 @@ import { EmptyState } from "./ui/EmptyState";
 
 const FIRE_ZIO_AVATAR = getUnitAssetUrl("firezio") || "";
 
-function CreditBadge({ name, color }: { name: string; color: string }) {
+function getCreditInitials(name: string): string {
+  const cleaned = name.replace(/^[^a-zA-Z0-9]+/, "").trim();
+  if (!cleaned) return name.slice(0, 2).toUpperCase();
+  const parts = cleaned.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase();
+}
+
+function useCopyCredit(name: string) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -51,23 +50,108 @@ function CreditBadge({ name, color }: { name: string; color: string }) {
     }
   };
 
+  return { copied, handleCopy };
+}
+
+function CreditCard({
+  name,
+  monogramSolid = false,
+  roleHint,
+}: {
+  name: string;
+  monogramSolid?: boolean;
+  roleHint?: string;
+}) {
+  const { copied, handleCopy } = useCopyCredit(name);
+
   return (
     <button
       type="button"
       onClick={() => void handleCopy()}
       title={`Copy ${name} to clipboard`}
       aria-label={`Copy ${name} to clipboard`}
-      className="game-skew bg-popover hover:bg-muted border-2 border-border hover:border-primary/50 px-3 py-1.5 text-[12px] font-black italic uppercase tracking-wide shadow-sm transition-[background-color,border-color,transform] active:scale-95 flex items-center justify-center min-w-[60px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      style={{
-        color: copied ? "#000000" : "inherit",
-        backgroundColor: copied ? color : undefined,
-        borderColor: copied ? color : undefined,
-      }}
+      className={`group flex items-center gap-2.5 w-full px-3 py-2.5 rounded-[7px] border text-left transition-colors active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        copied
+          ? "bg-foreground text-background border-foreground"
+          : "bg-popover/50 border-border hover:bg-accent/70 hover:border-border-strong text-foreground"
+      }`}
     >
-      <span className="game-unskew flex items-center gap-1.5">
-        {copied && <Check className="w-3.5 h-3.5" />}
-        {name}
+      <span
+        aria-hidden="true"
+        className={`w-7 h-7 rounded-[5px] flex items-center justify-center font-mono text-[10px] font-bold tracking-tight shrink-0 transition-colors ${
+          copied
+            ? "bg-background text-foreground"
+            : monogramSolid
+            ? "bg-foreground text-background"
+            : "bg-card border border-border text-muted-foreground group-hover:text-foreground group-hover:border-border-strong"
+        }`}
+      >
+        {copied ? <Check className="w-3.5 h-3.5" /> : getCreditInitials(name)}
       </span>
+      <span className="flex flex-col min-w-0 flex-1">
+        <span className="text-[12.5px] font-semibold tracking-tight truncate leading-tight">
+          {name}
+        </span>
+        {roleHint && (
+          <span
+            className={`text-[10px] font-mono uppercase tracking-wider leading-tight mt-0.5 ${
+              copied ? "text-background/70" : "text-muted-foreground"
+            }`}
+          >
+            {roleHint}
+          </span>
+        )}
+      </span>
+      <Copy
+        aria-hidden="true"
+        className={`w-3.5 h-3.5 shrink-0 transition-opacity ${
+          copied
+            ? "opacity-0"
+            : "opacity-0 group-hover:opacity-60 text-muted-foreground"
+        }`}
+      />
+    </button>
+  );
+}
+
+function CreditChip({ name }: { name: string }) {
+  const { copied, handleCopy } = useCopyCredit(name);
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      title={`Copy ${name} to clipboard`}
+      aria-label={`Copy ${name} to clipboard`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] border text-[12px] font-medium transition-colors active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        copied
+          ? "bg-foreground text-background border-foreground"
+          : "bg-popover/40 border-border text-foreground/90 hover:bg-accent hover:border-border-strong hover:text-foreground"
+      }`}
+    >
+      {copied && <Check className="w-3 h-3 shrink-0" />}
+      <span>{name}</span>
+    </button>
+  );
+}
+
+function AlumniCredit({ name }: { name: string }) {
+  const { copied, handleCopy } = useCopyCredit(name);
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      title={`Copy ${name} to clipboard`}
+      aria-label={`Copy ${name} to clipboard`}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[12.5px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        copied
+          ? "bg-foreground text-background font-semibold"
+          : "text-muted-foreground hover:text-foreground hover:bg-accent/70"
+      }`}
+    >
+      {copied && <Check className="w-3 h-3 shrink-0" />}
+      <span>{name}</span>
     </button>
   );
 }
@@ -113,6 +197,9 @@ export function HomeChannel({
   const [secretClicks, setSecretClicks] = useState(0);
   const [secretUnlocked, setSecretUnlocked] = useState(false);
   const [secretQuoteIndex, setSecretQuoteIndex] = useState(0);
+  const [alumniQuery, setAlumniQuery] = useState("");
+  const { copied: reiyvenCopied, handleCopy: copyReiyven } =
+    useCopyCredit("Reiyven");
 
   const secretQuotes = [
     "Why is Cody fat asl",
@@ -132,7 +219,7 @@ export function HomeChannel({
       if (next === 5) {
         useToastStore
           .getState()
-          .addToast("Secret archive transmission unlocked.", "info");
+          .addToast("Easter egg unlocked.", "info");
       }
     }
   };
@@ -174,6 +261,21 @@ export function HomeChannel({
     return credits?.exStaff?.length ? credits.exStaff : DEFAULT_CREDITS.exStaff;
   }, [credits?.exStaff]);
 
+  const filteredAlumni = useMemo(() => {
+    const q = alumniQuery.trim().toLowerCase();
+    if (!q) return exStaffList;
+    return exStaffList.filter((name) => name.toLowerCase().includes(q));
+  }, [exStaffList, alumniQuery]);
+
+  const totalContributors = useMemo(() => {
+    const unique = new Set<string>(
+      ["Reiyven", ...foundedBy, ...valueListTeam, ...qualityAssurance, ...exStaffList].map(
+        (n) => n.trim().toLowerCase()
+      )
+    );
+    return unique.size;
+  }, [foundedBy, valueListTeam, qualityAssurance, exStaffList]);
+
   const creditsBottomImage = getUnitAssetUrl("all-star") || "";
   const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
   const syncState = isOffline
@@ -185,28 +287,20 @@ export function HomeChannel({
     : "synced";
 
   return (
-    <div className="flex-1 w-full h-full font-sans relative overflow-hidden flex flex-col bg-background">
+    <div className="flex-1 w-full h-full font-sans relative overflow-hidden flex flex-col bg-canvas-grid">
       <div className="flex flex-col lg:flex-row gap-6 p-4 md:p-6 max-w-6xl mx-auto w-full h-full overflow-hidden">
         {/* Inner Nav now hides on lg (1024px) screens to make room for calculator overlay */}
         <nav
           aria-label="Home sections"
           className="hidden lg:flex flex-col w-56 shrink-0 sticky top-0 self-start z-10 game-chamfer border-2 border-border bg-card p-4 shadow-sm"
         >
-          <div className="flex items-center justify-between mb-4 pb-3 border-b-2 border-border text-foreground">
-            <div className="flex items-center gap-2.5">
-              <GiCastle className="w-5 h-5 text-primary" />
-              <h2 className="text-[14px] font-black italic uppercase tracking-wider">
-                Welcome
-              </h2>
-            </div>
-            <button
-              type="button"
-              aria-label="Activate secret portal"
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-border text-foreground">
+            <h2
               onClick={handleSecretClick}
-              className="text-muted-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary p-1 cursor-pointer"
+              className="text-[13px] font-bold uppercase tracking-wider cursor-pointer select-none"
             >
-              <GiMagicPortal className="w-4 h-4" />
-            </button>
+              Welcome
+            </h2>
           </div>
           <div className="flex flex-col gap-2">
             {[
@@ -282,21 +376,20 @@ export function HomeChannel({
             </div>
             <div className="px-5 py-3 bg-popover/40">
               <p className="text-[13.5px] text-muted-foreground leading-relaxed font-medium">
-                Live market estimates from community trades. Check tags and momentum before accepting offers.
+                Community-maintained estimates from recent trades. Double-check unit tags before accepting offers.
               </p>
             </div>
           </div>
 
           <section id="section-info" className="flex flex-col gap-5 pt-1">
-            <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
-              <GiScrollUnfurled className="w-5 h-5 text-primary" />
-              <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
+            <div className="flex items-center gap-2.5 border-b border-border pb-2.5">
+              <h2 className="text-[17px] font-black italic uppercase tracking-wider text-foreground">
                 General Info
               </h2>
             </div>
 
             <div
-              className={`bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm flex items-start shadow-sm ${
+              className={`bg-card border border-border rounded-[8px] flex items-start shadow-sm ${
                 globalCompactMode ? "p-3 gap-3" : "p-4 md:p-5 gap-4"
               }`}
             >
@@ -304,12 +397,12 @@ export function HomeChannel({
                 src={FIRE_ZIO_AVATAR}
                 className={`${
                   globalCompactMode ? "w-8 h-8" : "w-11 h-11"
-                } game-chamfer-sm object-cover shrink-0 border-2 border-border`}
+                } rounded-[6px] object-cover shrink-0 border border-border`}
                 alt="Fire Zio"
               />
               <div className="flex flex-col gap-1">
-                <span className="text-[12px] font-black italic text-foreground uppercase tracking-widest">
-                  Fire Zio’s Briefing
+                <span className="text-[12px] font-bold text-foreground uppercase tracking-wider">
+                  Fire Zio
                 </span>
                 <p className="text-muted-foreground text-[13.5px] leading-relaxed italic">
                   “Read the info before asking stupid questions in chat. Yes,
@@ -321,13 +414,12 @@ export function HomeChannel({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="group bg-card border-2 border-border game-chamfer p-5 flex flex-col h-full shadow-sm hover:border-primary/50 transition-colors duration-200">
-                <h3 className="flex items-center gap-2 text-[14px] font-black italic uppercase tracking-wider text-foreground mb-2.5">
-                  <GiScrollUnfurled className="w-4 h-4 text-primary group-hover:scale-110 transition-transform duration-300" />{" "}
-                  Live Data Sync
+              <div className="group bg-card border border-border rounded-[8px] p-5 flex flex-col h-full shadow-sm hover:border-border-strong transition-colors duration-200">
+                <h3 className="text-[14px] font-black italic uppercase tracking-wider text-foreground mb-2.5">
+                  Spreadsheet Sync
                 </h3>
                 <p className="text-[13px] leading-relaxed text-muted-foreground flex-1 font-medium">
-                  Pulls directly from the official ASTD spreadsheet and refreshes every 5&nbsp;minutes automatically.
+                  Pulls directly from the official ASTD spreadsheet and refreshes every 5&nbsp;minutes.
                 </p>
                 <button
                   type="button"
@@ -336,7 +428,7 @@ export function HomeChannel({
                       "https://docs.google.com/spreadsheets/d/1Z20NUscF9Id2Sss-osT-Xq06gz9ooikt6Kjtianeg0I/edit?gid=163005933#gid=163005933"
                     )
                   }
-                  className="game-skew game-sheen mt-4 bg-primary hover:brightness-110 text-primary-foreground px-4 py-2 text-[12px] font-black italic uppercase tracking-wider transition-[filter,transform] flex items-center justify-center gap-2 border-2 border-white/25 cursor-pointer active:scale-[0.98]"
+                  className="game-skew game-sheen mt-4 bg-primary hover:brightness-110 text-primary-foreground px-4 py-2 text-[12px] font-black italic uppercase tracking-wider transition-[filter,transform] flex items-center justify-center gap-2 border border-primary cursor-pointer active:scale-[0.98]"
                 >
                   <span className="game-unskew flex items-center gap-2">
                     Open Official Spreadsheet <ExternalLink className="w-3.5 h-3.5" />
@@ -344,9 +436,8 @@ export function HomeChannel({
                 </button>
               </div>
 
-              <div className="group bg-card border-2 border-border game-chamfer p-5 flex flex-col h-full shadow-sm hover:border-primary/50 transition-colors duration-200">
-                <h3 className="flex items-center gap-2 text-[14px] font-black italic uppercase tracking-wider text-foreground mb-2.5">
-                  <GiChatBubble className="w-4 h-4 text-primary group-hover:scale-110 transition-transform duration-300" />{" "}
+              <div className="group bg-card border border-border rounded-[8px] p-5 flex flex-col h-full shadow-sm hover:border-border-strong transition-colors duration-200">
+                <h3 className="text-[14px] font-black italic uppercase tracking-wider text-foreground mb-2.5">
                   Community & Feedback
                 </h3>
                 <p className="text-[13px] leading-relaxed text-muted-foreground flex-1 font-medium">
@@ -383,9 +474,8 @@ export function HomeChannel({
           </section>
 
           <section id="section-updates" className="flex flex-col gap-5 pt-1">
-            <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
-              <GiClockwork className="w-5 h-5 text-primary" />
-              <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
+            <div className="flex items-center gap-2.5 border-b border-border pb-2.5">
+              <h2 className="text-[17px] font-black italic uppercase tracking-wider text-foreground">
                 Patch Notes
               </h2>
             </div>
@@ -431,12 +521,8 @@ export function HomeChannel({
                     key={idx}
                     className="bg-card border-2 border-border game-chamfer-sm overflow-hidden shadow-sm"
                   >
-                    <div className="bg-popover/70 px-4 py-2.5 border-b-2 border-border flex items-center gap-2">
-                      {block.title.toLowerCase().includes("fix") ? (
-                        <GiSpanner className="w-4 h-4 text-primary" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-primary" />
-                      )}
+                    <div className="bg-popover/70 px-4 py-2.5 border-b border-border flex items-center gap-2">
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
                       <h3 className="font-black italic uppercase tracking-wide text-foreground text-[13.5px]">
                         {block.title}
                       </h3>
@@ -463,76 +549,231 @@ export function HomeChannel({
           </section>
 
           <section id="section-credits" className="flex flex-col gap-5 pt-1">
-            <div className="flex items-center gap-2.5 border-b-2 border-border pb-2.5">
-              <GiTrophyCup className="w-5 h-5 text-primary" />
-              <h2 className="text-[18px] font-black italic uppercase tracking-wider text-foreground">
-                Credits & Contributors
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2.5">
+              <h2 className="text-[17px] font-black italic uppercase tracking-wider text-foreground">
+                Credits
               </h2>
+              <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                {totalContributors} contributors · click any name to copy
+              </span>
             </div>
 
-            <div className={`bg-card border-2 game-chamfer flex flex-col sm:flex-row items-center sm:items-start p-5 md:p-6 gap-5 shadow-sm transition-colors ${guideState?.type === "developer" ? "border-primary" : "border-border"}`}>
-              <div className="relative w-20 h-20 sm:w-24 sm:h-24 game-chamfer-sm border-2 border-border overflow-hidden shrink-0 bg-muted">
-                <img src={getUnitAssetUrl("reiyven") || ""} alt="Reiyven" draggable={false} className="w-full h-full object-cover" />
-              </div>
-              <div className="flex flex-col items-center sm:items-start text-center sm:text-left flex-1">
-                <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2.5 mb-1.5">
-                  <h4 className="text-[20px] font-black italic uppercase text-foreground tracking-tight">Reiyven</h4>
-                  <span className="game-skew game-sheen bg-[#5865F2] text-white text-[10.5px] font-black italic uppercase tracking-wider px-2.5 py-0.5 border-2 border-white/25 flex items-center gap-1.5 shadow-xs">
-                    <span className="game-unskew flex items-center gap-1.5 game-text-outline">
-                      <GiSpellBook className="w-3.5 h-3.5" /> Lead Web Developer
+            {/* Featured Developer Masthead */}
+            <div
+              className={`group/dev relative bg-card border rounded-[10px] overflow-hidden shadow-sm transition-colors ${
+                guideState?.type === "developer"
+                  ? "border-primary"
+                  : "border-border hover:border-border-strong"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-0 w-3.5 h-3.5 border-t border-r border-border-strong rounded-tr-[10px] z-20"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 w-3.5 h-3.5 border-b border-l border-border-strong rounded-bl-[10px] z-20"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none opacity-[0.22]"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(var(--border-strong) 1px, transparent 1px)",
+                  backgroundSize: "12px 12px",
+                  maskImage:
+                    "radial-gradient(circle at 90% 10%, rgba(0,0,0,0.9) 0%, transparent 55%)",
+                  WebkitMaskImage:
+                    "radial-gradient(circle at 90% 10%, rgba(0,0,0,0.9) 0%, transparent 55%)",
+                }}
+              />
+
+              <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-center p-5 md:p-6 gap-5">
+                <div className="relative w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-[8px] border border-border-strong overflow-hidden shrink-0 bg-muted">
+                  <img
+                    src={getUnitAssetUrl("reiyven") || ""}
+                    alt="Reiyven"
+                    draggable={false}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover/dev:scale-105"
+                  />
+                </div>
+
+                <div className="flex flex-col items-center sm:items-start text-center sm:text-left flex-1 min-w-0 gap-1.5">
+                  <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2 text-[10.5px] font-mono uppercase tracking-[0.08em] text-muted-foreground">
+                    <span>Lead Web Developer</span>
+                    <span className="text-border-strong" aria-hidden="true">
+                      /
                     </span>
-                  </span>
+                    <span>Philippines</span>
+                  </div>
+
+                  <div className="flex flex-wrap justify-center sm:justify-start items-center gap-3">
+                    <h4 className="text-[22px] font-black italic uppercase text-foreground tracking-tight leading-none">
+                      Reiyven
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => void copyReiyven()}
+                      title="Copy Reiyven to clipboard"
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] border font-mono text-[10.5px] transition-colors cursor-pointer ${
+                        reiyvenCopied
+                          ? "bg-foreground text-background border-foreground"
+                          : "bg-popover/70 border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
+                      }`}
+                    >
+                      {reiyvenCopied ? (
+                        <>
+                          <Check className="w-3 h-3" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Raven · BSCS</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <p className="text-[13px] text-muted-foreground font-normal leading-relaxed max-w-xl mt-0.5">
+                    Built the ASTD Value List website, spreadsheet parser, trade analyzer, and community board.
+                  </p>
                 </div>
-                <p className="text-[11.5px] font-bold text-muted-foreground mb-3 uppercase tracking-wide">Raven • 3rd Year BSCS @ PHILIPPINES</p>
-                <p className="text-[13px] text-muted-foreground font-medium leading-relaxed max-w-2xl bg-popover/60 p-3 game-chamfer-sm border-2 border-border">
-                  Lead developer of the ASTD Value List web platform. Built the layout, parsing engine, and trading tools for the community.
-                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
-                <h3 className="text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">List Founded By</h3>
-                <div className="flex flex-wrap gap-2">
-                  {foundedBy.map((n) => (
-                    <CreditBadge key={n} name={n} color="#ededed" />
-                  ))}
+            {/* Unified Editorial Roster Matrix */}
+            <div className="bg-card border border-border rounded-[10px] overflow-hidden shadow-sm">
+              <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border">
+                <div className="md:col-span-5 p-5 flex flex-col gap-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10.5px] font-mono text-muted-foreground/70 tabular-nums">
+                        01
+                      </span>
+                      <h3 className="text-[11.5px] font-bold text-foreground uppercase tracking-[0.08em]">
+                        List Founders
+                      </h3>
+                    </div>
+                    <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
+                      {foundedBy.length}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {foundedBy.map((n) => (
+                      <CreditCard
+                        key={n}
+                        name={n}
+                        monogramSolid
+                        roleHint="Founder"
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
-                <h3 className="text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">Value List Team</h3>
-                <div className="flex flex-wrap gap-2">
-                  {valueListTeam.map((n) => (
-                    <CreditBadge key={n} name={n} color="#ededed" />
-                  ))}
-                </div>
-              </div>
-            </div>
 
-            {qualityAssurance.length > 0 && (
-              <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
-                <h3 className="text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">Quality Assurance</h3>
-                <div className="flex flex-wrap gap-2">
-                  {qualityAssurance.map((n) => (
-                    <CreditBadge key={n} name={n} color="#22c55e" />
-                  ))}
+                <div className="md:col-span-7 p-5 flex flex-col gap-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10.5px] font-mono text-muted-foreground/70 tabular-nums">
+                        02
+                      </span>
+                      <h3 className="text-[11.5px] font-bold text-foreground uppercase tracking-[0.08em]">
+                        Value List Team
+                      </h3>
+                    </div>
+                    <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
+                      {valueListTeam.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {valueListTeam.map((n) => (
+                      <CreditCard key={n} name={n} />
+                    ))}
+                  </div>
                 </div>
               </div>
-            )}
 
-            <div className="bg-card border-2 border-border game-chamfer p-5 shadow-sm">
-              <h3 className="flex items-center gap-2 text-[12px] font-black italic text-muted-foreground uppercase tracking-wider mb-3">
-                <GiMeepleGroup className="w-4 h-4" /> Ex-Staff Contributors
-              </h3>
-              <div className="flex flex-wrap gap-2 opacity-85 hover:opacity-100 transition-opacity">
-                {exStaffList.map((n) => (
-                  <CreditBadge key={n} name={n} color="#52525b" />
-                ))}
+              {qualityAssurance.length > 0 && (
+                <div className="border-t border-border p-5 flex flex-col gap-3.5 bg-popover/20">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10.5px] font-mono text-muted-foreground/70 tabular-nums">
+                        03
+                      </span>
+                      <h3 className="text-[11.5px] font-bold text-foreground uppercase tracking-[0.08em]">
+                        Quality Assurance
+                      </h3>
+                    </div>
+                    <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
+                      {qualityAssurance.length}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {qualityAssurance.map((n) => (
+                      <CreditChip key={n} name={n} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="border-t border-border p-5 flex flex-col gap-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-border/70">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10.5px] font-mono text-muted-foreground/70 tabular-nums">
+                      04
+                    </span>
+                    <h3 className="text-[11.5px] font-bold text-foreground uppercase tracking-[0.08em]">
+                      Former Staff
+                    </h3>
+                    <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
+                      ({exStaffList.length})
+                    </span>
+                  </div>
+
+                  {exStaffList.length > 10 && (
+                    <div className="relative w-full sm:w-44">
+                      <Search
+                        aria-hidden="true"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none"
+                      />
+                      <input
+                        type="text"
+                        value={alumniQuery}
+                        onChange={(e) => setAlumniQuery(e.target.value)}
+                        placeholder="Find a name..."
+                        aria-label="Filter former staff contributors"
+                        className="w-full h-7 bg-input border border-border rounded-[5px] pl-7 pr-2.5 text-[11.5px] text-foreground placeholder:text-muted-foreground outline-none focus:border-border-strong transition-colors"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {filteredAlumni.length === 0 ? (
+                  <p className="text-[12.5px] text-muted-foreground py-2">
+                    No former staff match &ldquo;{alumniQuery}&rdquo;.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-baseline gap-x-1 gap-y-1 leading-relaxed">
+                    {filteredAlumni.map((n, idx) => (
+                      <React.Fragment key={`${n}-${idx}`}>
+                        <AlumniCredit name={n} />
+                        {idx < filteredAlumni.length - 1 && (
+                          <span
+                            aria-hidden="true"
+                            className="text-border-strong text-[11px] select-none"
+                          >
+                            ·
+                          </span>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
             {!globalCompactMode && (
-              <div className="mt-2 game-chamfer border-2 border-border bg-card overflow-hidden shadow-sm">
+              <div className="mt-1 rounded-[10px] border border-border bg-card overflow-hidden shadow-sm">
                 <img
                   src={creditsBottomImage}
                   alt="ASTD Value List"

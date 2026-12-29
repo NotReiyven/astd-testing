@@ -98,7 +98,16 @@ export const TIER_STYLES: Record<string, string> = {
 
 export const GRID_STATUS_CFG: Record<
   UnitStatus,
-  { label: string; tip: string; bg: string; border: string; color: string }
+  {
+    label: string;
+    tip: string;
+    bg: string;
+    border: string;
+    color: string;
+    tone: string;
+    toneLight: string;
+    dashed?: boolean;
+  }
 > = {
   stable: {
     label: "Stable",
@@ -106,6 +115,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#ffe599",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#fbbf24",
+    toneLight: "#92400e",
   },
   unstable: {
     label: "Unstable",
@@ -113,6 +124,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#76a5af",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#5eead4",
+    toneLight: "#0f766e",
   },
   rising: {
     label: "Rising",
@@ -120,6 +133,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#34a853",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
+    tone: "#34d399",
+    toneLight: "#047857",
   },
   dropping: {
     label: "Dropping",
@@ -127,6 +142,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#ff0000",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
+    tone: "#f87171",
+    toneLight: "#b91c1c",
   },
   inflated: {
     label: "Inflated",
@@ -134,6 +151,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#783f04",
     border: "rgba(255, 255, 255, 0.25)",
     color: "#ffffff",
+    tone: "#fb923c",
+    toneLight: "#c2410c",
   },
   deflated: {
     label: "Deflated",
@@ -141,6 +160,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#4285f4",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
+    tone: "#60a5fa",
+    toneLight: "#1d4ed8",
   },
   varies: {
     label: "Varies",
@@ -148,6 +169,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#674ea7",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
+    tone: "#c084fc",
+    toneLight: "#7e22ce",
   },
   lowballed: {
     label: "Lowballed",
@@ -155,6 +178,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#ff6d01",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#f97316",
+    toneLight: "#c2410c",
   },
   highballed: {
     label: "Highballed",
@@ -162,6 +187,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#00ffff",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#22d3ee",
+    toneLight: "#0e7490",
   },
   hyped: {
     label: "Hyped",
@@ -169,6 +196,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#0b5394",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
+    tone: "#818cf8",
+    toneLight: "#4338ca",
   },
   collectible: {
     label: "Collectible",
@@ -176,6 +205,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#f1c232",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#facc15",
+    toneLight: "#a16207",
   },
   gatekept: {
     label: "Gatekept",
@@ -183,6 +214,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#c27ba0",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#f472b6",
+    toneLight: "#be185d",
   },
   manipulated: {
     label: "Manipulated",
@@ -190,6 +223,8 @@ export const GRID_STATUS_CFG: Record<
     bg: "#1f1f1f",
     border: "rgba(255, 255, 255, 0.25)",
     color: "#ffffff",
+    tone: "#e5e7eb",
+    toneLight: "#1f2937",
   },
   "black-marketed": {
     label: "Black Market",
@@ -197,6 +232,9 @@ export const GRID_STATUS_CFG: Record<
     bg: "#999999",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
+    tone: "#cbd5e1",
+    toneLight: "#334155",
+    dashed: true,
   },
 };
 

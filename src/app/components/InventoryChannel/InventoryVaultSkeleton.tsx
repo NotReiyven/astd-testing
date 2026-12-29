@@ -105,7 +105,7 @@ export function InventoryVaultSkeleton() {
                     </div>
 
                     <div className="flex flex-col mt-auto pt-3 w-full">
-                      <div className="pl-2 border-l-[3px] border-primary/50 w-full mb-1">
+                      <div className="w-full mb-1">
                         <div className="h-5 w-20 rounded bg-muted" />
                       </div>
                       <div className="grid grid-cols-2 gap-2 pt-3 mt-3 border-t border-border w-full">

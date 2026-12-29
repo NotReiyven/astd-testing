@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useUnits } from "../../context/UnitContext";
 import { getUnitAssetUrl } from "../../data/helpers";
 
-// Inline SVG icons — no lucide-react
+// Inline SVG icons (no lucide-react)
 const IconInfo = ({ className, style }: { className?: string; style?: React.CSSProperties }) => (
   <svg className={className} style={style} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="10" />
@@ -98,7 +98,7 @@ export function ExtraNoticesChannel() {
   };
 
   return (
-    <div className="flex-1 w-full h-full font-sans relative overflow-hidden flex flex-col bg-background">
+    <div className="flex-1 w-full h-full font-sans relative overflow-hidden flex flex-col bg-canvas-grid">
       <style>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: var(--scrollbar-track); }
@@ -111,7 +111,7 @@ export function ExtraNoticesChannel() {
           <div className="flex items-center gap-2.5 mb-4 pb-3 border-b-2 border-border text-foreground">
             <IconMegaphone className="w-5 h-5 text-primary" />
             <h2 className="text-[14px] font-black italic uppercase tracking-wider">
-              Intelligence
+              Notices
             </h2>
           </div>
 
@@ -230,16 +230,15 @@ export function ExtraNoticesChannel() {
             </div>
           </div>
 
-          {/* Fire Zio's Briefing */}
-          <div className="bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm p-4 md:p-5 flex items-start gap-4 shadow-sm shrink-0">
+          <div className="bg-card border border-border rounded-[8px] p-4 md:p-5 flex items-start gap-4 shadow-sm shrink-0">
             <img
               src={FIRE_ZIO_AVATAR}
-              className="w-12 h-12 game-chamfer-sm object-cover shrink-0 border-2 border-border"
+              className="w-12 h-12 rounded-[6px] object-cover shrink-0 border border-border"
               alt="Fire Zio"
             />
             <div className="flex flex-col gap-1">
-              <span className="text-[12px] font-black italic text-foreground uppercase tracking-widest">
-                Fire Zio's Briefing
+              <span className="text-[12px] font-bold text-foreground uppercase tracking-wider">
+                Fire Zio
               </span>
               <p className="text-muted-foreground text-[13.5px] leading-relaxed italic">
                 "Read these notices before you open your mouth in the trading
@@ -288,8 +287,11 @@ export function ExtraNoticesChannel() {
                 return (
                   <article
                     key={idx}
-                    className="group relative bg-card border-2 border-border game-chamfer overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:border-primary/60 hover:shadow-md hover:-translate-y-[2px]"
-                    style={{ borderLeft: `4px solid ${activeColor}` }}
+                    className={`group relative bg-card border rounded-[8px] overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:shadow-md hover:-translate-y-[1px] ${
+                      isPinned
+                        ? "border-[#FAA61A]/60"
+                        : "border-border hover:border-border-strong"
+                    }`}
                   >
                     <div className="p-4 md:p-5 flex flex-col gap-3">
                       <div className="flex items-start justify-between gap-4 border-b-2 border-border pb-3">

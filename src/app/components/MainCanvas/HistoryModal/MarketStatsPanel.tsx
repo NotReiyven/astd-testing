@@ -312,19 +312,16 @@ export function MarketStatsPanel({
             }}
             className={`w-full px-4 py-4 text-left transition-colors relative flex flex-col gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary rounded-t-[8px] ${
               activeMetric === "value"
-                ? "bg-primary/[0.06]"
-                : "hover:bg-muted/50"
+                ? "bg-muted/70"
+                : "hover:bg-muted/40"
             }`}
           >
-            {activeMetric === "value" && (
-              <div className="absolute top-0 left-0 bottom-0 w-[3px] bg-primary" />
-            )}
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12px] font-semibold text-muted-foreground flex items-center gap-1.5">
                 Current Value
                 {activeMetric === "value" && (
-                  <span className="text-[10.5px] font-bold text-primary">
-                    Charting
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-primary text-primary-foreground font-bold leading-none">
+                    Active
                   </span>
                 )}
               </span>
@@ -373,8 +370,8 @@ export function MarketStatsPanel({
             <div
               className={`transition-colors relative flex flex-col cursor-pointer ${
                 activeMetric === "rarity"
-                  ? "bg-[#4DB6AC]/[0.06]"
-                  : "hover:bg-muted/50"
+                  ? "bg-muted/70"
+                  : "hover:bg-muted/40"
               }`}
               onClick={() => {
                 triggerHaptic("light");
@@ -391,9 +388,6 @@ export function MarketStatsPanel({
                 }
               }}
             >
-              {activeMetric === "rarity" && (
-                <div className="absolute top-0 left-0 bottom-0 w-[3px] bg-[#4DB6AC]" />
-              )}
               <InfoTooltip
                 title="Rarity (0–20)"
                 tip="Determines absolute scarcity. Higher is better."
@@ -404,8 +398,8 @@ export function MarketStatsPanel({
                       Rarity
                     </span>
                     {activeMetric === "rarity" ? (
-                      <span className="text-[10.5px] font-bold text-[#4DB6AC]">
-                        Charting
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-[#4DB6AC]/20 text-[#4DB6AC] border border-[#4DB6AC]/40 font-bold leading-none">
+                        Active
                       </span>
                     ) : (
                       rangeSummary.rarityDelta !== null &&
@@ -432,8 +426,8 @@ export function MarketStatsPanel({
             <div
               className={`transition-colors relative flex flex-col cursor-pointer ${
                 activeMetric === "liquidity"
-                  ? "bg-[#81C784]/[0.06]"
-                  : "hover:bg-muted/50"
+                  ? "bg-muted/70"
+                  : "hover:bg-muted/40"
               }`}
               onClick={() => {
                 triggerHaptic("light");
@@ -450,9 +444,6 @@ export function MarketStatsPanel({
                 }
               }}
             >
-              {activeMetric === "liquidity" && (
-                <div className="absolute top-0 left-0 bottom-0 w-[3px] bg-[#81C784]" />
-              )}
               <InfoTooltip
                 title="Liquidity"
                 tip="How fast you can find a buyer. High is better."
@@ -463,8 +454,8 @@ export function MarketStatsPanel({
                       Liquidity
                     </span>
                     {activeMetric === "liquidity" && (
-                      <span className="text-[10.5px] font-bold text-[#81C784]">
-                        Charting
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-[#81C784]/20 text-[#81C784] border border-[#81C784]/40 font-bold leading-none">
+                        Active
                       </span>
                     )}
                   </div>

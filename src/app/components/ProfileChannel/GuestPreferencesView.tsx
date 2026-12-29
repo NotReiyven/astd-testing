@@ -7,7 +7,6 @@ import {
   useLayoutStore,
   ThemeMode,
   BootChannel,
-  FontFamily,
 } from "../../../store/useLayoutStore";
 import {
   useTradeStore,
@@ -18,7 +17,7 @@ import { useToastStore } from "../../../store/useToastStore";
 import { triggerHaptic } from "../../../data/helpers";
 import { IconRefresh } from "./icons";
 import { ToggleSwitch } from "./ToggleSwitch";
-import { THEME_OPTIONS, FONT_OPTIONS, BOOT_CHANNEL_OPTIONS } from "./constants";
+import { THEME_OPTIONS, BOOT_CHANNEL_OPTIONS } from "./constants";
 
 export function GuestPreferencesView() {
   const {
@@ -28,8 +27,6 @@ export function GuestPreferencesView() {
     setGlobalCompactMode,
     bootChannel,
     setBootChannel,
-    fontFamily,
-    setFontFamily,
   } = useLayoutStore();
   const updateAnalyzerSettings = useTradeStore((s) => s.updateAnalyzerSettings);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
@@ -98,44 +95,6 @@ export function GuestPreferencesView() {
                 </span>
               </button>
             ))}
-          </div>
-
-          <div className="pt-3 border-t border-border flex flex-col gap-2">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[13px] text-foreground">
-                Typography Font
-              </span>
-              <span className="text-[12px] text-muted-foreground">
-                Choose the primary font family used across the application.
-              </span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {FONT_OPTIONS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic("light");
-                    setFontFamily(f.id as FontFamily);
-                  }}
-                  className={`p-3 rounded-[6px] border text-left flex flex-col gap-1 cursor-pointer transition-colors ${
-                    fontFamily === f.id
-                      ? "bg-popover border-primary ring-1 ring-primary shadow-xs"
-                      : "bg-popover border-border hover:bg-muted"
-                  }`}
-                >
-                  <span
-                    style={{ fontFamily: f.previewFont }}
-                    className="text-[13px] font-bold text-foreground leading-tight truncate"
-                  >
-                    {f.label}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground truncate">
-                    {f.desc}
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="pt-3 border-t border-border flex items-center justify-between gap-4">

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 
 interface ActiveTooltip {
@@ -9,24 +9,44 @@ interface ActiveTooltip {
   side: "top" | "bottom" | "left" | "right";
 }
 
+interface PositionedStyle {
+  top: number;
+  left: number;
+  visible: boolean;
+}
+
 let lastTooltipHideTime = 0;
 
 export function GlobalTooltip() {
   const [active, setActive] = useState<ActiveTooltip | null>(null);
+  const [pos, setPos] = useState<PositionedStyle>({
+    top: -9999,
+    left: -9999,
+    visible: false,
+  });
   const timerRef = useRef<number | null>(null);
   const activeElRef = useRef<Element | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    // Only enable on hover-capable pointer devices
     if (!window.matchMedia("(hover: hover)").matches) return;
 
-    const findTooltipTarget = (target: EventTarget | null): HTMLElement | null => {
+    const findTooltipTarget = (
+      target: EventTarget | null
+    ): HTMLElement | null => {
       let el = target as HTMLElement | null;
       while (el && el !== document.body) {
         if (el.hasAttribute("data-tooltip")) return el;
         el = el.parentElement;
       }
       return null;
+    };
+
+    const clearHoverTimer = () => {
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
 
     const handlePointerOver = (e: PointerEvent) => {
@@ -52,13 +72,14 @@ export function GlobalTooltip() {
       }
 
       const subtext = target.getAttribute("data-tooltip-sub") || undefined;
-      const shortcut = target.getAttribute("data-tooltip-shortcut") || undefined;
-      const side = (target.getAttribute("data-tooltip-side") as ActiveTooltip["side"]) || "top";
+      const shortcut =
+        target.getAttribute("data-tooltip-shortcut") || undefined;
+      const side =
+        (target.getAttribute("data-tooltip-side") as ActiveTooltip["side"]) ||
+        "top";
 
       clearHoverTimer();
 
-      // Tooltip timing: Delay the first tooltip in a group (~180ms);
-      // subsequent peers within 320ms have 0ms delay.
       const timeSinceLast = Date.now() - lastTooltipHideTime;
       const delay = timeSinceLast < 320 ? 0 : 180;
 
@@ -95,22 +116,20 @@ export function GlobalTooltip() {
       }
     };
 
-    const clearHoverTimer = () => {
-      if (timerRef.current) {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-
     const handleScrollOrResize = () => {
       clearHoverTimer();
       setActive(null);
       activeElRef.current = null;
     };
 
-    window.addEventListener("pointerover", handlePointerOver, { passive: true });
+    window.addEventListener("pointerover", handlePointerOver, {
+      passive: true,
+    });
     window.addEventListener("pointerout", handlePointerOut, { passive: true });
-    window.addEventListener("scroll", handleScrollOrResize, { passive: true, capture: true });
+    window.addEventListener("scroll", handleScrollOrResize, {
+      passive: true,
+      capture: true,
+    });
     window.addEventListener("resize", handleScrollOrResize, { passive: true });
 
     return () => {
@@ -122,57 +141,86 @@ export function GlobalTooltip() {
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (!active || !tooltipRef.current) {
+      setPos({ top: -9999, left: -9999, visible: false });
+      return;
+    }
+
+    const { rect, side } = active;
+    const tipRect = tooltipRef.current.getBoundingClientRect();
+    const tw = tipRect.width;
+    const th = tipRect.height;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const GAP = 8;
+    const PAD = 10;
+
+    let resolvedSide = side;
+    if (side === "top" && rect.top - GAP - th < PAD && rect.bottom + GAP + th <= vh - PAD) {
+      resolvedSide = "bottom";
+    } else if (side === "bottom" && rect.bottom + GAP + th > vh - PAD && rect.top - GAP - th >= PAD) {
+      resolvedSide = "top";
+    } else if (side === "left" && rect.left - GAP - tw < PAD && rect.right + GAP + tw <= vw - PAD) {
+      resolvedSide = "right";
+    } else if (side === "right" && rect.right + GAP + tw > vw - PAD && rect.left - GAP - tw >= PAD) {
+      resolvedSide = "left";
+    }
+
+    let top = 0;
+    let left = 0;
+
+    if (resolvedSide === "top") {
+      top = rect.top - GAP - th;
+      left = rect.left + rect.width / 2 - tw / 2;
+    } else if (resolvedSide === "bottom") {
+      top = rect.bottom + GAP;
+      left = rect.left + rect.width / 2 - tw / 2;
+    } else if (resolvedSide === "left") {
+      top = rect.top + rect.height / 2 - th / 2;
+      left = rect.left - GAP - tw;
+    } else {
+      top = rect.top + rect.height / 2 - th / 2;
+      left = rect.right + GAP;
+    }
+
+    left = Math.max(PAD, Math.min(vw - tw - PAD, left));
+    top = Math.max(PAD, Math.min(vh - th - PAD, top));
+
+    setPos({ top, left, visible: true });
+  }, [active]);
+
   if (!active || !active.text) return null;
 
-  // Calculate coordinates with boundary clamping
-  const { rect, side, text, subtext, shortcut } = active;
-  let top = 0;
-  let left = 0;
-  const GAP = 8;
-
-  if (side === "top") {
-    top = rect.top - GAP;
-    left = rect.left + rect.width / 2;
-  } else if (side === "bottom") {
-    top = rect.bottom + GAP;
-    left = rect.left + rect.width / 2;
-  } else if (side === "left") {
-    top = rect.top + rect.height / 2;
-    left = rect.left - GAP;
-  } else if (side === "right") {
-    top = rect.top + rect.height / 2;
-    left = rect.right + GAP;
-  }
-
-  const transform =
-    side === "top"
-      ? "translate(-50%, -100%)"
-      : side === "bottom"
-      ? "translate(-50%, 0)"
-      : side === "left"
-      ? "translate(-100%, -50%)"
-      : "translate(0, -50%)";
+  const { text, subtext, shortcut } = active;
 
   return createPortal(
     <div
+      ref={tooltipRef}
       role="tooltip"
       aria-hidden="true"
-      className="fixed z-[999999] pointer-events-none animate-tooltip-pop select-none"
+      className={`fixed z-[999999] pointer-events-none select-none ${
+        pos.visible ? "animate-tooltip-pop opacity-100" : "opacity-0"
+      }`}
       style={{
-        top: Math.max(8, Math.min(window.innerHeight - 8, top)),
-        left: Math.max(16, Math.min(window.innerWidth - 16, left)),
-        transform,
+        top: pos.top,
+        left: pos.left,
       }}
     >
-      <div className="bg-popover text-foreground border border-border shadow-[0_6px_20px_rgba(0,0,0,0.5)] px-2.5 py-1.5 rounded-[5px] flex items-center gap-2 max-w-xs text-xs font-medium backdrop-blur-md">
-        <span className="leading-snug whitespace-nowrap">{text}</span>
+      <div className="bg-popover text-popover-foreground border border-border-strong shadow-lg px-2.5 py-1.5 rounded-[6px] flex items-center gap-2 max-w-[min(20rem,calc(100vw-20px))] text-[12px] font-medium">
+        <span className="leading-snug break-words">{text}</span>
         {shortcut && (
-          <kbd className="bg-muted px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground border border-border">
+          <kbd
+            translate="no"
+            className="bg-muted px-1.5 py-0.5 rounded-[4px] text-[10.5px] font-mono font-medium text-muted-foreground border border-border shrink-0"
+          >
             {shortcut}
           </kbd>
         )}
         {subtext && (
-          <span className="text-[11px] text-muted-foreground">{subtext}</span>
+          <span className="text-[11px] text-muted-foreground shrink-0">
+            {subtext}
+          </span>
         )}
       </div>
     </div>,

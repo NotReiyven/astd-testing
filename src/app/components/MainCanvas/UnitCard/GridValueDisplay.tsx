@@ -17,12 +17,14 @@ export function GridValueDisplay({ unit }: { unit: GridUnit }) {
     unit.valueDisplay === "O/C"
   ) {
     return (
-      <span className="text-[13px] md:text-[17px] tracking-normal truncate block w-full text-[#c084fc]">
+      <span className="text-[13px] md:text-[17px] tracking-normal truncate block w-full">
         <JargonWrap
           title="Owner's Choice (O/C)"
           tip="This unit is so rare the owner dictates the price. Value depends entirely on what they want."
         >
-          Owner's Choice
+          <span className="bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent font-black italic tracking-tight">
+            Owner's Choice
+          </span>
         </JargonWrap>
       </span>
     );

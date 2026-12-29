@@ -123,7 +123,7 @@ export function StaticStatusBadge({ status }: { status: string }) {
 }
 
 export function TheoryEmbed({
-  color,
+  color: _color,
   icon,
   title,
   content,
@@ -142,8 +142,6 @@ export function TheoryEmbed({
   return (
     <div className="bg-popover border border-border rounded-[8px] flex flex-col overflow-hidden shadow-md">
       <div className="flex items-stretch">
-        <div className="w-[4px] shrink-0" style={{ backgroundColor: color }} />
-
         <div className="p-5 md:p-6 flex-1 flex flex-col">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 rounded-[6px] bg-popover border border-border flex items-center justify-center shadow-inner">
@@ -184,10 +182,7 @@ export function TheoryEmbed({
                   opacity: isExpanded ? 1 : 0,
                 }}
               >
-                <div
-                  className="mt-3 bg-popover p-3.5 rounded-[6px] border border-border text-[12.5px] text-muted-foreground leading-relaxed italic border-l-2"
-                  style={{ borderLeftColor: color }}
-                >
+                <div className="mt-3 bg-popover p-3.5 rounded-[6px] border border-border text-[12.5px] text-muted-foreground leading-relaxed italic">
                   &ldquo;{historyContent}&rdquo;
                 </div>
               </div>

@@ -1,15 +1,11 @@
 import { useState, useMemo } from "react";
 import {
-  GiScrollUnfurled,
-  GiShieldEchoes,
-  GiSpikedHalo,
-  GiTrade,
-  GiTrashCan,
-  GiHammerDrop,
-  GiSparkles,
-  GiMagnifyingGlass,
-  GiCycle,
-} from "react-icons/gi";
+  Search,
+  RefreshCw,
+  Download,
+  ArrowUpDown,
+  X,
+} from "lucide-react";
 import { ModLog } from "../../../hooks/useAdminIntel";
 import { UserAvatar } from "../shared/UserAvatar";
 import { DiscordRolePill } from "../shared/DiscordRolePill";
@@ -22,14 +18,23 @@ interface AuditStreamTabProps {
 }
 
 type LogCategory = "all" | "roles" | "sanctions" | "ads" | "comments" | "master";
+type LogSort = "newest" | "oldest" | "action" | "actor";
+type DateRange = "all" | "24h" | "7d" | "30d";
 
 const CATEGORY_FILTERS: { id: LogCategory; label: string }[] = [
-  { id: "all", label: "All Logs" },
-  { id: "roles", label: "Role Changes" },
-  { id: "sanctions", label: "Bans & Sanctions" },
-  { id: "ads", label: "Trade Ads" },
+  { id: "all", label: "All" },
+  { id: "roles", label: "Roles" },
+  { id: "sanctions", label: "Sanctions" },
+  { id: "ads", label: "Ads" },
   { id: "comments", label: "Comments" },
-  { id: "master", label: "Master Overrides" },
+  { id: "master", label: "Overrides" },
+];
+
+const DATE_RANGES: { id: DateRange; label: string; ms: number | null }[] = [
+  { id: "all", label: "All Time", ms: null },
+  { id: "24h", label: "24h", ms: 24 * 60 * 60 * 1000 },
+  { id: "7d", label: "7d", ms: 7 * 24 * 60 * 60 * 1000 },
+  { id: "30d", label: "30d", ms: 30 * 24 * 60 * 60 * 1000 },
 ];
 
 function getActionCategory(actionType: string): LogCategory {
@@ -49,17 +54,30 @@ function getActionCategory(actionType: string): LogCategory {
   return "all";
 }
 
-function getActionIcon(actionType: string) {
-  const upper = (actionType || "").toUpperCase();
-  if (upper.includes("ROLE")) return <GiSpikedHalo className="w-3.5 h-3.5 text-[#a855f7]" />;
-  if (upper.includes("BAN") || upper.includes("NUKE"))
-    return <GiHammerDrop className="w-3.5 h-3.5 text-[#ef4444]" />;
-  if (upper.includes("AD")) return <GiTrade className="w-3.5 h-3.5 text-[#3b82f6]" />;
-  if (upper.includes("COMMENT"))
-    return <GiTrashCan className="w-3.5 h-3.5 text-[#f97316]" />;
-  if (upper.includes("MASTER"))
-    return <GiSparkles className="w-3.5 h-3.5 text-[#eab308]" />;
-  return <GiShieldEchoes className="w-3.5 h-3.5 text-muted-foreground" />;
+function getActionToneClass(actionType: string): string {
+  const cat = getActionCategory(actionType);
+  if (cat === "sanctions") return "border-destructive/40 bg-destructive/10 text-destructive";
+  if (cat === "roles") return "border-[#a855f7]/40 bg-[#a855f7]/10 text-[#c084fc]";
+  if (cat === "ads") return "border-[#3b82f6]/40 bg-[#3b82f6]/10 text-[#60a5fa]";
+  if (cat === "comments") return "border-[#f97316]/40 bg-[#f97316]/10 text-[#fb923c]";
+  if (cat === "master") return "border-[#eab308]/40 bg-[#eab308]/10 text-[#facc15]";
+  return "border-border bg-popover text-foreground";
+}
+
+function formatRelative(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const s = Math.floor(diff / 1000);
+  if (s < 60) return `${Math.max(1, s)}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+function csvEscape(v: string | number | undefined | null): string {
+  const s = String(v ?? "");
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
 export function AuditStreamTab({
@@ -69,6 +87,8 @@ export function AuditStreamTab({
 }: AuditStreamTabProps) {
   const [activeCategory, setActiveCategory] = useState<LogCategory>("all");
   const [selectedActor, setSelectedActor] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("all");
+  const [sortBy, setSortBy] = useState<LogSort>("newest");
   const [searchQuery, setSearchQuery] = useState("");
 
   const categoryCounts = useMemo(() => {
@@ -93,10 +113,9 @@ export function AuditStreamTab({
         });
       }
     });
-    return Array.from(actorsMap.entries()).map(([id, info]) => ({
-      id,
-      ...info,
-    }));
+    return Array.from(actorsMap.entries())
+      .map(([id, info]) => ({ id, ...info }))
+      .sort((a, b) => a.username.localeCompare(b.username));
   }, [logs]);
 
   const filteredLogs = useMemo(() => {
@@ -112,6 +131,12 @@ export function AuditStreamTab({
       result = result.filter((log) => log.moderator_id === selectedActor);
     }
 
+    const rangeCfg = DATE_RANGES.find((r) => r.id === dateRange);
+    if (rangeCfg?.ms) {
+      const cutoff = Date.now() - rangeCfg.ms;
+      result = result.filter((log) => new Date(log.created_at).getTime() >= cutoff);
+    }
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter((log) => {
@@ -119,55 +144,113 @@ export function AuditStreamTab({
         const targetName = log.target_profile?.username?.toLowerCase() || "";
         const action = log.action_type?.toLowerCase() || "";
         const reason = log.reason?.toLowerCase() || "";
+        const targetId = log.target_user_id?.toLowerCase() || "";
         return (
           actorName.includes(q) ||
           targetName.includes(q) ||
           action.includes(q) ||
-          reason.includes(q)
+          reason.includes(q) ||
+          targetId.includes(q)
         );
       });
     }
 
-    return result;
-  }, [logs, activeCategory, selectedActor, searchQuery]);
+    const sorted = [...result];
+    sorted.sort((a, b) => {
+      if (sortBy === "oldest") {
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      }
+      if (sortBy === "action") {
+        return (a.action_type || "").localeCompare(b.action_type || "");
+      }
+      if (sortBy === "actor") {
+        return (a.profiles?.username || "").localeCompare(b.profiles?.username || "");
+      }
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+    return sorted;
+  }, [logs, activeCategory, selectedActor, dateRange, searchQuery, sortBy]);
+
+  const hasFilters =
+    searchQuery.trim().length > 0 ||
+    selectedActor !== "all" ||
+    activeCategory !== "all" ||
+    dateRange !== "all";
+
+  const handleExportCsv = () => {
+    const header = ["Timestamp", "Actor", "Actor Role", "Action", "Target", "Reason"];
+    const rows = filteredLogs.map((l) => [
+      csvEscape(l.created_at),
+      csvEscape(l.profiles?.username || l.moderator_id),
+      csvEscape(l.profiles?.role || ""),
+      csvEscape(l.action_type),
+      csvEscape(l.target_profile?.username || l.target_user_id || ""),
+      csvEscape(l.reason || ""),
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    triggerHaptic("light");
+  };
 
   return (
-    <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 animate-fade-in flex flex-col gap-4 max-w-6xl mx-auto w-full">
+    <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 animate-fade-in flex flex-col gap-3.5 max-w-6xl mx-auto w-full">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border rounded-[6px] p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[6px] bg-[#2b2d31] border border-border flex items-center justify-center shrink-0 text-primary">
-            <GiScrollUnfurled className="w-5 h-5 text-primary" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border rounded-[8px] p-4">
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[15px] font-bold text-foreground tracking-tight">
+              Audit Log
+            </h2>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-popover border border-border text-muted-foreground tabular-nums">
+              {hasFilters ? `${filteredLogs.length} / ${logs.length}` : `${logs.length} entries`}
+            </span>
           </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[16px] font-bold text-foreground tracking-tight">
-                Audit Log Stream
-              </h2>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-[3px] bg-[#2b2d31] border border-border text-muted-foreground">
-                {logs.length} entries
-              </span>
-            </div>
-            <p className="text-[12px] text-muted-foreground mt-0.5">
-              Discord-standard tamper-evident moderation record and clearance trail.
-            </p>
-          </div>
+          <p className="text-[12px] text-muted-foreground mt-0.5">
+            Full moderation and role-change history.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-64">
-            <GiMagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative flex-1 sm:w-60 min-w-[160px]">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
             <input
               id="admin-audit-search-input"
               name="admin_audit_search"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by actor, target, or action…"
-              aria-label="Filter audit log by actor, target, or action"
-              className="w-full h-8 pl-8 pr-2.5 bg-input border border-border rounded-[4px] text-[12px] font-mono text-foreground focus:border-primary outline-none"
+              placeholder="Actor, target, action, reason..."
+              aria-label="Filter audit log"
+              className="w-full h-8 pl-8 pr-7 bg-input border border-border rounded-[5px] text-[12px] font-mono text-foreground placeholder:text-muted-foreground focus:border-border-strong outline-none"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredLogs.length === 0}
+            className="h-8 px-2.5 rounded-[5px] bg-popover hover:bg-accent border border-border text-[11px] font-mono text-foreground flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+            title="Export filtered logs to CSV"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">CSV</span>
+          </button>
 
           <button
             type="button"
@@ -175,120 +258,163 @@ export function AuditStreamTab({
               triggerHaptic("light");
               onRefresh();
             }}
-            className="h-8 px-3 rounded-[4px] bg-[#2b2d31] hover:bg-[#35373c] border border-border text-[11px] font-mono text-foreground flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            className="h-8 px-2.5 rounded-[5px] bg-popover hover:bg-accent border border-border text-[11px] font-mono text-foreground flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             title="Refresh logs"
           >
-            <GiCycle className="w-3.5 h-3.5" />
+            <RefreshCw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
       </div>
 
-      {/* Category Filter & Control Toolbar */}
-      <div className="bg-card border border-border rounded-[6px] p-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {CATEGORY_FILTERS.map((cat) => {
-            const count = categoryCounts[cat.id] ?? 0;
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  triggerHaptic("light");
-                  setActiveCategory(cat.id);
-                }}
-                className={`h-8 px-3 rounded-[4px] text-[12px] font-medium transition-colors duration-150 cursor-pointer shrink-0 border flex items-center gap-2 ${
-                  isActive
-                    ? "bg-[#5865F2] text-white font-bold border-[#4752C4] shadow-sm"
-                    : "bg-[#2b2d31] text-[#dbdee1] hover:text-white border-[#383a40] hover:bg-[#35373c]"
-                }`}
-              >
-                <span>{cat.label}</span>
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded font-semibold ${
+      {/* Category, Date, Actor & Sort Toolbar */}
+      <div className="bg-card border border-border rounded-[8px] p-2.5 flex flex-col gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {CATEGORY_FILTERS.map((cat) => {
+              const count = categoryCounts[cat.id] ?? 0;
+              const isActive = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setActiveCategory(cat.id);
+                  }}
+                  className={`h-7 px-2.5 rounded-[5px] text-[11.5px] font-medium transition-colors cursor-pointer shrink-0 border flex items-center gap-1.5 ${
                     isActive
-                      ? "bg-black/30 text-white"
-                      : "bg-[#1e1f22] text-[#949ba4]"
+                      ? "bg-primary text-primary-foreground border-primary font-semibold"
+                      : "bg-popover/60 text-muted-foreground hover:text-foreground border-border hover:bg-accent"
                   }`}
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {uniqueActors.length > 0 && (
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[11px] font-mono text-muted-foreground whitespace-nowrap">
-              Filter by User:
-            </span>
-            <select
-              value={selectedActor}
-              onChange={(e) => {
-                triggerHaptic("light");
-                setSelectedActor(e.target.value);
-              }}
-              className="h-8 px-2.5 rounded-[4px] bg-[#2b2d31] text-[#dbdee1] border border-[#383a40] text-[11px] font-mono outline-none focus:border-[#5865F2] cursor-pointer"
-            >
-              <option value="all" className="bg-[#1e1f22] text-foreground">
-                All Users ({uniqueActors.length})
-              </option>
-              {uniqueActors.map((actor) => (
-                <option
-                  key={actor.id}
-                  value={actor.id}
-                  className="bg-[#1e1f22] text-foreground"
-                >
-                  @{actor.username} {actor.role ? `(${actor.role.toUpperCase()})` : ""}
-                </option>
-              ))}
-            </select>
+                  <span>{cat.label}</span>
+                  <span
+                    className={`text-[10px] font-mono px-1 rounded tabular-nums ${
+                      isActive
+                        ? "bg-primary-foreground/15 text-primary-foreground"
+                        : "bg-card text-muted-foreground"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </div>
 
-      {/* Audit Log Entries List */}
-      <div className="bg-card border border-border rounded-[6px] p-3 flex flex-col gap-2">
-        {filteredLogs.length === 0 ? (
-          <div className="p-10 text-center flex flex-col items-center justify-center gap-2 text-muted-foreground bg-input/40 rounded-[5px] border border-border">
-            <GiScrollUnfurled className="w-8 h-8 opacity-40" />
-            <span className="text-[12px] font-mono">
-              {searchQuery || selectedActor !== "all" || activeCategory !== "all"
-                ? "No audit logs match your active filter criteria."
-                : "No audit logs recorded."}
-            </span>
-            {(searchQuery || selectedActor !== "all" || activeCategory !== "all") && (
+          <div className="flex items-center gap-1">
+            {DATE_RANGES.map((r) => (
               <button
+                key={r.id}
                 type="button"
                 onClick={() => {
                   triggerHaptic("light");
-                  setActiveCategory("all");
-                  setSelectedActor("all");
-                  setSearchQuery("");
+                  setDateRange(r.id);
                 }}
-                className="mt-2 h-7 px-3 rounded-[3px] bg-[#2b2d31] hover:bg-[#35373c] border border-border text-[11px] font-mono text-[#dbdee1] cursor-pointer"
+                className={`h-7 px-2 rounded-[5px] text-[11px] font-mono border cursor-pointer transition-colors ${
+                  dateRange === r.id
+                    ? "bg-accent text-foreground border-border-strong font-semibold"
+                    : "bg-transparent text-muted-foreground border-transparent hover:bg-popover hover:text-foreground"
+                }`}
               >
-                Clear Filters
+                {r.label}
               </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/70">
+          <div className="flex items-center gap-2 flex-wrap">
+            {uniqueActors.length > 0 && (
+              <select
+                value={selectedActor}
+                onChange={(e) => {
+                  triggerHaptic("light");
+                  setSelectedActor(e.target.value);
+                }}
+                aria-label="Filter by staff member"
+                className="h-7 px-2 rounded-[5px] bg-input text-foreground border border-border text-[11px] font-mono outline-none focus:border-border-strong cursor-pointer"
+              >
+                <option value="all" className="bg-popover text-foreground">
+                  All staff ({uniqueActors.length})
+                </option>
+                {uniqueActors.map((actor) => (
+                  <option
+                    key={actor.id}
+                    value={actor.id}
+                    className="bg-popover text-foreground"
+                  >
+                    @{actor.username}
+                  </option>
+                ))}
+              </select>
             )}
+
+            <div className="flex items-center gap-1.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as LogSort)}
+                aria-label="Sort audit logs"
+                className="h-7 px-2 rounded-[5px] bg-input text-foreground border border-border text-[11px] font-mono outline-none focus:border-border-strong cursor-pointer"
+              >
+                <option value="newest" className="bg-popover text-foreground">
+                  Newest first
+                </option>
+                <option value="oldest" className="bg-popover text-foreground">
+                  Oldest first
+                </option>
+                <option value="action" className="bg-popover text-foreground">
+                  Action A → Z
+                </option>
+                <option value="actor" className="bg-popover text-foreground">
+                  Actor A → Z
+                </option>
+              </select>
+            </div>
+          </div>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setActiveCategory("all");
+                setSelectedActor("all");
+                setDateRange("all");
+                setSearchQuery("");
+              }}
+              className="h-7 px-2.5 rounded-[5px] bg-popover hover:bg-accent border border-border text-[11px] font-mono text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Audit Log Entries */}
+      <div className="bg-card border border-border rounded-[8px] overflow-hidden divide-y divide-border">
+        {filteredLogs.length === 0 ? (
+          <div className="p-10 text-center flex flex-col items-center justify-center gap-2 text-muted-foreground">
+            <span className="text-[12px] font-mono">
+              {hasFilters ? "No audit logs match the current filters." : "No audit logs recorded."}
+            </span>
           </div>
         ) : (
           filteredLogs.map((log) => {
             const dateObj = new Date(log.created_at);
-            const timeStr = dateObj.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            });
-            const dateStr = dateObj.toLocaleDateString([], {
+            const fullStamp = `${dateObj.toLocaleDateString([], {
               month: "short",
               day: "numeric",
               year: "numeric",
-            });
+            })} ${dateObj.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            })}`;
 
-            const actorUsername = log.profiles?.username || "Staff Member";
+            const actorUsername = log.profiles?.username || "Staff";
             const actorRole = log.profiles?.role || "staff";
             const targetUsername = log.target_profile?.username;
             const targetRole = log.target_profile?.role;
@@ -296,82 +422,67 @@ export function AuditStreamTab({
             return (
               <div
                 key={log.id}
-                className="p-3 rounded-[5px] bg-[#1e1f22] border border-border flex flex-col gap-2 font-sans hover:border-[#3f4147] transition-colors"
+                className="px-3.5 py-3 flex flex-col gap-1.5 hover:bg-accent/35 transition-colors"
               >
-                {/* Top Row: Actor, Action, Timestamp */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <UserAvatar
-                      avatarUrl={log.profiles?.avatar_url}
-                      username={actorUsername}
-                      className="w-7 h-7 rounded-full shrink-0 border border-border"
-                    />
-
-                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className="text-[13px] font-bold text-foreground truncate">
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => log.moderator_id && onInspectUser(log.moderator_id)}
+                      className="flex items-center gap-1.5 hover:underline cursor-pointer min-w-0"
+                    >
+                      <UserAvatar
+                        avatarUrl={log.profiles?.avatar_url}
+                        username={actorUsername}
+                        className="w-6 h-6 rounded-full shrink-0 border border-border"
+                      />
+                      <span className="text-[12.5px] font-semibold text-foreground truncate">
                         {actorUsername}
                       </span>
+                    </button>
+                    <DiscordRolePill name={actorRole} size="xs" />
 
-                      <DiscordRolePill name={actorRole} size="sm" />
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] border text-[10px] font-mono font-semibold ${getActionToneClass(
+                        log.action_type
+                      )}`}
+                    >
+                      {log.action_type}
+                    </span>
 
-                      <span className="text-muted-foreground text-[12px]">
-                        performed
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#2b2d31] border border-border text-[11px] font-mono font-bold text-primary">
-                        {getActionIcon(log.action_type)}
-                        <span>{log.action_type}</span>
-                      </span>
-                    </div>
+                    {targetUsername && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          log.target_user_id && onInspectUser(log.target_user_id)
+                        }
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-popover hover:bg-accent border border-border text-[11px] cursor-pointer transition-colors"
+                      >
+                        <span className="text-muted-foreground">→</span>
+                        <span className="font-semibold text-foreground">
+                          @{targetUsername}
+                        </span>
+                        {targetRole && <DiscordRolePill name={targetRole} size="xs" />}
+                      </button>
+                    )}
                   </div>
 
-                  <span className="text-[10px] font-mono text-muted-foreground shrink-0 sm:text-right">
-                    {dateStr} at {timeStr}
+                  <span
+                    title={fullStamp}
+                    className="text-[10.5px] font-mono text-muted-foreground shrink-0 tabular-nums"
+                  >
+                    {formatRelative(log.created_at)} · {dateObj.toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </span>
                 </div>
 
-                {/* Target & Reason Detail Row */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pl-9">
-                  <div className="flex items-center gap-2 flex-wrap min-w-0">
-                    {targetUsername && (
-                      <div className="flex items-center gap-1.5 bg-[#2b2d31] px-2 py-1 rounded-[4px] border border-border">
-                        <UserAvatar
-                          avatarUrl={log.target_profile?.avatar_url}
-                          username={targetUsername}
-                          className="w-4 h-4 rounded-full border border-border"
-                        />
-                        <span className="text-[11px] text-muted-foreground">
-                          Target:
-                        </span>
-                        <span className="text-[11px] font-bold text-foreground">
-                          @{targetUsername}
-                        </span>
-                        {targetRole && (
-                          <DiscordRolePill name={targetRole} size="sm" />
-                        )}
-                      </div>
-                    )}
-
-                    {log.reason && (
-                      <div className="text-[11.5px] text-[#dbdee1] italic bg-[#2b2d31]/60 px-2.5 py-1 rounded-[4px] border border-border/80">
-                        &ldquo;{log.reason}&rdquo;
-                      </div>
-                    )}
+                {log.reason && (
+                  <div className="pl-8 text-[12px] text-muted-foreground break-words">
+                    Reason: <span className="text-foreground/90">{log.reason}</span>
                   </div>
-
-                  {log.target_user_id && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic("light");
-                        onInspectUser(log.target_user_id!);
-                      }}
-                      className="h-6 px-2.5 rounded-[3px] bg-[#2b2d31] hover:bg-[#35373c] border border-border text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer self-start sm:self-auto shrink-0"
-                    >
-                      Inspect Member
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             );
           })

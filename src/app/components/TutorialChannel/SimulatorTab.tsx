@@ -157,7 +157,7 @@ const TradingTerminalUnitTile = ({
           <span className="text-[11px] font-mono text-muted-foreground">
             {qty > 1
               ? `${(unit.value as number).toLocaleString()} each`
-              : "Base Market Rate"}
+              : "Listed Value"}
           </span>
         </div>
 
@@ -374,7 +374,7 @@ export function SimulatorTab() {
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-3.5 game-chamfer-sm bg-popover/60 border-2 border-border border-l-[4px] border-l-[#22c55e] flex flex-col gap-1">
+              <div className="p-3.5 rounded-[8px] bg-popover/60 border border-[#22c55e]/35 flex flex-col gap-1">
                 <span className="text-[11px] font-black italic text-[#22c55e] uppercase tracking-wider">
                   Accept Trade
                 </span>
@@ -382,7 +382,7 @@ export function SimulatorTab() {
                   Net value gain or acquiring liquid, rising assets.
                 </span>
               </div>
-              <div className="p-3.5 game-chamfer-sm bg-popover/60 border-2 border-border flex flex-col gap-1">
+              <div className="p-3.5 rounded-[8px] bg-popover/60 border border-border flex flex-col gap-1">
                 <span className="text-[11px] font-black italic text-foreground uppercase tracking-wider">
                   Decline Offer
                 </span>
@@ -390,12 +390,12 @@ export function SimulatorTab() {
                   Downgrade in value, illiquid swap, or dropping assets.
                 </span>
               </div>
-              <div className="p-3.5 game-chamfer-sm bg-popover/60 border-2 border-border border-l-[4px] border-l-[#ef4444] flex flex-col gap-1">
+              <div className="p-3.5 rounded-[8px] bg-popover/60 border border-[#ef4444]/35 flex flex-col gap-1">
                 <span className="text-[11px] font-black italic text-[#ef4444] uppercase tracking-wider">
                   Call Scam
                 </span>
                 <span className="text-[11.5px] text-muted-foreground leading-snug">
-                  Manipulated tags, fake inflated volume, or predatory baits.
+                  Manipulated tags, fake hype, or bait offers.
                 </span>
               </div>
             </div>
@@ -404,9 +404,9 @@ export function SimulatorTab() {
               <button
                 type="button"
                 onClick={startSimulator}
-                className="game-skew game-sheen w-full sm:w-auto px-7 py-3 bg-primary text-primary-foreground border-2 border-white/25 font-black italic text-[13px] uppercase tracking-wider hover:brightness-110 transition-[filter] flex items-center justify-center gap-2 cursor-pointer"
+                className="game-skew game-sheen w-full sm:w-auto px-7 py-3 bg-primary text-primary-foreground border border-primary font-black italic text-[13px] uppercase tracking-wider hover:brightness-110 transition-[filter] flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span className="game-unskew flex items-center gap-2 game-text-outline">
+                <span className="game-unskew flex items-center gap-2">
                   Start Drills <IconArrowRight className="w-4 h-4" />
                 </span>
               </button>
@@ -426,7 +426,7 @@ export function SimulatorTab() {
 
   // Compute Risk Assessment badge
   let riskBadge = {
-    label: "FAIR VALUE EXCHANGE",
+    label: "FAIR TRADE",
     color: "bg-[#3b82f6]/15 border-[#3b82f6]/40 text-[#3b82f6]",
   };
 
@@ -436,22 +436,22 @@ export function SimulatorTab() {
 
   if (getStatus === "manipulated" || scenario.correct === "SCAM") {
     riskBadge = {
-      label: "MANIPULATION TRAP",
+      label: "TRAP / BAIT",
       color: "bg-[#ef4444]/20 border-[#ef4444]/50 text-[#ef4444]",
     };
   } else if (getStatus === "dropping" || (getLiq === "low" && giveLiq === "high")) {
     riskBadge = {
-      label: "FALLING KNIFE / ILLIQUID",
+      label: "RISKY / HARD TO MOVE",
       color: "bg-[#f97316]/20 border-[#f97316]/50 text-[#f97316]",
     };
   } else if (deltaVal > 0 && scenario.forecast.st >= 0) {
     riskBadge = {
-      label: "FAVORABLE ARBITRAGE",
+      label: "GOOD TRADE",
       color: "bg-[#22c55e]/20 border-[#22c55e]/50 text-[#22c55e]",
     };
   } else if (deltaVal < 0) {
     riskBadge = {
-      label: "VALUE DOWNGRADE",
+      label: "VALUE LOSS",
       color: "bg-[#ef4444]/15 border-[#ef4444]/30 text-[#ef4444]",
     };
   }
@@ -547,7 +547,7 @@ export function SimulatorTab() {
             {/* Center: Live Spread & Value Delta */}
             <div className="flex flex-col items-center justify-center p-3.5 game-chamfer-sm bg-popover/70 border-2 border-border gap-2 text-center min-w-[170px]">
               <span className="text-[10px] font-black italic uppercase text-muted-foreground">
-                Net Value Spread
+                Value Difference
               </span>
 
               <div
@@ -570,8 +570,8 @@ export function SimulatorTab() {
                 </span>
               </span>
 
-              <div className="text-[10px] text-muted-foreground font-mono mt-1 pt-1.5 border-t-2 border-border w-full">
-                Liquidity: {giveLiq.toUpperCase()} ➔ {getLiq.toUpperCase()}
+              <div className="text-[10px] text-muted-foreground font-mono mt-1 pt-1.5 border-t border-border w-full">
+                Liquidity: {giveLiq.toUpperCase()} → {getLiq.toUpperCase()}
               </div>
             </div>
 

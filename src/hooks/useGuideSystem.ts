@@ -4,6 +4,10 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useTradeStore } from "../store/useTradeStore";
 import { useInventoryStore } from "../store/useInventoryStore";
 import { hasAcceptedCurrentLegalVersion } from "../data/legal";
+import {
+  getActiveWorkspaceUserId,
+  scheduleWorkspaceSync,
+} from "../lib/userWorkspaceSync";
 
 export type GuideType = "guest_tour" | "auth_tour" | "academy_grad" | null;
 
@@ -44,6 +48,32 @@ export function useGuideSystem({
     "astd_completed_guides",
     (v): v is Record<string, boolean> => typeof v === "object" && v !== null
   );
+
+  // Sync Academy checklist with per-account cloud workspace
+  const isHydratingGuidesRef = useRef(false);
+  useEffect(() => {
+    const handleWorkspaceGuides = (e: Event) => {
+      const detail = (e as CustomEvent<Record<string, boolean>>).detail;
+      if (!detail || typeof detail !== "object") return;
+      isHydratingGuidesRef.current = true;
+      setCompletedGuides(detail);
+      setTimeout(() => {
+        isHydratingGuidesRef.current = false;
+      }, 0);
+    };
+    window.addEventListener("workspace-guides-updated", handleWorkspaceGuides);
+    return () =>
+      window.removeEventListener(
+        "workspace-guides-updated",
+        handleWorkspaceGuides
+      );
+  }, [setCompletedGuides]);
+
+  useEffect(() => {
+    if (isHydratingGuidesRef.current) return;
+    if (!getActiveWorkspaceUserId()) return;
+    scheduleWorkspaceSync({ completed_guides: completedGuides });
+  }, [completedGuides]);
 
   // App-level one-way latch for Academy checklist tasks (also latches existing live state on first load)
   useEffect(() => {

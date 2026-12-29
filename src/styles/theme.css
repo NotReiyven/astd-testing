@@ -1,230 +1,234 @@
 @custom-variant dark (&:is(.dark *));
 
-:root, [data-theme="dark"] {
-  /* Vercel-Inspired Dark Mode */
+/* ========================================================
+   ASTD VALUE LIST — PRECISION COLLECTOR WORKSTATION TOKENS
+   Typography: Inter (UI) · JetBrains Mono (Data) · Luckiest Guy (Display/Brand)
+   ======================================================== */
+
+:root {
   --font-size: 14px;
-  --font-sans: 'Luckiest Guy', cursive, sans-serif;
-  --font-mono: 'Luckiest Guy', cursive, monospace;
-
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  
-  --card: #171717;
-  --card-foreground: #ededed;
-  
-  --popover: #1a1a1a;
-  --popover-foreground: #ededed;
-  
-  --primary: #7289da; /* Blurple */
-  --primary-foreground: #ffffff;
-  
-  --secondary: #2a2a2a;
-  --secondary-foreground: #ededed;
-  
-  --muted: #222222;
-  --muted-foreground: #a1a1a1;
-  
-  --accent: #2a2a2a;
-  --accent-foreground: #ededed;
-  
-  --destructive: #ee0000;
-  --destructive-foreground: #ffffff;
-
-  --success: #23a559; /* Green for success */
-  --success-foreground: #ffffff;
-  
-  --warning: #f5a623; /* Yellow for warnings */
-  --warning-foreground: #171717;
-  
-  --info: #0070f3;
-  --info-foreground: #ffffff;
-  
-  --border: #333333;
-  --input: #171717;
-  --input-background: #171717;
-  --switch-background: #333333;
-  --ring: #5865F2;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Luckiest Guy', cursive, 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-baseline-offset: 0px;
 
   --radius: 8px;
-
-  /* Centralized Theme-Aware Scrollbar & Slider Variables */
-  color-scheme: dark;
-  --scrollbar-track: rgba(0, 0, 0, 0.2);
-  --scrollbar-thumb: #2e2e2e;
-  --scrollbar-thumb-hover: #454545;
-  --scrollbar-thumb-active: #5c5c5c;
-
-  --slider-track: #262626;
-  --slider-fill: #7289da;
-  --slider-thumb: #7289da;
-  --slider-thumb-hover: #8298e8;
-  --slider-focus-ring: rgba(114, 137, 218, 0.45);
 }
 
+/* --------------------------------------------------------
+   DARK THEME — VERCEL MONOCHROME (DEFAULT)
+   -------------------------------------------------------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #000000;
+  --sidebar: #0a0a0a;
+  --foreground: #ededed;
+
+  --card: #0a0a0a;
+  --card-foreground: #ededed;
+  --card-elevated: #111111;
+
+  --popover: #111111;
+  --popover-foreground: #ededed;
+
+  --primary: #ededed;
+  --primary-foreground: #000000;
+
+  --secondary: #171717;
+  --secondary-foreground: #d4d4d4;
+
+  --muted: #171717;
+  --muted-foreground: #a1a1a1;
+
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+
+  --give: #f59e0b;
+  --give-foreground: #14100a;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --success: #22c55e;
+  --success-foreground: #ffffff;
+
+  --warning: #f59e0b;
+  --warning-foreground: #14100a;
+
+  --info: #38bdf8;
+  --info-foreground: #082032;
+
+  --border: #262626;
+  --border-strong: #3a3a3a;
+  --input: #0a0a0a;
+  --input-background: #0a0a0a;
+  --switch-background: #2e2e2e;
+  --ring: #ededed;
+
+  /* Centralized Theme-Aware Scrollbar & Slider Variables */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #2e2e2e;
+  --scrollbar-thumb-hover: #404040;
+  --scrollbar-thumb-active: #525252;
+
+  --slider-track: #262626;
+  --slider-fill: #ededed;
+  --slider-thumb: #ededed;
+  --slider-thumb-hover: #ffffff;
+  --slider-focus-ring: rgba(255, 255, 255, 0.3);
+
+  /* Architectural Canvas Background Tokens */
+  --surface-dot: rgba(255, 255, 255, 0.085);
+  --surface-line: rgba(255, 255, 255, 0.04);
+  --surface-spotlight: rgba(255, 255, 255, 0.055);
+  --surface-diag: rgba(255, 255, 255, 0.028);
+}
+
+/* --------------------------------------------------------
+   LIGHT THEME — CRISP DAYLIGHT
+   -------------------------------------------------------- */
 [data-theme="light"] {
-  /* Vercel-Inspired Light Mode (DESIGN.MD) */
   color-scheme: light;
-  --background: #fafafa;
-  --foreground: #171717;
-  
+
+  --background: #f7f8fa;
+  --sidebar: #f1f3f6;
+  --foreground: #111318;
+
   --card: #ffffff;
-  --card-foreground: #171717;
-  
+  --card-foreground: #111318;
+  --card-elevated: #ffffff;
+
   --popover: #ffffff;
-  --popover-foreground: #171717;
-  
-  --primary: #5865F2; /* Discord Blurple */
+  --popover-foreground: #111318;
+
+  --primary: #4f5ce6;
   --primary-foreground: #ffffff;
-  
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  
-  --muted: #f4f4f5;
-  --muted-foreground: #52525b; /* 7.0:1 contrast on #ffffff, WCAG AAA */
-  
-  --accent: #e4e4e7;
-  --accent-foreground: #18181b;
-  
+
+  --secondary: #eef0f4;
+  --secondary-foreground: #374151;
+
+  --muted: #eef0f4;
+  --muted-foreground: #5b6475;
+
+  --accent: #e5e8f0;
+  --accent-foreground: #111318;
+
+  --give: #d97706;
+  --give-foreground: #ffffff;
+
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+
+  --info: #0284c7;
+  --info-foreground: #ffffff;
+
+  --border: #e2e5ec;
+  --border-strong: #cbd2df;
+  --input: #ffffff;
+  --input-background: #ffffff;
+  --switch-background: #d5dbe6;
+  --ring: #4f5ce6;
+
+  /* Centralized Theme-Aware Scrollbar & Slider Variables */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #cfd5e0;
+  --scrollbar-thumb-hover: #aeb7c7;
+  --scrollbar-thumb-active: #8a95a8;
+
+  --slider-track: #e2e5ec;
+  --slider-fill: #4f5ce6;
+  --slider-thumb: #4f5ce6;
+  --slider-thumb-hover: #434fd4;
+  --slider-focus-ring: rgba(79, 92, 230, 0.35);
+
+  /* Architectural Canvas Background Tokens */
+  --surface-dot: rgba(15, 23, 42, 0.075);
+  --surface-line: rgba(15, 23, 42, 0.045);
+  --surface-spotlight: rgba(255, 255, 255, 0.65);
+  --surface-diag: rgba(15, 23, 42, 0.032);
+}
+
+/* --------------------------------------------------------
+   DISCORD THEME — PRESERVED SLATE MODE
+   -------------------------------------------------------- */
+[data-theme="discord"] {
+  color-scheme: dark;
+
+  --background: #313338;
+  --sidebar: #2b2d31;
+  --foreground: #f2f3f5;
+
+  --card: #2b2d31;
+  --card-foreground: #f2f3f5;
+  --card-elevated: #35373c;
+
+  --popover: #1e1f22;
+  --popover-foreground: #f2f3f5;
+
+  --primary: #5865f2;
+  --primary-foreground: #ffffff;
+
+  --secondary: #3f4147;
+  --secondary-foreground: #dbdee1;
+
+  --muted: #3f4147;
+  --muted-foreground: #b5bac1;
+
+  --accent: #4752c4;
+  --accent-foreground: #ffffff;
+
+  --give: #faa61a;
+  --give-foreground: #14100a;
+
   --destructive: #da373c;
   --destructive-foreground: #ffffff;
 
   --success: #23a559;
   --success-foreground: #ffffff;
-  
-  --warning: #f5a623;
-  --warning-foreground: #18181b;
-  
-  --info: #0070f3;
-  --info-foreground: #ffffff;
-  
-  --border: #e4e4e7;
-  --input: #ffffff;
-  --input-background: #ffffff;
-  --switch-background: #e4e4e7;
-  --ring: #5865F2;
+
+  --warning: #faa61a;
+  --warning-foreground: #14100a;
+
+  --info: #00aff4;
+  --info-foreground: #082032;
+
+  --border: #3f4147;
+  --border-strong: #4e5058;
+  --input: #1e1f22;
+  --input-background: #1e1f22;
+  --switch-background: #4e5058;
+  --ring: #5865f2;
 
   /* Centralized Theme-Aware Scrollbar & Slider Variables */
-  --scrollbar-track: rgba(0, 0, 0, 0.04);
-  --scrollbar-thumb: #d4d4d8;
-  --scrollbar-thumb-hover: #a1a1aa;
-  --scrollbar-thumb-active: #71717a;
-
-  --slider-track: #e4e4e7;
-  --slider-fill: #5865F2;
-  --slider-thumb: #5865F2;
-  --slider-thumb-hover: #4752c4;
-  --slider-focus-ring: rgba(88, 101, 242, 0.4);
-}
-
-[data-theme="discord"] {
-  /* Native Discord Palette */
-  --background: #313338;
-  --foreground: #F2F3F5;
-  
-  --card: #2B2D31;
-  --card-foreground: #F2F3F5;
-  
-  --popover: #1E1F22;
-  --popover-foreground: #F2F3F5;
-  
-  --primary: #7289da; /* Blurple */
-  --primary-foreground: #ffffff;
-  
-  --secondary: #3F4147;
-  --secondary-foreground: #F2F3F5;
-  
-  --muted: #3F4147;
-  --muted-foreground: #B5BAC1;
-  
-  --accent: #4752C4;
-  --accent-foreground: #ffffff;
-  
-  --destructive: #DA373C;
-  --destructive-foreground: #ffffff;
-
-  --success: #23a559;
-  --success-foreground: #ffffff;
-  
-  --warning: #FAA61A;
-  --warning-foreground: #ffffff;
-  
-  --info: #00AFF4;
-  --info-foreground: #ffffff;
-  
-  --border: #1E1F22;
-  --input: #1E1F22;
-  --input-background: #1E1F22;
-  --switch-background: #1E1F22;
-  --ring: #5865F2;
-
-  /* Centralized Theme-Aware Scrollbar & Slider Variables */
-  color-scheme: dark;
-  --scrollbar-track: rgba(0, 0, 0, 0.2);
+  --scrollbar-track: transparent;
   --scrollbar-thumb: #1a1b1e;
   --scrollbar-thumb-hover: #111214;
   --scrollbar-thumb-active: #0c0d0e;
 
   --slider-track: #4e5058;
-  --slider-fill: #5865F2;
-  --slider-thumb: #5865F2;
+  --slider-fill: #5865f2;
+  --slider-thumb: #5865f2;
   --slider-thumb-hover: #4752c4;
   --slider-focus-ring: rgba(88, 101, 242, 0.45);
-}
 
-:root {
-  --font-size: 14px;
-  --font-sans: 'Luckiest Guy', cursive, sans-serif;
-  --font-mono: 'Luckiest Guy', cursive, monospace;
-  --font-baseline-offset: -1px;
-}
-
-[data-font="luckiest-guy"] {
-  --font-sans: 'Luckiest Guy', cursive, sans-serif;
-  --font-mono: 'Luckiest Guy', cursive, monospace;
-  --font-baseline-offset: -1px;
-}
-
-[data-font="luckiest-guy"] *,
-[data-font="luckiest-guy"] *::before,
-[data-font="luckiest-guy"] *::after {
-  font-weight: 400 !important;
-  font-synthesis: none !important;
-  text-shadow: none !important;
-}
-
-[data-font="luckiest-guy"] body {
-  letter-spacing: 0.03em;
-}
-
-[data-font="lilita-one"],
-[data-font="oxanium"],
-[data-font="geist"],
-[data-font="ataria"] {
-  --font-sans: 'Lilita One', cursive, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  --font-baseline-offset: 0px;
-}
-
-[data-font="russo-one"],
-[data-font="space-grotesk"],
-[data-font="inter"],
-[data-font="gears-of-battle"] {
-  --font-sans: 'Russo One', sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  --font-baseline-offset: 0px;
-}
-
-[data-font="rubik-dirt"],
-[data-font="jetbrains-mono"],
-[data-font="mono"],
-[data-font="gamedone"] {
-  --font-sans: 'Rubik Dirt', cursive, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  --font-baseline-offset: 0px;
+  /* Architectural Canvas Background Tokens */
+  --surface-dot: rgba(255, 255, 255, 0.05);
+  --surface-line: rgba(255, 255, 255, 0.028);
+  --surface-spotlight: rgba(255, 255, 255, 0.04);
+  --surface-diag: rgba(255, 255, 255, 0.02);
 }
 
 @theme inline {
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --font-mono: var(--font-mono);
 
   --font-weight-thin: 100;
@@ -246,10 +250,12 @@
   --tracking-widest: 0.08em;
 
   --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
   --color-foreground: var(--foreground);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-card-elevated: var(--card-elevated);
 
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -266,6 +272,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
 
+  --color-give: var(--give);
+  --color-give-foreground: var(--give-foreground);
+
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
 
@@ -279,6 +288,7 @@
   --color-info-foreground: var(--info-foreground);
 
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);
@@ -294,32 +304,34 @@
   --color-slider-thumb: var(--slider-thumb);
   --color-slider-thumb-hover: var(--slider-thumb-hover);
 
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
 
   /* Centralized Text Sizes */
   --text-xs: 12px;
   --text-xs--line-height: 16px;
-  
+
   --text-sm: 14px;
   --text-sm--line-height: 20px;
-  
+
   --text-base: 16px;
   --text-base--line-height: 24px;
-  
+
   --text-lg: 18px;
   --text-lg--line-height: 28px;
-  
+
   --text-xl: 20px;
   --text-xl--line-height: 28px;
-  
+
   --text-2xl: 24px;
   --text-2xl--line-height: 32px;
 }
 
-html, body {
+html,
+body {
   font-family: var(--font-sans);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
@@ -327,11 +339,18 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
+/* Intentional Display Font Role: Luckiest Guy locked to single native weight */
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+
 /* ========================================================
-   GLOBAL THEME-AWARE SCROLLBAR STYLING
+   GLOBAL THEME-AWARE SCROLLBAR STYLING (Single Source of Truth)
    ======================================================== */
 
-/* Standard Firefox & Modern CSS Scrollbars Level 1 */
 html,
 body,
 * {
@@ -339,7 +358,6 @@ body,
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-/* WebKit & Blink Browsers (Chrome, Edge, Safari, Opera, Brave) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -352,7 +370,6 @@ body,
 ::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
-  border: 1px solid var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -367,7 +384,6 @@ body,
   background: transparent;
 }
 
-/* Specificity support for .custom-scrollbar utility classes */
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -385,7 +401,6 @@ body,
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
-  border: 1px solid var(--scrollbar-track);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
@@ -426,19 +441,16 @@ input[type="range"] {
   transition: opacity 0.15s ease;
 }
 
-/* Keyboard focus state */
 input[type="range"]:focus-visible {
   outline: 2px solid var(--slider-focus-ring);
   outline-offset: 2px;
 }
 
-/* Disabled state */
 input[type="range"]:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
 
-/* WebKit/Blink Track */
 input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
   height: 100%;
@@ -448,7 +460,6 @@ input[type="range"]::-webkit-slider-runnable-track {
   cursor: pointer;
 }
 
-/* WebKit/Blink Thumb */
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -456,15 +467,15 @@ input[type="range"]::-webkit-slider-thumb {
   height: 16px;
   border-radius: 50%;
   background-color: var(--slider-thumb);
-  border: 2px solid var(--card, #171717);
+  border: 2px solid var(--card, #0a0a0a);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  margin-top: -5px; /* Centers 16px thumb on standard 6px input */
+  margin-top: -5px;
   transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input[type="range"].h-3::-webkit-slider-thumb {
-  margin-top: -2px; /* (12px track - 16px thumb) / 2 = -2px for h-3 inputs */
+  margin-top: -2px;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
@@ -485,7 +496,6 @@ input[type="range"]:disabled::-webkit-slider-thumb {
   box-shadow: none;
 }
 
-/* Firefox Track */
 input[type="range"]::-moz-range-track {
   width: 100%;
   height: 6px;
@@ -495,20 +505,18 @@ input[type="range"]::-moz-range-track {
   cursor: pointer;
 }
 
-/* Firefox Filled Portion */
 input[type="range"]::-moz-range-progress {
   height: 6px;
   background-color: var(--slider-fill);
   border-radius: 9999px;
 }
 
-/* Firefox Thumb */
 input[type="range"]::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background-color: var(--slider-thumb);
-  border: 2px solid var(--card, #171717);
+  border: 2px solid var(--card, #0a0a0a);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;

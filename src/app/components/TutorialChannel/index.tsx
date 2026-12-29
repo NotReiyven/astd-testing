@@ -34,7 +34,7 @@ export function TutorialChannel({
   };
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-background text-foreground">
+    <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-canvas-diagonal text-foreground">
       <style>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }

@@ -33,7 +33,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "w-full flex flex-col items-center justify-center text-center rounded-[8px] border border-dashed border-border bg-card/50",
+        "w-full flex flex-col items-center justify-center text-center rounded-[10px] border border-border bg-card/70",
         compact ? "px-4 py-6 gap-2.5" : "px-6 py-12 gap-3.5",
         className
       )}
@@ -46,14 +46,14 @@ export function EmptyState({
       {icon && (
         <div
           aria-hidden="true"
-          className="w-10 h-10 rounded-[6px] bg-secondary border border-border flex items-center justify-center text-muted-foreground shrink-0"
+          className="w-10 h-10 rounded-[8px] bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0"
         >
           {icon}
         </div>
       )}
 
       <div className="max-w-[420px] space-y-1">
-        <h3 className="text-[15px] font-extrabold text-foreground tracking-tight">
+        <h3 className="text-[15px] font-semibold text-foreground tracking-[-0.01em]">
           {title}
         </h3>
         {description && (

@@ -1,6 +1,7 @@
 import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
+import { type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
+import { buttonVariants } from "./button";
 import {
   MOTION_DURATION_MS,
   MOTION_SCALE,
@@ -10,39 +11,9 @@ import {
 import type { AsyncActionStatus } from "../../../hooks/useAsyncAction";
 import { logger } from "../../../lib/logger";
 
-const asyncButtonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] text-sm font-bold outline-none select-none cursor-pointer touch-manipulation disabled:pointer-events-none disabled:opacity-55 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-  {
-    variants: {
-      variant: {
-        default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20",
-        destructive:
-          "bg-destructive text-white hover:bg-destructive/90 border border-destructive/30",
-        outline:
-          "border border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border",
-        ghost:
-          "text-foreground hover:bg-accent hover:text-accent-foreground",
-      },
-      size: {
-        default: "min-h-[36px] px-4 py-2 text-[13px]",
-        sm: "min-h-[30px] px-3 py-1.5 text-[12px] gap-1.5",
-        lg: "min-h-[42px] px-6 py-2.5 text-[14px]",
-        icon: "min-w-[36px] min-h-[36px] p-2",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-);
-
 export interface AsyncButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick">,
-    VariantProps<typeof asyncButtonVariants> {
+    VariantProps<typeof buttonVariants> {
   /** Click handler; if it returns a Promise, AsyncButton automatically manages loading/success/error states. */
   onClick?: (
     event: React.MouseEvent<HTMLButtonElement>
@@ -94,8 +65,7 @@ export const AsyncButton = React.forwardRef<
     }, []);
 
     const effectiveStatus: AsyncActionStatus =
-      externalStatus ??
-      (externalLoading ? "loading" : internalStatus);
+      externalStatus ?? (externalLoading ? "loading" : internalStatus);
     const isBusy = effectiveStatus === "loading";
 
     const handleClick = async (
@@ -157,12 +127,12 @@ export const AsyncButton = React.forwardRef<
         onPointerLeave={() => setIsPressed(false)}
         onPointerCancel={() => setIsPressed(false)}
         onClick={handleClick}
-        className={cn(asyncButtonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, className }))}
         style={{
           transform: reducedMotion ? undefined : `scale(${scaleValue})`,
           transition: reducedMotion
             ? MOTION_TRANSITION.fadeOnly
-            : MOTION_TRANSITION.buttonPress,
+            : `background-color 140ms ease, border-color 140ms ease, color 140ms ease, ${MOTION_TRANSITION.buttonPress}`,
           ...style,
         }}
         {...props}

@@ -32,6 +32,12 @@ interface AuthState {
 import { del as delIdb } from "idb-keyval";
 import { useToastStore } from "./useToastStore";
 import { useProfileStore } from "./useProfileStore";
+import { useTradeStore } from "./useTradeStore";
+import {
+  hydrateUserWorkspace,
+  clearActiveWorkspaceUser,
+} from "../lib/userWorkspaceSync";
+import { restoreSlangCache } from "../app/components/TradeAnalyzer/smartParser";
 import {
   sanitizeUsername,
   resolveSafeUsername,
@@ -177,6 +183,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await supabase.auth.signOut();
     clearLocalAuthCache();
+    const guestWorkspace = clearActiveWorkspaceUser();
+    useTradeStore.getState().hydrateAccountData({
+      presets: guestWorkspace.presets,
+      tradeJournal: guestWorkspace.trade_journal,
+      journalPublic: guestWorkspace.journal_public,
+    });
+    restoreSlangCache(guestWorkspace.slang_cache, { skipRemoteSync: true });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("workspace-guides-updated", {
+          detail: guestWorkspace.completed_guides,
+        })
+      );
+    }
     set({ session: null, profile: null });
     updateToast(toastId, {
       message: "Signed out. Continuing in Guest mode.",
@@ -349,10 +369,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           freshAvatar !== data.avatar_url
         ) {
           data.avatar_url = freshAvatar;
+          useProfileStore
+            .getState()
+            .updateLocalProfile(userId, { avatar_url: freshAvatar });
           void supabase
             .from("profiles")
             .update({ avatar_url: freshAvatar })
-            .eq("id", userId);
+            .eq("id", userId)
+            .then(({ error: avatarErr }) => {
+              if (avatarErr) {
+                logger.warn("ASTD-AUTH-007", "Failed to persist synced Discord avatar", {
+                  scope: "useAuthStore",
+                  action: "fetchProfile",
+                  metadata: { userId },
+                  error: avatarErr,
+                });
+              }
+            });
         }
       }
 
@@ -397,6 +430,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({ profile: data as UserProfile });
       useProfileStore.getState().seedProfile(data);
+
+      // Hydrate per-account workspace (Academy checklist, loadouts, slang, journal)
+      void hydrateUserWorkspace(userId).then((workspace) => {
+        if (get().profile?.id !== userId) return;
+        useTradeStore.getState().hydrateAccountData({
+          presets: workspace.presets,
+          tradeJournal: workspace.trade_journal,
+          journalPublic: workspace.journal_public,
+        });
+        restoreSlangCache(workspace.slang_cache, { skipRemoteSync: true });
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("workspace-guides-updated", {
+              detail: workspace.completed_guides,
+            })
+          );
+        }
+      });
 
       if (activeProfileChannel) {
         const prev = activeProfileChannel;

@@ -41,7 +41,7 @@ export function SyncBanner() {
       <div
         role="status"
         aria-live="polite"
-        className="bg-destructive/10 border-b border-destructive/20 px-4 py-2 flex items-center justify-center gap-2 text-[12px] font-medium text-destructive z-50 shrink-0 shadow-sm"
+        className="bg-destructive/12 border-b border-destructive/25 px-4 py-1.5 flex items-center justify-center gap-2 text-[12px] font-medium text-destructive z-40 shrink-0"
       >
         <svg
           aria-hidden="true"
@@ -58,10 +58,9 @@ export function SyncBanner() {
           />
         </svg>
         <span className="hidden sm:inline">
-          Offline Mode: Operating from local cache. Queued actions will sync
-          automatically when reconnected.
+          Offline mode: using local cache. Queued actions will sync automatically when reconnected.
         </span>
-        <span className="sm:hidden">Offline: Actions queued locally.</span>
+        <span className="sm:hidden">Offline: actions queued locally.</span>
       </div>
     );
   }
@@ -71,8 +70,14 @@ export function SyncBanner() {
   const cachedAge = formatCachedAge(lastUpdatedAt);
 
   const handleManualRetry = async () => {
-    const result: any = await refetch();
-    if (result?.isError) {
+    const result: unknown = await refetch();
+    const hasError =
+      typeof result === "object" &&
+      result !== null &&
+      "isError" in result &&
+      Boolean((result as { isError?: boolean }).isError);
+
+    if (hasError) {
       addToast(
         "Live market sync is still unreachable. Continuing with cached values.",
         "warning"
@@ -86,7 +91,7 @@ export function SyncBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="bg-popover border-b border-border px-4 py-1.5 flex flex-wrap items-center justify-center gap-2 text-[12px] font-medium text-foreground z-50 shrink-0 tabular-nums"
+      className="bg-card border-b border-border px-4 py-1.5 flex flex-wrap items-center justify-center gap-2 text-[12px] font-medium text-foreground z-40 shrink-0 tabular-nums"
     >
       {isSyncing ? (
         <>
@@ -116,9 +121,9 @@ export function SyncBanner() {
               />
             </g>
           </svg>
-          <span>Syncing live spreadsheet data…</span>
-          <span className="text-muted-foreground hidden sm:inline">
-            · Auto-syncs every 5&nbsp;min
+          <span>Syncing live market data…</span>
+          <span className="text-muted-foreground hidden sm:inline font-mono text-[11px]">
+            · Auto-syncs every 5 min
           </span>
         </>
       ) : (
@@ -147,17 +152,15 @@ export function SyncBanner() {
             {cachedAge ? ` (updated ${cachedAge})` : ""}.
           </span>
           <AsyncButton
-            size="sm"
+            size="xs"
             variant="outline"
             isLoading={isFetching}
             onClick={handleManualRetry}
-            className="min-h-[24px] h-6 px-2.5 py-0.5 text-[11px]"
           >
-            Retry Sync
+            Retry sync
           </AsyncButton>
         </>
       )}
     </div>
   );
 }
-

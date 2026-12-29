@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, memo, useMemo } from "react";
-import { createPortal } from "react-dom";
 import {
   GiShieldEchoes,
   GiHourglass,
@@ -14,7 +13,6 @@ import {
   GiAbacus,
   GiShare,
   GiCheckMark,
-  GiTrade,
 } from "react-icons/gi";
 import {
   useAdInteractionStore,
@@ -44,11 +42,9 @@ import {
   getTradeForecast,
   avgStat,
 } from "./TradeAnalyzer/summaryUtils";
-import { StatusIcon } from "./shared/Formatters";
 import { TradeCard, MasterUnit } from "../../types";
 import { safeOpenExternal } from "../../store/useExternalLinkStore";
 import { AsyncButton } from "./ui/AsyncButton";
-import { EmptyState } from "./ui/EmptyState";
 import { UserAvatar } from "./shared/UserAvatar";
 
 const MAX_COMMENT_LENGTH = 500;
@@ -63,9 +59,50 @@ function getTimeAgoShort(dateStr: string) {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-const TOOLTIP_WIDTH = 232;
+function formatExpiryShort(expiresAt: string) {
+  const diff = new Date(expiresAt).getTime() - Date.now();
+  if (Number.isNaN(diff) || diff <= 0) return "Expired";
+  const mins = Math.floor(diff / 60000);
+  const hours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    const remHours = hours % 24;
+    return `${days}d ${remHours}h left`;
+  }
+  if (hours > 0) return `${hours}h ${remMins}m left`;
+  return `${Math.max(1, remMins)}m left`;
+}
 
-const ItemTile = memo(
+function getSideLiquidity(items: TradeCard[], units: MasterUnit[]) {
+  if (items.length === 0) return { label: "-", score: null as number | null };
+  let weighted = 0;
+  let totalWeight = 0;
+  for (const item of items) {
+    const master = units.find((u) => u.id === item.id);
+    if (!master) continue;
+    const liq = String(master.liquidity || "Average").toLowerCase();
+    const score = liq.includes("high") ? 3 : liq.includes("low") ? 1 : 2;
+    const val = Math.max(1, getUnitConservativeValue(master)) * item.qty;
+    weighted += score * val;
+    totalWeight += val;
+  }
+  if (totalWeight <= 0) return { label: "-", score: null as number | null };
+  const avg = weighted / totalWeight;
+  if (avg >= 2.4) return { label: "High", score: avg };
+  if (avg <= 1.6) return { label: "Low", score: avg };
+  return { label: "Avg", score: avg };
+}
+
+function isOwnerChoiceUnit(master?: MasterUnit) {
+  return (
+    master?.value === "owner" ||
+    master?.valueDisplay === "Owner's Choice" ||
+    master?.valueDisplay === "O/C"
+  );
+}
+
+const TradeUnitRow = memo(
   ({
     item,
     ALL_UNITS,
@@ -75,29 +112,17 @@ const ItemTile = memo(
     ALL_UNITS: MasterUnit[];
     onInspectUnit: (unitId: string) => void;
   }) => {
-    const tileRef = useRef<HTMLButtonElement>(null);
-    const [tipPos, setTipPos] = useState<{
-      left: number;
-      top: number;
-      placeBelow: boolean;
-      arrowLeft: number;
-    } | null>(null);
-
     const master = ALL_UNITS.find((u) => u.id === item.id);
     const proxyUrl = master ? getProxyImage(master.id, master.imageUrl) : null;
+    const isOC = isOwnerChoiceUnit(master);
     const singleVal = master ? getUnitConservativeValue(master) : item.value;
-    const conservativeVal = singleVal * item.qty;
-    const rarity = master?.rarity ?? "N/A";
-    const liquidity = master?.liquidity || "Average";
-    const liqLower = String(liquidity).toLowerCase();
-    const liqColor = liqLower.includes("high")
-      ? "#23a559"
-      : liqLower.includes("low")
-      ? "#ef4444"
-      : "#FAA61A";
-    const liqShort = liqLower.includes("high")
+    const subtotal = singleVal * item.qty;
+
+    const rarity = master?.rarity ?? null;
+    const liqRaw = String(master?.liquidity || "Average").toLowerCase();
+    const liqLabel = liqRaw.includes("high")
       ? "High"
-      : liqLower.includes("low")
+      : liqRaw.includes("low")
       ? "Low"
       : "Avg";
 
@@ -105,200 +130,90 @@ const ItemTile = memo(
       ? GRID_STATUS_CFG[master.status as keyof typeof GRID_STATUS_CFG]
       : null;
 
-    const unitValDisplay =
-      master?.value === "owner" || master?.valueDisplay === "O/C"
-        ? "O/C"
-        : singleVal > 0
-        ? singleVal.toLocaleString()
-        : master?.valueDisplay || "N/A";
-
-    const updateTooltipPosition = () => {
-      const rect = tileRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const pad = 14;
-      const centerX = rect.left + rect.width / 2;
-      const idealLeft = centerX - TOOLTIP_WIDTH / 2;
-      const clampedLeft = Math.max(
-        pad,
-        Math.min(window.innerWidth - TOOLTIP_WIDTH - pad, idealLeft)
-      );
-      const arrowLeft = Math.max(
-        16,
-        Math.min(TOOLTIP_WIDTH - 16, centerX - clampedLeft)
-      );
-      const placeBelow = rect.top < 185;
-      const top = placeBelow ? rect.bottom + 8 : rect.top - 8;
-
-      setTipPos({ left: clampedLeft, top, placeBelow, arrowLeft });
-    };
-
-    useEffect(() => {
-      if (!tipPos) return;
-      const handleScrollOrResize = () => setTipPos(null);
-      window.addEventListener("scroll", handleScrollOrResize, true);
-      window.addEventListener("resize", handleScrollOrResize);
-      return () => {
-        window.removeEventListener("scroll", handleScrollOrResize, true);
-        window.removeEventListener("resize", handleScrollOrResize);
-      };
-    }, [tipPos]);
-
     return (
-      <>
-        <button
-          ref={tileRef}
-          type="button"
-          onClick={() => {
-            triggerHaptic("light");
-            setTipPos(null);
-            onInspectUnit(item.id);
-          }}
-          onMouseEnter={updateTooltipPosition}
-          onMouseLeave={() => setTipPos(null)}
-          onFocus={updateTooltipPosition}
-          onBlur={() => setTipPos(null)}
-          className="flex flex-col items-center gap-1.5 group relative cursor-pointer w-full min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[6px]"
-          aria-label={`Inspect ${item.name} history`}
-        >
-          <div className="relative w-full aspect-square rounded-[6px] bg-card border border-border group-hover:border-primary/80 flex items-center justify-center overflow-hidden shadow-sm transition-colors">
-            <div
-              className="absolute inset-0 flex items-center justify-center text-white font-black text-[12px] z-0"
-              style={getAvatarStyle(item.name)}
-            >
-              {getInitials(item.name)}
-            </div>
-            {proxyUrl && (
-              <img
-                src={proxyUrl}
-                alt={item.name}
-                className="absolute inset-0 w-full h-full object-cover z-10 bg-muted transition-transform duration-200 group-hover:scale-105"
-                style={{ objectPosition: "center 15%" }}
-                onError={(e) => handleImageError(e, item.id)}
-              />
-            )}
-
-            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 via-black/45 to-transparent z-20 pointer-events-none" />
-            <div className="absolute inset-x-1 bottom-1 z-30 flex items-center justify-between pointer-events-none">
-              <span className="text-[9.5px] font-black font-mono text-white/95 leading-none truncate drop-shadow tabular-nums">
-                {unitValDisplay}
-              </span>
-            </div>
-
-            {item.qty > 1 && (
-              <div className="absolute top-1 right-1 bg-background/95 text-foreground text-[9.5px] font-black px-1.5 py-0.5 rounded-[4px] z-30 border border-border leading-none font-mono shadow-sm tabular-nums">
-                ×{item.qty}
-              </div>
-            )}
+      <button
+        type="button"
+        onClick={() => {
+          triggerHaptic("light");
+          onInspectUnit(item.id);
+        }}
+        className="w-full text-left flex items-center gap-3 p-2 rounded-[5px] bg-card border border-border hover:border-border-strong hover:bg-accent/40 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-w-0"
+        aria-label={`Inspect ${item.name} price history`}
+      >
+        <div className="relative w-12 h-12 rounded-[4px] bg-muted border border-border overflow-hidden shrink-0">
+          <div
+            className="absolute inset-0 flex items-center justify-center text-white font-bold text-[11px] z-0"
+            style={getAvatarStyle(item.name)}
+          >
+            {getInitials(item.name)}
           </div>
-          <span className="text-[11px] font-bold text-muted-foreground group-hover:text-foreground truncate w-full text-center leading-tight transition-colors">
-            {item.name}
-          </span>
-        </button>
-
-        {tipPos &&
-          master &&
-          createPortal(
-            <div
-              className={`fixed z-[100050] pointer-events-none bg-popover border border-border text-foreground p-3 rounded-[8px] shadow-[0_14px_36px_rgba(0,0,0,0.75)] flex flex-col gap-2 animate-fade-in ${
-                tipPos.placeBelow ? "" : "-translate-y-full"
-              }`}
-              style={{
-                left: tipPos.left,
-                top: tipPos.top,
-                width: TOOLTIP_WIDTH,
-              }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[12.5px] font-extrabold text-foreground leading-tight truncate">
-                    {master.name}
-                  </span>
-                  <span className="text-[9.5px] font-bold text-muted-foreground uppercase tracking-wider truncate mt-0.5">
-                    {master.subtitle || "Official Unit"}
-                  </span>
-                </div>
-                {statusCfg && (
-                  <span
-                    className="text-[9.5px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] border shrink-0 inline-flex items-center gap-1 leading-none shadow-xs select-none"
-                    style={{
-                      backgroundColor: statusCfg.bg,
-                      color: statusCfg.color,
-                      borderColor: statusCfg.border,
-                    }}
-                  >
-                    <StatusIcon status={master.status} />
-                    <span className="leading-none">
-                      {statusCfg.label}
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              <div
-                className="grid grid-cols-3 gap-1.5 bg-card/90 p-2 rounded-[6px] border border-border font-mono"
-                style={{ fontVariantNumeric: "tabular-nums" }}
-              >
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[8.5px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Value
-                  </span>
-                  <span className="text-[11px] font-black text-foreground truncate mt-0.5">
-                    {unitValDisplay}
-                  </span>
-                </div>
-                <div className="flex flex-col min-w-0 border-l border-border/70 pl-1.5">
-                  <span className="text-[8.5px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Rarity
-                  </span>
-                  <span className="text-[11px] font-black text-[#4DB6AC] truncate mt-0.5">
-                    {rarity}
-                  </span>
-                </div>
-                <div className="flex flex-col min-w-0 border-l border-border/70 pl-1.5">
-                  <span className="text-[8.5px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Demand
-                  </span>
-                  <span
-                    className="text-[11px] font-black truncate mt-0.5"
-                    style={{ color: liqColor }}
-                  >
-                    {liqShort}
-                  </span>
-                </div>
-              </div>
-
-              {item.qty > 1 && (
-                <div
-                  className="flex items-center justify-between text-[10.5px] font-mono px-0.5"
-                  style={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  <span className="text-muted-foreground font-semibold">
-                    Stack Total (×{item.qty})
-                  </span>
-                  <span className="font-black text-foreground">
-                    {conservativeVal.toLocaleString()}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between pt-1.5 border-t border-border/60 text-[9.5px] font-bold text-primary">
-                <span>Click to view price history</span>
-                <span>→</span>
-              </div>
-
-              {/* Pointer Arrow */}
-              <div
-                className={`absolute w-2.5 h-2.5 bg-popover rotate-45 ${
-                  tipPos.placeBelow
-                    ? "-top-[6px] border-t border-l border-border"
-                    : "-bottom-[6px] border-b border-r border-border"
-                }`}
-                style={{ left: tipPos.arrowLeft - 5 }}
-              />
-            </div>,
-            document.body
+          {proxyUrl && (
+            <img
+              src={proxyUrl}
+              alt={item.name}
+              className="absolute inset-0 w-full h-full object-cover z-10 bg-muted transition-transform duration-200 group-hover:scale-105"
+              style={{ objectPosition: "center 15%" }}
+              onError={(e) => handleImageError(e, item.id)}
+            />
           )}
-      </>
+          {item.qty > 1 && (
+            <span className="game-skew absolute bottom-0.5 right-0.5 z-20 px-1 py-0.5 bg-black/85 border border-white/25 text-white text-[9px] font-mono font-bold leading-none tabular-nums">
+              <span className="game-unskew block">×{item.qty}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <span className="text-[12.5px] font-bold text-foreground leading-tight group-hover:underline break-words">
+              {item.name}
+            </span>
+            <div className="flex flex-col items-end shrink-0">
+              <span
+                className={`text-[13px] font-mono font-black leading-tight tabular-nums ${
+                  isOC
+                    ? "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent italic"
+                    : "text-foreground"
+                }`}
+              >
+                {isOC
+                  ? "Owner's Choice"
+                  : subtotal > 0
+                  ? subtotal.toLocaleString()
+                  : master?.valueDisplay || "N/A"}
+              </span>
+              {!isOC && item.qty > 1 && singleVal > 0 && (
+                <span className="text-[10px] font-mono text-muted-foreground leading-tight tabular-nums">
+                  {singleVal.toLocaleString()} ea
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            {statusCfg && (
+              <span
+                className="game-skew game-sheen inline-flex items-center px-2 py-0.5 rounded-[2px] font-mono font-bold tracking-wider uppercase text-[9px] select-none shrink-0"
+                style={{
+                  background: statusCfg.bg,
+                  border: `1px solid ${statusCfg.border}`,
+                  color: "#ffffff",
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${statusCfg.bg} 35%, transparent)`,
+                }}
+              >
+                <span className="game-unskew leading-none game-text-outline">
+                  {statusCfg.label}
+                </span>
+              </span>
+            )}
+            <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
+              {rarity !== null ? `Rarity ${rarity}` : "Rarity —"}
+              {" · "}
+              {liqLabel} Liq
+            </span>
+          </div>
+        </div>
+      </button>
     );
   }
 );
@@ -531,7 +446,7 @@ export function AdInteractionModal() {
       setRepTo(null);
       if (textareaRef.current) textareaRef.current.style.height = "auto";
     } else {
-      addToast("Could not post comment—try again.", "error", {
+      addToast("Could not post comment. Please try again.", "error", {
         action: {
           label: "Retry",
           onClick: () => {
@@ -678,7 +593,7 @@ export function AdInteractionModal() {
       setTimeout(() => setCopiedLink(false), 2000);
     } else {
       addToast(
-        "Could not copy link automatically—copy the URL from your address bar.",
+        "Could not copy link automatically. Copy the URL from your address bar.",
         "error"
       );
     }
@@ -694,7 +609,7 @@ export function AdInteractionModal() {
       setTimeout(() => setCopiedDiscord(false), 2000);
     } else {
       addToast(
-        `Could not copy automatically—Discord ID: ${activeAd.profiles.discord_id}`,
+        `Could not copy automatically. Discord ID: ${activeAd.profiles.discord_id}`,
         "error"
       );
     }
@@ -1005,6 +920,24 @@ export function AdInteractionModal() {
   }, 0);
 
   const valDiff = totalGiveVal - totalGetVal;
+  const totalGiveCount = activeAd.give_items.reduce((acc, i) => acc + i.qty, 0);
+  const totalGetCount = activeAd.get_items.reduce((acc, i) => acc + i.qty, 0);
+  const giveHasOC = activeAd.give_items.some((i) =>
+    isOwnerChoiceUnit(ALL_UNITS.find((u) => u.id === i.id))
+  );
+  const getHasOC = activeAd.get_items.some((i) =>
+    isOwnerChoiceUnit(ALL_UNITS.find((u) => u.id === i.id))
+  );
+  const pctGap =
+    totalGetVal > 0 ? ((valDiff / totalGetVal) * 100).toFixed(1) : null;
+  const giveLiq = getSideLiquidity(activeAd.give_items, ALL_UNITS);
+  const getLiq = getSideLiquidity(activeAd.get_items, ALL_UNITS);
+  const giveRarityNum = parseFloat(giveRarity);
+  const getRarityNum = parseFloat(getRarity);
+  const rarityDelta =
+    Number.isFinite(giveRarityNum) && Number.isFinite(getRarityNum)
+      ? getRarityNum - giveRarityNum
+      : null;
   const isCommentOverLimit = newComment.length > MAX_COMMENT_LENGTH;
 
   const safeAdAuthor = resolveSafeUsername(activeAd.profiles?.username, {
@@ -1056,7 +989,11 @@ export function AdInteractionModal() {
               }}
             >
               <UserAvatar
-                avatarUrl={activeAd.profiles?.avatar_url}
+                avatarUrl={
+                  profile?.id === activeAd.user_id && profile?.avatar_url
+                    ? profile.avatar_url
+                    : activeAd.profiles?.avatar_url
+                }
                 username={safeAdAuthor}
                 discordId={activeAd.profiles?.discord_id}
                 className="w-11 h-11 rounded-full bg-muted border-2 shadow-sm"
@@ -1085,14 +1022,16 @@ export function AdInteractionModal() {
                   <span className="game-unskew block">{statusLabel}</span>
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <GiHourglass className="w-3 h-3" />
                   {getTimeAgoShort(activeAd.created_at)}
                 </span>
+                <span className="text-border-strong">·</span>
+                <span>{formatExpiryShort(activeAd.expires_at)}</span>
                 {activeAd.profiles?.discord_id && (
                   <>
-                    <span className="text-border">•</span>
+                    <span className="text-border-strong">·</span>
                     <button
                       type="button"
                       onClick={() => void handleCopyDiscord()}
@@ -1226,27 +1165,31 @@ export function AdInteractionModal() {
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Top Versus Trade Arena */}
           <div
-            className={`shrink-0 bg-popover/30 border-b border-border px-4 sm:px-6 py-4 flex flex-col gap-3.5 ${
+            className={`shrink-0 max-h-[52vh] overflow-y-auto custom-scrollbar bg-popover/30 border-b border-border px-4 sm:px-6 py-4 flex flex-col gap-3.5 ${
               mobileTab === "comments" ? "hidden md:flex" : "flex"
             }`}
           >
             {activeAd.note && (
-              <div className="border-l-2 border-primary pl-3 py-1 italic text-[13px] text-foreground/90 break-words">
+              <div className="bg-popover/60 border border-border rounded-[6px] px-3 py-1.5 italic text-[13px] text-foreground/90 break-words">
                 “{activeAd.note}”
               </div>
             )}
 
             {isInventory ? (
               <div className="flex flex-col gap-2.5">
-                <div className="flex justify-between items-center text-[11px] font-black italic uppercase tracking-wider text-muted-foreground">
-                  <span>Showcase Assets</span>
-                  <span className="font-mono text-foreground tabular-nums">
+                <div className="flex flex-wrap justify-between items-center gap-2 border-b border-border pb-1.5 text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+                  <span>
+                    Showcase · {totalGiveCount}{" "}
+                    {totalGiveCount === 1 ? "unit" : "units"}
+                  </span>
+                  <span className="text-foreground font-bold tabular-nums">
                     Total {totalGiveVal.toLocaleString()}
+                    {giveHasOC ? " + O/C" : ""}
                   </span>
                 </div>
-                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {activeAd.give_items.map((item, i) => (
-                    <ItemTile
+                    <TradeUnitRow
                       key={i}
                       item={item}
                       ALL_UNITS={ALL_UNITS}
@@ -1258,30 +1201,29 @@ export function AdInteractionModal() {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3.5 items-start">
                 {/* Offering Side */}
-                <div className="flex flex-col gap-2.5">
-                  <div className="flex justify-between items-baseline border-b-2 border-[#FAA61A]/60 pb-1.5">
-                    <span className="text-[12px] font-black italic uppercase tracking-wider text-[#FAA61A]">
-                      Offering
+                <div className="flex flex-col gap-2 min-w-0">
+                  <div className="flex justify-between items-center border-b border-border pb-1.5 gap-2">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                        Offering
+                      </span>
+                      <span className="text-[10.5px] font-mono text-muted-foreground/75 tabular-nums">
+                        {totalGiveCount} {totalGiveCount === 1 ? "unit" : "units"}
+                      </span>
                     </span>
-                    <span className="text-[13px] font-black font-mono text-foreground tabular-nums">
-                      {totalGiveVal.toLocaleString()}
+                    <span className="text-[13px] font-black font-mono text-foreground tabular-nums shrink-0">
+                      {totalGiveVal > 0
+                        ? `${totalGiveVal.toLocaleString()}${giveHasOC ? " + O/C" : ""}`
+                        : giveHasOC
+                        ? "O/C"
+                        : "0"}
                     </span>
                   </div>
-                  <div
-                    className={`grid gap-2.5 ${
-                      activeAd.give_items.length === 1
-                        ? "grid-cols-1 max-w-[132px]"
-                        : activeAd.give_items.length === 2
-                        ? "grid-cols-2 max-w-[260px]"
-                        : activeAd.give_items.length === 3
-                        ? "grid-cols-3"
-                        : "grid-cols-4"
-                    }`}
-                  >
+                  <div className="flex flex-col gap-1.5">
                     {activeAd.give_items.map((item, i) => (
-                      <ItemTile
+                      <TradeUnitRow
                         key={i}
                         item={item}
                         ALL_UNITS={ALL_UNITS}
@@ -1293,50 +1235,54 @@ export function AdInteractionModal() {
                   </div>
                 </div>
 
-                {/* Center Versus Emblem */}
-                <div className="flex md:flex-col items-center justify-center py-1 self-center">
-                  <div className="game-skew w-10 h-10 rounded-[4px] bg-primary/15 border border-primary/50 flex items-center justify-center shadow-sm">
-                    <span className="game-unskew text-[11px] font-black italic text-primary tracking-tighter">
+                {/* Center Versus Divider */}
+                <div className="flex md:flex-col items-center justify-center md:pt-8 self-center md:self-start">
+                  <div className="w-8 h-8 rounded-[6px] bg-card border border-border-strong flex items-center justify-center shadow-xs">
+                    <span className="text-[10px] font-mono font-bold text-muted-foreground tracking-tight">
                       VS
                     </span>
                   </div>
                 </div>
 
                 {/* Requesting Side */}
-                <div className="flex flex-col gap-2.5">
-                  <div className="flex justify-between items-baseline border-b-2 border-primary/60 pb-1.5">
-                    <span className="text-[12px] font-black italic uppercase tracking-wider text-primary">
-                      Requesting
+                <div className="flex flex-col gap-2 min-w-0">
+                  <div className="flex justify-between items-center border-b border-border pb-1.5 gap-2">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                        Requesting
+                      </span>
+                      {!isTakingOffers && (
+                        <span className="text-[10.5px] font-mono text-muted-foreground/75 tabular-nums">
+                          {totalGetCount} {totalGetCount === 1 ? "unit" : "units"}
+                        </span>
+                      )}
                     </span>
-                    <span className="text-[13px] font-black font-mono text-foreground tabular-nums">
+                    <span className="text-[13px] font-black font-mono text-foreground tabular-nums shrink-0">
                       {isTakingOffers
                         ? "Offers"
                         : totalGetVal > 0
-                        ? totalGetVal.toLocaleString()
+                        ? `${totalGetVal.toLocaleString()}${getHasOC ? " + O/C" : ""}`
+                        : getHasOC
+                        ? "O/C"
                         : "Negotiable"}
                     </span>
                   </div>
                   {isTakingOffers ? (
-                    <div className="bg-[#d97706]/12 border-l-2 border-[#d97706] px-4 py-5 flex items-center gap-2.5 text-[#fbbf24]">
-                      <GiMegaphone className="w-5 h-5 shrink-0" />
-                      <span className="text-[12px] font-black italic uppercase tracking-wider">
-                        Open to Offers
-                      </span>
+                    <div className="bg-popover/60 border border-border rounded-[7px] px-4 py-5 flex items-center gap-2.5 text-foreground">
+                      <GiMegaphone className="w-5 h-5 shrink-0 text-muted-foreground" />
+                      <div className="flex flex-col">
+                        <span className="text-[12px] font-bold uppercase tracking-wider">
+                          Open to Offers
+                        </span>
+                        <span className="text-[11.5px] text-muted-foreground">
+                          Drop your offer in the thread below or message on Discord.
+                        </span>
+                      </div>
                     </div>
                   ) : (
-                    <div
-                      className={`grid gap-2.5 ${
-                        activeAd.get_items.length === 1
-                          ? "grid-cols-1 max-w-[132px]"
-                          : activeAd.get_items.length === 2
-                          ? "grid-cols-2 max-w-[260px]"
-                          : activeAd.get_items.length === 3
-                          ? "grid-cols-3"
-                          : "grid-cols-4"
-                      }`}
-                    >
+                    <div className="flex flex-col gap-1.5">
                       {activeAd.get_items.map((item, i) => (
-                        <ItemTile
+                        <TradeUnitRow
                           key={i}
                           item={item}
                           ALL_UNITS={ALL_UNITS}
@@ -1351,57 +1297,83 @@ export function AdInteractionModal() {
               </div>
             )}
 
-            {/* Compact Arena Telemetry Line */}
-            {!isTakingOffers && !isInventory && totalGetVal > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border/60 text-[11px] font-mono tabular-nums">
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground font-bold uppercase">
-                    Balance
+            {/* Trade Totals Summary */}
+            {!isTakingOffers && !isInventory && (totalGiveVal > 0 || totalGetVal > 0) && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 border border-border rounded-[5px] bg-card divide-y sm:divide-y-0 divide-x divide-border text-[11px] font-mono tabular-nums">
+                <div className="px-3 py-2 flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                    Difference{giveHasOC || getHasOC ? " (excl. O/C)" : ""}
                   </span>
                   <span
-                    className={`font-black ${
+                    className={`font-bold truncate ${
                       valDiff > 0
-                        ? "text-[#23a559]"
+                        ? "text-[#22c55e]"
                         : valDiff < 0
-                        ? "text-rose-400"
+                        ? "text-destructive"
                         : "text-foreground"
                     }`}
                   >
                     {valDiff > 0
-                      ? `+${valDiff.toLocaleString()} (Advantage)`
+                      ? `+${valDiff.toLocaleString()}`
                       : valDiff < 0
-                      ? `${valDiff.toLocaleString()} (Deficit)`
-                      : "Even Trade"}
+                      ? valDiff.toLocaleString()
+                      : "Even"}
+                    {pctGap !== null && valDiff !== 0 && (
+                      <span className="font-normal opacity-80 ml-1">
+                        ({valDiff > 0 ? "+" : ""}
+                        {pctGap}%)
+                      </span>
+                    )}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-muted-foreground font-bold uppercase">
-                      Forecast
-                    </span>
-                    <span
-                      className={
-                        forecast.st > 0
-                          ? "text-[#23a559] font-black"
-                          : forecast.st < 0
-                          ? "text-rose-400 font-black"
-                          : "text-foreground font-black"
-                      }
-                    >
-                      {forecast.calculable
-                        ? `ST ${forecast.st > 0 ? "+" : ""}${forecast.st.toFixed(1)} | LT ${forecast.lt > 0 ? "+" : ""}${forecast.lt.toFixed(1)}`
-                        : "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-muted-foreground font-bold uppercase">
-                      Rarity
-                    </span>
-                    <span className="text-foreground font-black">
-                      {giveRarity} → {getRarity}
-                    </span>
-                  </div>
+                <div className="px-3 py-2 flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                    Avg Rarity
+                  </span>
+                  <span className="font-bold text-foreground truncate">
+                    {giveRarity} → {getRarity}
+                    {rarityDelta !== null && rarityDelta !== 0 && (
+                      <span
+                        className={`ml-1 font-normal ${
+                          rarityDelta > 0 ? "text-[#22c55e]" : "text-destructive"
+                        }`}
+                      >
+                        ({rarityDelta > 0 ? "+" : ""}
+                        {rarityDelta.toFixed(1)})
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="px-3 py-2 flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                    Liquidity
+                  </span>
+                  <span className="font-bold text-foreground truncate">
+                    {giveLiq.label} → {getLiq.label}
+                  </span>
+                </div>
+
+                <div className="px-3 py-2 flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
+                    ST / LT Forecast
+                  </span>
+                  <span
+                    className={`font-bold truncate ${
+                      !forecast.calculable
+                        ? "text-muted-foreground"
+                        : forecast.st > 0
+                        ? "text-[#22c55e]"
+                        : forecast.st < 0
+                        ? "text-destructive"
+                        : "text-foreground"
+                    }`}
+                  >
+                    {forecast.calculable
+                      ? `${forecast.st > 0 ? "+" : ""}${forecast.st.toFixed(1)} / ${forecast.lt > 0 ? "+" : ""}${forecast.lt.toFixed(1)}`
+                      : "N/A"}
+                  </span>
                 </div>
               </div>
             )}

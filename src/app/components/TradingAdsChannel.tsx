@@ -292,6 +292,12 @@ const VanguardAdCard = memo(
       (ad.ad_type === "standard" && ad.get_items.length === 0);
     const isInventory = ad.ad_type === "inventory";
 
+    const authAvatar = useAuthStore((s) => s.profile?.avatar_url);
+    const effectiveAdAvatar =
+      currentUserId === ad.user_id && authAvatar
+        ? authAvatar
+        : ad.profiles?.avatar_url;
+
     const setViewingUser = useInventoryStore((s) => s.setViewingUser);
     const openAdContext = useAdInteractionStore((s) => s.openAdContext);
     const openPopout = useProfileStore((s) => s.openPopout);
@@ -405,7 +411,7 @@ const VanguardAdCard = memo(
           error: err,
         });
         setVotes(prevVotes);
-        addToast("Could not record your vote—try again.", "error", {
+        addToast("Could not record your vote. Please try again.", "error", {
           action: {
             label: "Retry",
             onClick: () => {
@@ -482,31 +488,41 @@ const VanguardAdCard = memo(
       accentColor = "#23a559";
     }
 
-    const headerGradient = `linear-gradient(180deg, color-mix(in srgb, ${accentColor} 22%, transparent) 0%, color-mix(in srgb, ${accentColor} 8%, transparent) 60%, transparent 100%)`;
+    const isDefaultPrimary = !isTakingOffers && !isInventory;
 
     return (
       <div
-        className={`relative game-chamfer flex flex-col h-full bg-card border-2 overflow-hidden transition-[transform,box-shadow,border-color] duration-200 will-change-transform ${
+        className={`relative group/ad flex flex-col h-full bg-card border rounded-[10px] overflow-hidden transition-[transform,box-shadow,border-color] duration-200 will-change-transform ${
           isNewAd
-            ? "border-primary ring-2 ring-primary/60 shadow-lg"
-            : "border-border hover:border-primary/70 hover:-translate-y-0.5 hover:shadow-xl shadow-sm"
+            ? "border-primary ring-1 ring-primary/50 shadow-lg"
+            : "border-border hover:border-border-strong hover:-translate-y-0.5 hover:shadow-xl shadow-sm"
         }`}
-        style={{ borderTop: `3px solid ${accentColor}` }}
       >
-        {/* Blended Type-Tinted Halftone Header Bar */}
+        {/* Subtle corner registration marks */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t border-r border-border-strong/80 rounded-tr-[10px] z-20 transition-colors group-hover/ad:border-foreground/50"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b border-l border-border-strong/80 rounded-bl-[10px] z-20 transition-colors group-hover/ad:border-foreground/50"
+        />
+
+        {/* Editorial dot-grid header strip */}
         <div
-          className="relative flex items-center justify-between px-4 py-3.5 overflow-hidden"
-          style={{
-            background: headerGradient,
-          }}
+          className="relative flex items-center justify-between px-4 py-3 border-b border-border overflow-hidden bg-popover/55"
         >
           <div
-            className="absolute inset-0 game-halftone pointer-events-none opacity-45"
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none opacity-[0.28]"
             style={{
+              backgroundImage:
+                "radial-gradient(var(--border-strong) 1px, transparent 1px)",
+              backgroundSize: "10px 10px",
               maskImage:
-                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)",
+                "linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 70%, transparent 100%)",
               WebkitMaskImage:
-                "linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)",
+                "linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 70%, transparent 100%)",
             }}
           />
           <div className="relative z-10 flex items-center gap-3 min-w-0">
@@ -519,12 +535,9 @@ const VanguardAdCard = memo(
               }}
               title="View Profile"
             >
-              <div
-                className="game-chamfer-sm border-2 overflow-hidden shadow-sm bg-muted"
-                style={{ borderColor: accentColor }}
-              >
+              <div className="rounded-[6px] border border-border-strong overflow-hidden shadow-sm bg-muted">
                 <UserAvatar
-                  avatarUrl={ad.profiles?.avatar_url}
+                  avatarUrl={effectiveAdAvatar}
                   username={authorName}
                   discordId={ad.profiles?.discord_id}
                   className="w-10 h-10 sm:w-11 sm:h-11"
@@ -564,22 +577,25 @@ const VanguardAdCard = memo(
             </div>
           </div>
           <span
-            className="relative z-10 game-skew game-sheen px-3 py-1 text-[10.5px] font-black italic uppercase tracking-wider shrink-0 ml-2 border-2 select-none shadow-xs text-white"
+            className="relative z-10 game-skew px-2.5 py-1 text-[10px] font-black italic uppercase tracking-wider shrink-0 ml-2 border select-none shadow-xs"
             style={{
-              borderColor: "rgba(255,255,255,0.28)",
+              borderColor: isDefaultPrimary
+                ? "var(--primary)"
+                : "rgba(255,255,255,0.22)",
               backgroundColor: accentColor,
+              color: isDefaultPrimary ? "var(--primary-foreground)" : "#ffffff",
             }}
           >
-            <span className="game-unskew block game-text-outline">{badgeTitle}</span>
+            <span className="game-unskew block">{badgeTitle}</span>
           </span>
         </div>
 
-        <div className="flex flex-col flex-1 px-4 pb-4 pt-2.5">
+        <div className="flex flex-col flex-1 px-4 pb-4 pt-3">
 
         {/* Note Callout (shown only when present) */}
         {ad.note && (
           <div
-            className="mb-3.5 bg-popover/60 border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm px-3 py-2 flex items-center cursor-pointer hover:bg-muted/60 transition-colors shrink-0"
+            className="mb-3.5 bg-popover/60 border border-border rounded-[6px] px-3 py-2 flex items-center cursor-pointer hover:bg-muted/60 transition-colors shrink-0"
             onClick={() => openAdContext(ad.id, currentUserId)}
             title={ad.note}
           >
@@ -1312,7 +1328,7 @@ export function TradingAdsChannel() {
                 : "bg-primary hover:brightness-110 text-primary-foreground border-white/30"
             }`}
           >
-            <span className={`game-unskew flex items-center gap-1.5 ${!isOnCooldown ? "game-text-outline" : ""}`}>
+            <span className="game-unskew flex items-center gap-1.5">
               <GiMegaphone className="w-4 h-4" />
               <span>
                 {isOnCooldown ? `Create Ad (${formattedCooldown})` : "Create Ad"}
@@ -1337,7 +1353,7 @@ export function TradingAdsChannel() {
   );
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-background">
+    <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-canvas-dots">
       <ResponsiveToolbar
         title="Live Trading Board"
         searchNode={SearchNode}

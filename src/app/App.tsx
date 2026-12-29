@@ -120,49 +120,52 @@ const NotFoundChannel = lazy(() =>
 
 const CHANNEL_INFO: Record<string, { title: string; subtitle: string }> = {
   home: {
-    title: "home",
-    subtitle:
-      "Welcome to the ASTD Value List! Important information and update logs are posted here.",
+    title: "Home",
+    subtitle: "Market announcements, value updates, and platform news",
   },
   "value-list": {
-    title: "value-list",
-    subtitle: "ASTD unit values - Being Observed Live by Fire Zio",
+    title: "Value List",
+    subtitle: "Live ASTD unit values, demand tags, and tier rankings",
   },
   "trading-ads": {
-    title: "trading-ads",
-    subtitle: "Live community trade listings - Direct Discord messaging",
+    title: "Trading Ads",
+    subtitle: "Community trade listings and direct Discord offers",
   },
   tutorial: {
-    title: "tutorial",
-    subtitle: "Learn how to use the ASTD trading calculator and value list.",
+    title: "Academy",
+    subtitle: "Interactive trading guides, mock trade simulator, and glossary",
   },
   inventory: {
-    title: "my-inventory",
-    subtitle: "Manage your personal unit collection and vault.",
+    title: "My Vault",
+    subtitle: "Personal unit collection, portfolio value, and wishlist",
   },
   profile: {
-    title: "user-profile",
-    subtitle: "Trader Identity and Public Records",
+    title: "Trader Profile",
+    subtitle: "Public trader identity, active listings, and workspace settings",
   },
   users: {
-    title: "user-profile",
-    subtitle: "Trader Identity and Public Records",
+    title: "Trader Profile",
+    subtitle: "Public trader identity, collection, and active listings",
+  },
+  notifications: {
+    title: "Notifications",
+    subtitle: "Trade replies, value alerts, and system updates",
   },
   "extra-notices": {
-    title: "extra-notices",
-    subtitle: "Additional rules, exceptions, and community notes.",
+    title: "Extra Notices",
+    subtitle: "Market exceptions, trading rules, and staff advisories",
   },
   "terms-of-service": {
-    title: "terms-of-service",
-    subtitle: "Rules and guidelines for using the ASTD Value List.",
+    title: "Terms of Service",
+    subtitle: "Platform rules and community usage guidelines",
   },
   "privacy-policy": {
-    title: "privacy-policy",
-    subtitle: "How we handle and protect your data.",
+    title: "Privacy Policy",
+    subtitle: "How your account and browser data are handled",
   },
   "admin-panel": {
-    title: "admin-panel",
-    subtitle: "Moderation and User Management Database.",
+    title: "Admin Panel",
+    subtitle: "Moderation queue, user management, and audit logs",
   },
 };
 
@@ -227,7 +230,6 @@ export default function App() {
     setGlobalSearchQuery,
     bootChannel,
     globalCompactMode,
-    fontFamily,
   } = useLayoutStore();
 
   const [tutorialTab, setTutorialTab] = useState<
@@ -267,13 +269,6 @@ export default function App() {
       document.documentElement.removeAttribute("data-density");
     }
   }, [globalCompactMode]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      "data-font",
-      fontFamily || "luckiest-guy"
-    );
-  }, [fontFamily]);
 
   const {
     guideState,
@@ -460,19 +455,27 @@ export default function App() {
 
   useEffect(() => {
     if (window.innerWidth < 768) setIsRosterOpen(false);
+    const mq = window.matchMedia("(max-width: 767px)");
+    const handleResize = (e: MediaQueryListEvent) => {
+      if (e.matches) setIsRosterOpen(false);
+    };
+    mq.addEventListener("change", handleResize);
+    return () => mq.removeEventListener("change", handleResize);
   }, [setIsRosterOpen]);
 
   const handleChannelChange = useCallback(
     (id: string) => {
       setActiveChannel(id);
       setGlobalSearchQuery("");
+      if (window.innerWidth < 768) {
+        setIsRosterOpen(false);
+      }
       if (
         id === "value-list" &&
         guideState.type === "guest_tour" &&
         guideState.step === 1
       ) {
         setGuideState((prev) => ({ ...prev, step: 2 }));
-        if (window.innerWidth < 768) setIsRosterOpen(false);
       }
     },
     [
@@ -518,9 +521,9 @@ export default function App() {
 
   useSEO({
     title: `ASTD Value List | ${
-      currentChannelInfo.title === "home"
+      currentChannelInfo.title === "Home"
         ? "All-Star Trading & Analytics"
-        : currentChannelInfo.title.replace("-", " ").toUpperCase()
+        : currentChannelInfo.title
     }`,
     description:
       currentChannelInfo.subtitle ||
@@ -538,43 +541,43 @@ export default function App() {
 
   const sidebarZ = isGuestStep1
     ? "!z-[100000] shadow-[15px_0_50px_rgba(0,0,0,0.8)] relative"
-    : "z-50";
+    : "z-[90] md:z-20";
   const mainContentZ = isGuestStep2
     ? "!z-[100000] relative shadow-[0_0_50px_rgba(0,0,0,0.8)]"
-    : "z-auto";
+    : "z-10";
   const calcHeaderZ = isGuestStep3
     ? "!z-[99999] shadow-[0_0_50px_rgba(0,0,0,0.8)] relative"
-    : "z-50";
+    : "z-30";
   const analyzerZ = isGuestStep4
     ? "!z-[100000] shadow-[-20px_0_50px_rgba(0,0,0,0.8)]"
-    : "z-50";
+    : "z-50 xl:z-20";
 
   if (bootStage === "complete" && profile?.role === "banned") {
     return (
       <div className="flex flex-col items-center justify-center w-screen h-dvh bg-background text-foreground font-sans p-6 text-center select-none">
-        <div className="w-20 h-20 rounded-full border-4 border-destructive text-destructive flex items-center justify-center text-3xl font-mono mb-6">
+        <div className="w-16 h-16 rounded-full border-2 border-destructive/40 bg-destructive/10 text-destructive flex items-center justify-center text-2xl font-mono mb-5">
           ✕
         </div>
-        <h1 className="text-[28px] font-black uppercase tracking-widest text-destructive mb-2">
-          Account Terminated
+        <h1 className="text-[24px] font-semibold tracking-tight text-foreground mb-2">
+          Account suspended
         </h1>
-        <p className="text-muted-foreground text-[14px] max-w-md leading-relaxed mb-8">
+        <p className="text-muted-foreground text-[13.5px] max-w-md leading-relaxed mb-6">
           Your access to the ASTD Value List platform has been permanently
           revoked by the moderation team.
         </p>
-        <div className="bg-card border border-border rounded-[4px] p-5 w-full max-w-md text-left mb-8">
-          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-2">
-            Official Reason
+        <div className="bg-card border border-border rounded-[10px] p-4 w-full max-w-md text-left mb-7">
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+            Official reason
           </span>
-          <p className="text-[14px] text-foreground font-medium leading-relaxed italic">
-            "{banReason}"
+          <p className="text-[13.5px] text-foreground font-medium leading-relaxed">
+            &ldquo;{banReason}&rdquo;
           </p>
         </div>
         <a
           href="https://discord.gg/Q7JTvPUEM"
           target="_blank"
           rel="noopener noreferrer"
-          className="px-8 py-3.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[13px] uppercase tracking-wider rounded-[4px] flex items-center justify-center gap-2 border border-border focus-visible:outline-none"
+          className="px-5 h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[13px] rounded-[6px] inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span>Appeal in Discord</span>
           <svg
@@ -612,7 +615,7 @@ export default function App() {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <GlobalToastContainer />
+        <GlobalToastContainer isAnalyzerOpen={isAnalyzerOpen} />
         <GlobalTooltip />
         <WelcomeModal />
         <HistoryModal />
@@ -641,19 +644,20 @@ export default function App() {
         <Suspense fallback={null}>
           {isRosterOpen && (
             <div
-              className="md:hidden fixed inset-0 bg-black/80 z-40"
+              className="md:hidden fixed inset-0 bg-black/65 backdrop-blur-[1px] z-[85]"
               onClick={() => setIsRosterOpen(false)}
+              aria-hidden="true"
             />
           )}
 
           <div
-            className={`fixed md:relative top-0 bottom-0 left-0 flex-shrink-0 overflow-hidden transition-transform shadow-2xl md:shadow-none bg-card z-30 ${
+            className={`fixed md:relative top-0 bottom-0 left-0 flex-shrink-0 overflow-hidden transition-[width,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl md:shadow-none bg-sidebar ${
               isRosterOpen
-                ? "w-[85vw] max-w-[260px] md:w-[240px] translate-x-0"
+                ? "w-[85vw] max-w-[264px] md:w-[236px] translate-x-0 border-r border-border"
                 : "w-0 -translate-x-full md:translate-x-0"
             } ${sidebarZ}`}
           >
-            <div className="w-[85vw] max-w-[260px] md:w-[240px] h-full">
+            <div className="w-[85vw] max-w-[264px] md:w-[236px] h-full">
               <Sidebar
                 activeChannel={activeChannel}
                 setActiveChannel={handleChannelChange}
@@ -664,7 +668,7 @@ export default function App() {
           </div>
 
           <main
-            className={`flex-1 flex flex-col min-w-0 bg-background md:pb-0 pb-[84px] z-10 ${mainContentZ}`}
+            className={`flex-1 flex flex-col min-w-0 bg-canvas-dots md:pb-0 pb-[84px] z-10 ${mainContentZ}`}
           >
             <div className={`relative ${calcHeaderZ}`}>
               <SecurityBanner />
@@ -806,6 +810,14 @@ export default function App() {
               </Routes>
             </div>
           </main>
+
+          {isAnalyzerOpen && !isGuestStep4 && (
+            <div
+              className="hidden md:block xl:hidden fixed inset-0 bg-black/50 z-40"
+              onClick={() => setIsAnalyzerOpen(false)}
+              aria-hidden="true"
+            />
+          )}
 
           <GranularErrorBoundary fallbackName="Trade Analyzer">
             <TradeAnalyzerPanel

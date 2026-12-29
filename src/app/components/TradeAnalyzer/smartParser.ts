@@ -1,6 +1,10 @@
 import { TradeCard, MasterUnit } from "../../../types";
 
 import { logger } from "../../../lib/logger";
+import {
+  getActiveWorkspaceUserId,
+  scheduleWorkspaceSync,
+} from "../../../lib/userWorkspaceSync";
 
 export type AmbiguousToken = {
   rawName: string;
@@ -169,9 +173,14 @@ const buildLexicon = (ALL_UNITS: MasterUnit[]) => {
 
 let inMemorySlangCache: Record<string, string> | null = null;
 
+const getSlangStorageKey = () => {
+  const uid = getActiveWorkspaceUserId();
+  return uid ? `astd_slang_cache:${uid}` : "astd_slang_cache";
+};
+
 const readPersistedSlangCache = (): Record<string, string> => {
   try {
-    const parsed = JSON.parse(localStorage.getItem("astd_slang_cache") || "{}");
+    const parsed = JSON.parse(localStorage.getItem(getSlangStorageKey()) || "{}");
     if (parsed && typeof parsed === "object") {
       return { ...(parsed as Record<string, string>) };
     }
@@ -192,14 +201,21 @@ export const getSlangCache = (): Record<string, string> => {
 };
 
 export const restoreSlangCache = (
-  snapshot: Record<string, string>
+  snapshot: Record<string, string>,
+  options?: { skipRemoteSync?: boolean }
 ): Record<string, string> => {
   const next = { ...snapshot };
   inMemorySlangCache = next;
   try {
-    localStorage.setItem("astd_slang_cache", JSON.stringify(next));
+    localStorage.setItem(getSlangStorageKey(), JSON.stringify(next));
   } catch (e) {
     logger.error('ASTD-UI-034', 'Failed to restore slang cache', { err: e });
+  }
+  if (!options?.skipRemoteSync) {
+    scheduleWorkspaceSync({ slang_cache: next });
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("slang-cache-updated"));
   }
   return { ...next };
 };

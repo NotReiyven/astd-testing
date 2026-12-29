@@ -307,7 +307,7 @@ function ModalContent({
       .slice(0, 3)
       .map(
         (it, idx) =>
-          `#${idx + 1} ${it.master.name} x${it.quantity} — ${(
+          `#${idx + 1} ${it.master.name} x${it.quantity}: ${(
             getUnitConservativeValue(it.master) * it.quantity
           ).toLocaleString()}`
       )
@@ -667,10 +667,6 @@ function ModalContent({
                         onInspectItem ? "cursor-pointer" : "cursor-default"
                       }`}
                     >
-                      <span
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] opacity-60 group-hover:opacity-100 transition-opacity"
-                        style={{ backgroundColor: tierColor }}
-                      />
                       <div className="game-chamfer-sm w-9 h-9 flex-shrink-0 relative overflow-hidden bg-popover border border-border">
                         <UnitAvatar
                           unitId={item.master.id}

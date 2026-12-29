@@ -17,10 +17,10 @@ export interface ErrorStateProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function ErrorState({
-  title = "Something Went Wrong",
+  title = "Something went wrong",
   description,
   onRetry,
-  retryLabel = "Try Again",
+  retryLabel = "Try again",
   isRetrying = false,
   secondaryAction,
   compact = false,
@@ -32,7 +32,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "w-full flex flex-col items-center justify-center text-center rounded-[8px] border border-destructive/40 bg-destructive/5",
+        "w-full flex flex-col items-center justify-center text-center rounded-[10px] border border-destructive/30 bg-destructive/8",
         compact ? "px-4 py-5 gap-2.5" : "px-6 py-10 gap-3.5",
         className
       )}
@@ -44,7 +44,7 @@ export function ErrorState({
     >
       <div
         aria-hidden="true"
-        className="w-9 h-9 rounded-[6px] bg-destructive/15 border border-destructive/30 flex items-center justify-center text-destructive shrink-0"
+        className="w-10 h-10 rounded-[8px] bg-destructive/15 border border-destructive/30 flex items-center justify-center text-destructive shrink-0"
       >
         <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
           <path
@@ -63,10 +63,10 @@ export function ErrorState({
       </div>
 
       <div className="max-w-[420px] space-y-1">
-        <h3 className="text-[14px] font-extrabold text-foreground tracking-tight">
+        <h3 className="text-[15px] font-semibold text-foreground tracking-[-0.01em]">
           {title}
         </h3>
-        <p className="text-[12px] text-muted-foreground leading-relaxed">
+        <p className="text-[13px] text-muted-foreground leading-relaxed">
           {description}
         </p>
       </div>

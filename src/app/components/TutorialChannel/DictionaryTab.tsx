@@ -71,6 +71,9 @@ export function DictionaryTab() {
 
   useEffect(() => {
     setSlangDict(getSlangCache());
+    const handleSync = () => setSlangDict(getSlangCache());
+    window.addEventListener("slang-cache-updated", handleSync);
+    return () => window.removeEventListener("slang-cache-updated", handleSync);
   }, []);
 
   useEffect(() => {
@@ -119,15 +122,15 @@ export function DictionaryTab() {
 
   return (
     <div className="animate-fade-in pb-8 max-w-4xl mx-auto flex flex-col h-full gap-6 font-sans select-none">
-      <div className="bg-card border-2 border-border border-l-[4px] border-l-destructive game-chamfer-sm p-4 md:p-5 shadow-sm flex items-start gap-4">
+      <div className="bg-card border border-border rounded-[8px] p-4 md:p-5 shadow-sm flex items-start gap-4">
         <img
           src={FIRE_ZIO_AVATAR}
-          className="w-12 h-12 game-chamfer-sm border-2 border-destructive object-cover shrink-0"
+          className="w-12 h-12 rounded-[6px] border border-border object-cover shrink-0"
           alt="Fire Zio"
         />
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-black italic uppercase tracking-widest text-destructive">
-            Fire Zio&apos;s Dictionary Setup
+          <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+            Fire Zio
           </span>
           <p className="text-muted-foreground text-[13px] italic font-medium leading-relaxed">
             &ldquo;The Smart Parser uses this local dictionary to recognize your
@@ -319,8 +322,8 @@ export function DictionaryTab() {
                       </span>
                     </div>
 
-                    <span className="text-primary text-[12px] font-black">
-                      ➔
+                    <span className="text-muted-foreground text-[12px] font-bold">
+                      →
                     </span>
 
                     <div className="flex items-center gap-2 min-w-0 flex-1 pl-1">

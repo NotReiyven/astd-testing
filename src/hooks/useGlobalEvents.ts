@@ -95,6 +95,15 @@ export function useGlobalEvents({
       );
     };
 
+    const handleToggleAnalyzer = () => {
+      setIsAnalyzerOpen((prev: boolean) => !prev);
+      setGuideState((prev: any) =>
+        prev.type === "guest_tour" && prev.step === 2
+          ? { ...prev, step: 3 }
+          : prev
+      );
+    };
+
     const academyEventNames = [
       "academy-used-parser",
       "academy-used-filter",
@@ -116,6 +125,7 @@ export function useGlobalEvents({
     window.addEventListener("trade-added", handleTradeAdded);
     window.document.addEventListener("navigate", handleNavigate);
     window.addEventListener("open-analyzer", handleOpenAnalyzer);
+    window.addEventListener("toggle-analyzer", handleToggleAnalyzer);
 
     return () => {
       window.removeEventListener("set-tutorial-tab", handleSetTab);
@@ -126,6 +136,7 @@ export function useGlobalEvents({
       window.removeEventListener("trade-added", handleTradeAdded);
       window.document.removeEventListener("navigate", handleNavigate);
       window.removeEventListener("open-analyzer", handleOpenAnalyzer);
+      window.removeEventListener("toggle-analyzer", handleToggleAnalyzer);
     };
   }, [
     setCompletedGuides,

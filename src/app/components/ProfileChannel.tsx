@@ -49,7 +49,6 @@ import {
   useLayoutStore,
   ThemeMode,
   BootChannel,
-  FontFamily,
 } from "../../store/useLayoutStore";
 import { useUnits } from "../../context/UnitContext";
 import { getUnitConservativeValue } from "./InventoryChannel/inventoryUtils";
@@ -625,7 +624,7 @@ function WishlistGridSkeleton({ count = 6 }: { count?: number }) {
 function ProfileChannelSkeleton({ compact }: { compact?: boolean }) {
   return (
     <div
-      className="flex-1 w-full h-full font-sans relative overflow-y-auto custom-scrollbar pb-16 z-10 bg-background"
+      className="flex-1 w-full h-full font-sans relative overflow-y-auto custom-scrollbar pb-16 z-10 bg-canvas-diagonal"
       role="status"
       aria-label="Loading trader profile"
     >
@@ -755,8 +754,6 @@ export function ProfileChannel() {
     setGlobalCompactMode,
     bootChannel,
     setBootChannel,
-    fontFamily,
-    setFontFamily,
   } = useLayoutStore();
 
   const {
@@ -1145,7 +1142,7 @@ export function ProfileChannel() {
   // UNAUTHENTICATED LOCAL PREFERENCES FALLBACK
   if (!targetId) {
     return (
-      <div className="flex-1 w-full h-full font-sans overflow-y-auto custom-scrollbar p-4 sm:p-6 md:p-10 bg-background flex flex-col items-center">
+      <div className="flex-1 w-full h-full font-sans overflow-y-auto custom-scrollbar p-4 sm:p-6 md:p-10 bg-canvas-diagonal flex flex-col items-center">
         <div className="max-w-3xl w-full flex flex-col gap-5 pb-12">
           <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex flex-col text-center sm:text-left gap-1">
@@ -1360,7 +1357,7 @@ export function ProfileChannel() {
 
   if (!profileData) {
     return (
-      <div className="flex-1 w-full h-full font-sans overflow-y-auto custom-scrollbar p-6 md:p-10 bg-background flex flex-col items-center justify-center">
+      <div className="flex-1 w-full h-full font-sans overflow-y-auto custom-scrollbar p-6 md:p-10 bg-canvas-diagonal flex flex-col items-center justify-center">
         <ErrorState
           title="Trader Profile Not Found"
           description="We couldn't locate this user's profile. Check the link or return to the trading board."
@@ -1455,7 +1452,7 @@ export function ProfileChannel() {
   });
 
   return (
-    <div className="flex-1 w-full h-full font-sans relative overflow-y-auto custom-scrollbar pb-16 z-10 bg-background">
+    <div className="flex-1 w-full h-full font-sans relative overflow-y-auto custom-scrollbar pb-16 z-10 bg-canvas-diagonal">
       {isInspectingOtherUser && (
         <ViewingUserBar
           targetUserId={targetId!}
@@ -1489,10 +1486,6 @@ export function ProfileChannel() {
           }}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent pointer-events-none" />
-          <div
-            className="absolute top-0 left-0 right-0 h-[3px]"
-            style={{ backgroundColor: accentColor }}
-          />
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-5 relative z-20">
@@ -1500,7 +1493,11 @@ export function ProfileChannel() {
             <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0 flex-1">
               <div className="relative shrink-0 self-start">
                 <UserAvatar
-                  avatarUrl={profileData.avatar_url}
+                  avatarUrl={
+                    isOwner && currentUser?.avatar_url
+                      ? currentUser.avatar_url
+                      : profileData.avatar_url
+                  }
                   username={safeDisplayName}
                   discordId={profileData.discord_id}
                   className="w-[84px] h-[84px] md:w-[96px] md:h-[96px] game-chamfer-sm border-[3px] border-card bg-muted shadow-xl"
@@ -1692,10 +1689,7 @@ export function ProfileChannel() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-6 flex flex-col gap-6">
         <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <div
-              className="game-chamfer bg-card border-2 border-border p-5 flex flex-col gap-4 shadow-sm"
-              style={{ borderTop: `3px solid ${accentColor}` }}
-            >
+            <div className="game-chamfer bg-card border-2 border-border p-5 flex flex-col gap-4 shadow-sm">
               <div className="grid grid-cols-2 gap-3 border-b-2 border-border/60 pb-4">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -2342,7 +2336,7 @@ export function ProfileChannel() {
                           </div>
 
                           {ad.note && (
-                            <div className="border-l-2 border-primary pl-3 py-1 text-[12.5px] text-foreground/90 bg-popover/60 rounded-r-[4px]">
+                            <div className="px-3 py-1.5 text-[12.5px] text-foreground/90 bg-popover/60 border border-border rounded-[4px]">
                               "{ad.note}"
                             </div>
                           )}
@@ -2597,26 +2591,9 @@ export function ProfileChannel() {
                             {/* Bottom vignette blending portrait into nameplate */}
                             <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none z-20" />
 
-                            {/* Top-left hexagonal tier crest */}
-                            <div
-                              className="absolute top-2 left-2.5 z-30 inline-flex items-center gap-1.5 px-3 py-1 bg-[#0b0d17]/85 shadow-md pointer-events-none select-none"
-                              style={{
-                                clipPath:
-                                  "polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%)",
-                              }}
-                            >
-                              <span
-                                className="w-2 h-2 rotate-45 shrink-0"
-                                style={{ backgroundColor: tierColor }}
-                              />
-                              <span className="text-[10.5px] font-black italic uppercase tracking-wider text-white game-text-outline leading-none">
-                                {tierKey}
-                              </span>
-                            </div>
-
                             {/* Top-right skewed Obtainability + Remove */}
                             <div className="absolute top-2 right-2.5 z-30 flex items-center gap-1.5">
-                              <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0b0d17]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+                              <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
                                 <span className="game-unskew flex items-center gap-1.5">
                                   <span
                                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -2639,7 +2616,7 @@ export function ProfileChannel() {
                                     triggerHaptic("light");
                                     toggleWishlist(currentUser.id, master.id);
                                   }}
-                                  className="rounded-full bg-[#0b0d17]/85 hover:bg-[#ef4444] text-white/80 hover:text-white p-1 transition-colors cursor-pointer shrink-0 shadow-sm"
+                                  className="rounded-full bg-[#0a0a0a]/85 hover:bg-[#ef4444] text-white/80 hover:text-white p-1 transition-colors cursor-pointer shrink-0 shadow-sm"
                                   title="Remove from Wishlist"
                                   aria-label={`Remove ${master.name} from wishlist`}
                                 >
@@ -2691,13 +2668,27 @@ export function ProfileChannel() {
 
                             <div className="relative z-10 mt-auto flex flex-col gap-2 pt-1 w-full">
                               <div
-                                className="pl-2.5 border-l-[4px] w-full min-w-0 cursor-pointer"
-                                style={{ borderColor: tierColor }}
+                                className="relative px-2 py-1 w-full min-w-0 cursor-pointer game-chamfer-sm"
+                                style={{
+                                  background: `linear-gradient(90deg, ${tierColor}28 0%, ${tierColor}0a 65%, transparent 100%)`,
+                                }}
                                 onClick={() => openHistoryModal(master.id, "value")}
                               >
-                                <span className="text-[16px] font-black tracking-tighter tabular-nums text-foreground font-mono block w-full truncate">
+                                <span
+                                  className={`block w-full truncate ${
+                                    unitVal === "Owner's Choice"
+                                      ? "text-[14px] md:text-[15px] bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent font-black italic tracking-tight"
+                                      : "text-[16px] font-black tracking-tighter tabular-nums text-foreground font-mono"
+                                  }`}
+                                >
                                   {unitVal}
                                 </span>
+                                <div
+                                  className="absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none"
+                                  style={{
+                                    background: `linear-gradient(90deg, ${tierColor} 0%, transparent 100%)`,
+                                  }}
+                                />
                               </div>
 
                               <div className="grid grid-cols-2 gap-2 border-t-[3px] border-border/75 pt-2 font-mono min-w-0">
@@ -2757,11 +2748,10 @@ export function ProfileChannel() {
                                         "success"
                                       );
                                   }}
-                                  className="game-skew game-sheen w-full px-2 py-1.5 rounded-[2px] bg-[#5865F2] hover:bg-[#4752c4] text-white font-black italic uppercase tracking-wider text-[10px] flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                                  className="game-skew game-sheen w-full px-2 py-1.5 rounded-[2px] bg-primary hover:brightness-110 text-primary-foreground font-black italic uppercase tracking-wider text-[10px] flex items-center justify-center transition-colors cursor-pointer shadow-xs"
                                   title="Add unit to Trade Calculator"
                                 >
-                                  <span className="game-unskew flex items-center gap-1 leading-none game-text-outline">
-                                    <GiAbacus className="w-3 h-3 shrink-0" />
+                                  <span className="game-unskew flex items-center justify-center leading-none">
                                     <span>+ Calc</span>
                                   </span>
                                 </button>
@@ -3021,73 +3011,6 @@ export function ProfileChannel() {
                         </span>
                       </button>
                     ))}
-                  </div>
-
-                  <div className="pt-3 border-t border-border/70 flex flex-col gap-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[13px] text-foreground">
-                        Typography Font
-                      </span>
-                      <span className="text-[12px] text-muted-foreground">
-                        Choose the primary font family used across the
-                        application.
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      {[
-                        {
-                          id: "luckiest-guy",
-                          label: "Luckiest Guy",
-                          desc: "Classic ASTD display",
-                          previewFont:
-                            "'Luckiest Guy', cursive, sans-serif",
-                        },
-                        {
-                          id: "lilita-one",
-                          label: "Lilita One",
-                          desc: "Bold rounded display sans",
-                          previewFont:
-                            "'Lilita One', cursive, sans-serif",
-                        },
-                        {
-                          id: "russo-one",
-                          label: "Russo One",
-                          desc: "Bold geometric display",
-                          previewFont: "'Russo One', sans-serif",
-                        },
-                        {
-                          id: "rubik-dirt",
-                          label: "Rubik Dirt",
-                          desc: "Grungy distressed display",
-                          previewFont:
-                            "'Rubik Dirt', cursive, sans-serif",
-                        },
-                      ].map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic("light");
-                            setFontFamily(f.id as FontFamily);
-                          }}
-                          className={`p-3 rounded-[6px] border text-left flex flex-col gap-1 cursor-pointer transition-colors ${
-                            fontFamily === f.id
-                              ? "bg-popover border-primary ring-1 ring-primary/40 shadow-xs"
-                              : "bg-popover/40 border-border hover:bg-popover"
-                          }`}
-                        >
-                          <span
-                            style={{ fontFamily: f.previewFont }}
-                            className="text-[13px] font-bold text-foreground leading-tight truncate"
-                          >
-                            {f.label}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground truncate">
-                            {f.desc}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="pt-3 border-t border-border/70 flex items-center justify-between gap-4">

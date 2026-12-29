@@ -11,8 +11,8 @@ interface ResponsiveToolbarProps {
 }
 
 /**
- * A standardized responsive layout primitive for toolbars (search + filters + actions).
- * Handles mobile collapsing automatically without repeating logic in multiple files.
+ * Standardized responsive layout primitive for toolbars (search + filters + actions).
+ * Handles mobile collapsing automatically without repeating logic across pages.
  */
 export function ResponsiveToolbar({
   title = "Controls",
@@ -24,49 +24,56 @@ export function ResponsiveToolbar({
   const [isCollapsed, setIsCollapsed] = useState(true);
 
   return (
-    <div className={`flex flex-col z-40 relative bg-card border-b border-border shadow-sm px-4 py-3 gap-[var(--gap-sm)] ${className}`}>
-      {/* Mobile Header (Only shows on small viewports) */}
-      <div className="flex md:hidden items-center justify-between pb-1">
-        <span className="text-sm font-semibold text-foreground">
+    <div
+      className={`flex flex-col z-40 relative bg-card border-b border-border px-[var(--panel-p)] py-2.5 gap-[var(--gap-sm)] ${className}`}
+    >
+      {/* Mobile Header */}
+      <div className="flex md:hidden items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-foreground truncate">
           {title}
         </span>
         <button
+          type="button"
           onClick={() => {
             triggerHaptic("light");
-            setIsCollapsed(!isCollapsed);
+            setIsCollapsed((prev) => !prev);
           }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-muted border border-border text-foreground text-sm font-medium cursor-pointer focus-visible:outline-none"
+          aria-expanded={!isCollapsed}
+          className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-[6px] bg-input border border-border hover:border-border-strong text-foreground text-[12.5px] font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>{isCollapsed ? "Filters" : "Collapse"}</span>
-          {isCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+          <SlidersHorizontal className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+          <span>{isCollapsed ? "Filters" : "Hide"}</span>
+          {isCollapsed ? (
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+          ) : (
+            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+          )}
         </button>
       </div>
 
       {/* Collapsible Content */}
       <div
-        className={`flex flex-col transition-[max-height,opacity] duration-300 overflow-hidden ${
+        className={`flex flex-col transition-[max-height,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden ${
           isCollapsed
-            ? "max-h-0 opacity-0 md:max-h-none md:opacity-100 py-0 gap-0 md:gap-4"
-            : "max-h-[800px] opacity-100 gap-4"
+            ? "max-h-0 opacity-0 md:max-h-none md:opacity-100 md:overflow-visible"
+            : "max-h-[800px] opacity-100 pt-2 border-t border-border md:pt-0 md:border-none"
         }`}
       >
-        <div className="flex flex-col md:flex-row md:items-center gap-4 w-full pt-2 md:pt-0 border-t border-border/60 md:border-none">
-          
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center gap-2.5 md:gap-3 w-full">
           {searchNode && (
-            <div className="flex-1 w-full min-w-0">
+            <div className="flex-1 w-full md:min-w-[200px] min-w-0">
               {searchNode}
             </div>
           )}
 
           {filterNodes && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[var(--gap-sm)] w-full md:w-auto shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0">
               {filterNodes}
             </div>
           )}
 
           {actionNodes && (
-            <div className="flex items-center gap-[var(--gap-sm)] shrink-0 w-full md:w-auto mt-1 md:mt-0 pt-2 md:pt-0 border-t border-border/60 md:border-none justify-between md:justify-start">
+            <div className="flex items-center gap-2 shrink-0 w-full md:w-auto pt-2 md:pt-0 border-t border-border md:border-none justify-between md:justify-start">
               {actionNodes}
             </div>
           )}

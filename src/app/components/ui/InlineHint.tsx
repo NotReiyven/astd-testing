@@ -26,7 +26,7 @@ export function InlineHint({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1.5 text-[11px] font-medium leading-snug",
+        "inline-flex items-center gap-1.5 text-[12px] font-normal leading-snug",
         VARIANT_CLASSES[variant],
         className
       )}
@@ -40,7 +40,7 @@ export function InlineHint({
       {shortcut && (
         <kbd
           translate="no"
-          className="px-1.5 py-0.5 rounded-[4px] border border-border bg-secondary text-foreground font-mono text-[10px] font-bold tracking-tight shrink-0"
+          className="px-1.5 py-0.5 rounded-[4px] border border-border bg-muted text-foreground font-mono text-[10.5px] font-medium tracking-tight shrink-0"
         >
           {shortcut}
         </kbd>

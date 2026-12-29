@@ -14,6 +14,7 @@ import { useTradeStore } from "../../../store/useTradeStore";
 import { useInventoryStore } from "../../../store/useInventoryStore";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { getUnitAssetUrl, triggerHaptic } from "../../../data/helpers";
+import { TraderLicenseModal } from "./TraderLicenseModal";
 
 interface SandboxTabProps {
   completedGuides: Record<string, boolean>;
@@ -22,20 +23,6 @@ interface SandboxTabProps {
 const FIRE_ZIO_AVATAR = getUnitAssetUrl("firezio") || "";
 const AQUA_AVATAR_URL =
   "https://static.wikia.nocookie.net/allstartd/images/c/c7/Water_Goddess.png";
-
-const IconClose = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    className={className}
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M4 4L12 12M12 4L4 12" />
-  </svg>
-);
 
 const IconArrowRight = ({
   className = "w-3 h-3",
@@ -235,9 +222,9 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           <button
             type="button"
             onClick={switchToSimulator}
-            className="game-skew game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:brightness-110 text-primary-foreground border-2 border-white/25 text-[11px] font-black italic uppercase tracking-wider transition-[filter] cursor-pointer focus-visible:outline-none shadow-sm"
+            className="game-skew game-sheen flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:brightness-110 text-primary-foreground border border-primary text-[11px] font-black italic uppercase tracking-wider transition-[filter] cursor-pointer focus-visible:outline-none shadow-sm"
           >
-            <span className="game-unskew flex items-center gap-1.5 game-text-outline">
+            <span className="game-unskew flex items-center gap-1.5">
               <GiTrophyCup className="w-3.5 h-3.5" /> Mock Trades
             </span>
           </button>
@@ -336,6 +323,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
   const progressPct = (completedTasks / totalTasks) * 100;
 
   const phase1Done = phase1Tasks.every((t) => t.isDone);
+  const phase2Done = phase2Tasks.every((t) => t.isDone);
   const issueDate = new Date().toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
@@ -351,58 +339,36 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
 
   return (
     <div className="flex flex-col md:flex-row gap-8 max-w-6xl mx-auto pb-12 font-sans select-none animate-fade-in w-full">
-      {showCertificate && (
-        <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/85 animate-fade-in p-4">
-          <div className="bg-popover border border-border p-8 md:p-12 relative max-w-3xl w-full shadow-2xl flex flex-col items-center text-center animate-slide-up rounded-[8px] overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowCertificate(false)}
-              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none cursor-pointer"
-            >
-              <IconClose className="w-5 h-5" />
-            </button>
-
-            <div className="absolute top-4 left-4 w-12 h-12 border-t-4 border-l-4 border-destructive pointer-events-none"></div>
-            <div className="absolute bottom-4 right-4 w-12 h-12 border-b-4 border-r-4 border-destructive pointer-events-none"></div>
-
-            <h1 className="text-2xl md:text-3xl font-black text-foreground uppercase tracking-[0.2em] mb-2">
-              Official Trader License
-            </h1>
-            <p className="text-muted-foreground text-[12px] md:text-[14px] uppercase tracking-widest mb-1">
-              ASTD Value List Academy
-            </p>
-            <p className="text-destructive text-[10px] md:text-[11px] font-mono tracking-widest mb-8 uppercase">
-              Issued: {issueDate}
-            </p>
-
-            <p className="text-foreground/90 text-[14px] md:text-[16px] italic mb-8 max-w-lg leading-relaxed">
-              This certifies that this trader has mastered the core calculator
-              tools, smart trade parser, loadouts, and live market valuation.
-            </p>
-
-            <div className="mt-2 pt-6 border-t border-border w-full flex justify-between items-end relative">
-              <div className="flex items-center gap-3 md:gap-4">
-                <img
-                  src={FIRE_ZIO_AVATAR}
-                  alt="Fire Zio"
-                  className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-border object-cover shadow-sm bg-muted"
-                />
-                <div className="flex flex-col items-start">
-                  <span className="text-xl md:text-2xl text-destructive italic tracking-tight">
-                    Fire Zio
-                  </span>
-                  <span className="text-[9px] md:text-[10px] text-muted-foreground uppercase tracking-widest mt-1">
-                    Chief Market Analyst
-                  </span>
-                </div>
-              </div>
-              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full border-[3px] md:border-4 border-destructive flex items-center justify-center text-destructive font-black text-[10px] md:text-[12px] rotate-[-15deg] select-none">
-                VERIFIED
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <TraderLicenseModal
+        isOpen={showCertificate}
+        onClose={() => setShowCertificate(false)}
+        holderName={profile?.username || "Guest Trader"}
+        avatarUrl={profile?.avatar_url}
+        discordId={profile?.discord_id}
+        userId={profile?.id}
+        issueDate={issueDate}
+        fireZioAvatar={FIRE_ZIO_AVATAR}
+        tasks={[
+          ...phase1Tasks.map((t) => ({
+            id: t.id,
+            title: t.title,
+            isDone: t.isDone,
+            phase: 1 as const,
+          })),
+          ...phase2Tasks.map((t) => ({
+            id: t.id,
+            title: t.title,
+            isDone: t.isDone,
+            phase: 2 as const,
+          })),
+        ]}
+        completedTasks={completedTasks}
+        totalTasks={totalTasks}
+        vaultCount={items.length}
+        wishlistCount={wishlistItems.length}
+        presetsCount={presets.length}
+        isVerified={phase2Done && phase1Done}
+      />
 
       {/* SIDEBAR NAVIGATION */}
       <nav className="hidden md:flex flex-col w-56 shrink-0 sticky top-0 self-start game-chamfer border-2 border-border bg-card p-4 shadow-sm">
@@ -470,7 +436,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         </div>
 
         {/* Aqua Coaching Banner */}
-        <div className="bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm p-4 flex items-start gap-4 shadow-sm">
+        <div className="bg-card border border-border rounded-[8px] p-4 flex items-start gap-4 shadow-sm">
           <img
             src={AQUA_AVATAR_URL}
             alt="Goddess Aqua"
@@ -494,7 +460,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         </div>
 
         {phase1Done && (
-          <div className="bg-card border-2 border-border border-l-[4px] border-l-[#23a559] game-chamfer-sm p-4 flex items-center justify-between shadow-sm">
+          <div className="bg-card border border-[#23a559]/50 rounded-[8px] p-4 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 game-chamfer-sm bg-[#23a559]/20 flex items-center justify-center border-2 border-[#23a559]/40">
                 <GiShieldEchoes className="w-4 h-4 text-[#23a559]" />

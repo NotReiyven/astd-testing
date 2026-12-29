@@ -1024,6 +1024,14 @@ function LandingHero() {
 
   return (
     <section className="landing-hero">
+      <div className="landing-hero__decor" aria-hidden="true">
+        <span className="landing-hero__ring landing-hero__ring--outer" />
+        <span className="landing-hero__ring landing-hero__ring--inner" />
+        <span className="landing-hero__diamond" />
+        <span className="landing-hero__beam" />
+        <span className="landing-hero__crosshair landing-hero__crosshair--tl" />
+        <span className="landing-hero__crosshair landing-hero__crosshair--br" />
+      </div>
       <div className="landing-container landing-hero__grid">
         <div className="landing-hero__content">
           <p className="landing-hero__eyebrow landing-hero__eyebrow--pill">

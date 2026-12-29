@@ -234,7 +234,7 @@ export function AdHistoryCard({
       </div>
 
       {ad.note && (
-        <div className="border-l-2 border-primary pl-3 py-1 text-[12.5px] text-foreground bg-popover rounded-r-[4px]">
+        <div className="px-3 py-1.5 text-[12.5px] text-foreground bg-popover border border-border rounded-[4px]">
           "{ad.note}"
         </div>
       )}

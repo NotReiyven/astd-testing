@@ -4,7 +4,6 @@ import {
   useLayoutStore,
   ThemeMode,
   BootChannel,
-  FontFamily,
 } from "../../store/useLayoutStore";
 import { triggerHaptic } from "../../data/helpers";
 import {
@@ -16,41 +15,9 @@ import {
   hasAcceptedCurrentLegalVersion,
 } from "../../data/legal";
 import { LegalDocument } from "./shared/LegalDocument";
+import { BRANDING } from "../../data/constants";
 
-const FONT_DETAILS: {
-  id: FontFamily;
-  label: string;
-  shortDesc: string;
-  previewFont: string;
-}[] = [
-  {
-    id: "luckiest-guy",
-    label: "Luckiest Guy",
-    shortDesc: "Classic ASTD display",
-    previewFont: "'Luckiest Guy', cursive, sans-serif",
-  },
-  {
-    id: "lilita-one",
-    label: "Lilita One",
-    shortDesc: "Bold rounded display sans",
-    previewFont: "'Lilita One', cursive, sans-serif",
-  },
-  {
-    id: "russo-one",
-    label: "Russo One",
-    shortDesc: "Bold geometric display",
-    previewFont: "'Russo One', sans-serif",
-  },
-  {
-    id: "rubik-dirt",
-    label: "Rubik Dirt",
-    shortDesc: "Grungy distressed display",
-    previewFont: "'Rubik Dirt', cursive, sans-serif",
-  },
-];
-
-const AQUA_AVATAR_URL =
-  "https://static.wikia.nocookie.net/allstartd/images/c/c7/Water_Goddess.png";
+const AQUA_AVATAR_URL = BRANDING.GUIDE_AVATAR;
 
 const IconCheck = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   <svg
@@ -130,24 +97,24 @@ const THEME_DETAILS: {
   {
     id: "dark",
     label: "Deep Dark",
-    shortDesc: "High contrast",
+    shortDesc: "Monochrome default",
     whatChanges:
-      "Pitch-black background with dark charcoal cards. Makes unit rarity colors stand out clearly.",
-    previewBg: "#0b0c10",
-    previewCard: "#14161d",
-    previewBorder: "#262936",
-    previewText: "#f2f3f5",
-    previewMuted: "#949ba4",
+      "Pure black and white surfaces with neutral borders and high-contrast typography.",
+    previewBg: "#000000",
+    previewCard: "#0a0a0a",
+    previewBorder: "#262626",
+    previewText: "#ededed",
+    previewMuted: "#a1a1a1",
   },
   {
     id: "discord",
-    label: "Blurple",
-    shortDesc: "Discord gray",
+    label: "Discord",
+    shortDesc: "Classic gray",
     whatChanges:
-      "Softer Discord-style slate gray surfaces with blurple accents. Easier on the eyes in dim rooms.",
+      "Familiar Discord-inspired slate gray surfaces with blurple accents.",
     previewBg: "#1e1f22",
     previewCard: "#2b2d31",
-    previewBorder: "#3f4147",
+    previewBorder: "#383a40",
     previewText: "#f2f3f5",
     previewMuted: "#b5bac1",
   },
@@ -156,12 +123,12 @@ const THEME_DETAILS: {
     label: "Crisp Light",
     shortDesc: "Daylight",
     whatChanges:
-      "Clean white cards with dark text. Best if you trade in a bright room or prefer light mode.",
-    previewBg: "#f2f3f5",
+      "Clean light workspace with high-contrast dark text for bright environments.",
+    previewBg: "#f4f6f9",
     previewCard: "#ffffff",
-    previewBorder: "#dcdfe4",
-    previewText: "#060607",
-    previewMuted: "#4e5058",
+    previewBorder: "#dde1e8",
+    previewText: "#111318",
+    previewMuted: "#5c6370",
   },
 ];
 
@@ -222,8 +189,6 @@ export function WelcomeModal() {
     setGlobalCompactMode,
     bootChannel,
     setBootChannel,
-    fontFamily,
-    setFontFamily,
   } = useLayoutStore();
 
   useEffect(() => {
@@ -316,32 +281,32 @@ export function WelcomeModal() {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/85 select-none font-sans overflow-y-auto"
+      className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/75 backdrop-blur-[2px] select-none font-sans overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Welcome to ASTD Value List"
     >
-      <div className="bg-card w-full max-w-[560px] rounded-[10px] flex flex-col border border-border shadow-2xl overflow-hidden my-auto">
+      <div className="bg-card w-full max-w-[560px] rounded-[12px] flex flex-col border border-border-strong shadow-2xl overflow-hidden my-auto animate-popover-in">
         {/* Header Bar */}
-        <div className="px-5 py-3.5 bg-popover border-b border-border flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-primary" />
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+        <div className="bg-popover/80 px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+            <span className="text-[12px] font-semibold text-foreground">
               {legalView === "tos" && TERMS_OF_SERVICE.title}
               {legalView === "pp" && PRIVACY_POLICY.title}
-              {!legalView && step === "legal" && "Step 1 of 3: Before You Trade"}
+              {!legalView && step === "legal" && "Step 1 of 3 · Ground rules"}
               {!legalView &&
                 step === "personalization" &&
-                "Step 2 of 3: Interface Setup"}
+                "Step 2 of 3 · Workspace setup"}
               {!legalView &&
                 step === "crossroads" &&
-                "Step 3 of 3: Quick Tour"}
+                "Step 3 of 3 · Quick tour"}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {!legalView && (
-              <span className="text-[11px] font-bold text-muted-foreground tabular-nums">
+              <span className="px-2 py-0.5 rounded-[4px] bg-secondary border border-border text-[11px] font-mono font-semibold text-muted-foreground tabular-nums">
                 {step === "legal"
                   ? "1/3"
                   : step === "personalization"
@@ -352,7 +317,7 @@ export function WelcomeModal() {
             <button
               type="button"
               onClick={() => handleFinishOnboarding(false)}
-              className="p-1 text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-muted transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-[6px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
               title="Close setup"
               aria-label="Close setup"
             >
@@ -372,14 +337,14 @@ export function WelcomeModal() {
                 variant="compact"
               />
             </div>
-            <div className="p-4 border-t border-border bg-popover shrink-0">
+            <div className="p-4 border-t border-border bg-popover/70 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic("light");
                   setLegalView(null);
                 }}
-                className="w-full py-2.5 rounded-[6px] bg-muted hover:bg-card border border-border text-foreground text-[12px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full h-9 rounded-[6px] bg-secondary hover:bg-accent border border-border text-foreground text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <IconArrowLeft className="w-4 h-4" /> Back
               </button>
@@ -391,22 +356,21 @@ export function WelcomeModal() {
         {!legalView && step === "legal" && (
           <div className="p-5 md:p-6 flex flex-col gap-4">
             <div>
-              <h2 className="text-[20px] md:text-[22px] font-black text-foreground tracking-tight">
+              <h2 className="font-display text-[24px] md:text-[26px] text-foreground tracking-wide leading-tight">
                 Welcome to ASTD Value List
               </h2>
               <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                Before you jump into the value list and trade calculator, please
-                keep these three things in mind:
+                Keep these three rules in mind before trading:
               </p>
             </div>
 
-            <div className="bg-popover rounded-[8px] p-4 border border-border flex flex-col gap-3 text-[12.5px] text-muted-foreground leading-relaxed">
+            <div className="bg-popover/60 rounded-[8px] p-4 border border-border flex flex-col gap-3 text-[12.5px] text-muted-foreground leading-relaxed">
               {TERMS_OF_SERVICE.summaryPoints.map((point, index) => (
                 <div
                   key={point.title}
                   className={index > 0 ? "border-t border-border pt-2.5" : ""}
                 >
-                  <span className="text-foreground font-bold block">
+                  <span className="text-foreground font-semibold text-[12.5px] block mb-0.5">
                     {point.title}
                   </span>
                   {point.description}
@@ -417,7 +381,7 @@ export function WelcomeModal() {
                       <button
                         type="button"
                         onClick={() => setLegalView("tos")}
-                        className="text-primary hover:underline font-bold cursor-pointer"
+                        className="text-primary hover:underline font-medium cursor-pointer"
                       >
                         {TERMS_OF_SERVICE.title}
                       </button>{" "}
@@ -425,7 +389,7 @@ export function WelcomeModal() {
                       <button
                         type="button"
                         onClick={() => setLegalView("pp")}
-                        className="text-primary hover:underline font-bold cursor-pointer"
+                        className="text-primary hover:underline font-medium cursor-pointer"
                       >
                         {PRIVACY_POLICY.title}
                       </button>{" "}
@@ -442,22 +406,22 @@ export function WelcomeModal() {
                 triggerHaptic("light");
                 setHasConsented(!hasConsented);
               }}
-              className={`flex items-center gap-3 p-3.5 rounded-[6px] border transition-colors cursor-pointer ${
+              className={`flex items-center gap-3 p-3.5 rounded-[8px] border transition-colors cursor-pointer ${
                 hasConsented
-                  ? "bg-primary/10 border-primary/40"
-                  : "bg-muted border-border hover:bg-popover"
+                  ? "bg-primary/10 border-primary/50"
+                  : "bg-popover/60 border-border hover:border-border-strong"
               }`}
             >
               <div
-                className={`w-5 h-5 rounded-[4px] flex items-center justify-center border transition-colors shrink-0 ${
+                className={`w-5 h-5 rounded-[5px] flex items-center justify-center border transition-colors shrink-0 ${
                   hasConsented
                     ? "bg-primary border-primary text-primary-foreground"
-                    : "bg-card border-border"
+                    : "bg-card border-border-strong"
                 }`}
               >
                 {hasConsented && <IconCheck className="w-3.5 h-3.5" />}
               </div>
-              <span className="text-[12.5px] font-bold text-foreground leading-snug">
+              <span className="text-[12.5px] font-medium text-foreground leading-snug">
                 I understand that values are community estimates and I agree to
                 the {TERMS_OF_SERVICE.title} and {PRIVACY_POLICY.title}.
               </span>
@@ -471,35 +435,35 @@ export function WelcomeModal() {
                 setStep("personalization");
               }}
               disabled={!hasConsented}
-              className="w-full py-3 rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:pointer-events-none text-[13px] font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+              className="w-full h-10 rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:pointer-events-none text-[13px] font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
-              Continue to Setup <IconArrowRight className="w-4 h-4" />
+              <span>Continue to setup</span>
+              <IconArrowRight className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* STEP 2: COMMUNICATIVE INTERFACE SETUP */}
+        {/* STEP 2: INTERFACE SETUP */}
         {!legalView && step === "personalization" && (
-          <div className="p-5 md:p-6 flex flex-col gap-4">
+          <div className="p-5 md:p-6 flex flex-col gap-4 max-h-[82vh] overflow-y-auto custom-scrollbar">
             <div>
-              <h2 className="text-[19px] md:text-[21px] font-black text-foreground tracking-tight">
-                Customize Your Workspace
+              <h2 className="text-[19px] md:text-[21px] font-semibold text-foreground tracking-tight">
+                Customize workspace
               </h2>
               <p className="text-[12.5px] text-muted-foreground mt-0.5 leading-relaxed">
-                Pick how the site looks and which page opens first. You can
-                change any of these later in your Profile settings.
+                Pick your color theme, startup page, and interface density. Editable anytime in Profile.
               </p>
             </div>
 
-            {/* CLEAR, UNCLIPPED LIVE PREVIEW */}
+            {/* LIVE PREVIEW */}
             <div className="rounded-[8px] border border-border overflow-hidden shrink-0">
-              <div className="px-3.5 py-2 bg-popover border-b border-border flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Live Preview ({activeThemeInfo.label} •{" "}
-                  {globalCompactMode ? "Compact" : "Standard"})
+              <div className="px-3.5 py-2 bg-popover/80 border-b border-border flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  Preview · {activeThemeInfo.label} ·{" "}
+                  {globalCompactMode ? "Compact" : "Standard"}
                 </span>
-                <span className="text-[10px] font-bold text-primary">
-                  Starts on: {activeBootInfo.label}
+                <span className="text-[11px] font-medium text-primary">
+                  Starts: {activeBootInfo.label}
                 </span>
               </div>
 
@@ -508,222 +472,233 @@ export function WelcomeModal() {
                   backgroundColor: activeThemeInfo.previewBg,
                   color: activeThemeInfo.previewText,
                 }}
-                className="p-3.5 transition-colors"
+                className="transition-colors"
               >
+                {/* Mini window chrome */}
                 <div
-                  style={{
-                    backgroundColor: activeThemeInfo.previewCard,
-                    borderColor: activeThemeInfo.previewBorder,
-                  }}
-                  className={`rounded-[6px] border flex items-center justify-between transition-colors ${
-                    globalCompactMode ? "px-3 py-2" : "px-4 py-3"
-                  }`}
+                  style={{ borderColor: activeThemeInfo.previewBorder }}
+                  className="flex items-center justify-between px-3 py-1.5 border-b text-[10px] font-mono"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`rounded-[6px] bg-[#5865F2]/20 border border-[#5865F2]/40 text-[#5865F2] font-black flex items-center justify-center shrink-0 ${
-                        globalCompactMode
-                          ? "w-8 h-8 text-[11px]"
-                          : "w-10 h-10 text-[13px]"
-                      }`}
-                    >
-                      S
-                    </div>
-                    <div className="min-w-0">
-                      <div
-                        className={`font-black truncate ${
-                          globalCompactMode ? "text-[13px]" : "text-[15px]"
-                        }`}
-                      >
-                        Fire Zio
-                      </div>
-                      <div
-                        style={{ color: activeThemeInfo.previewMuted }}
-                        className="text-[11px] truncate"
-                      >
-                        {globalCompactMode
-                          ? "Compact row: fits more units on screen"
-                          : "Standard card: larger unit spacing"}
-                      </div>
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-foreground/20" />
+                    <span className="w-2 h-2 rounded-full bg-foreground/20" />
+                    <span className="w-2 h-2 rounded-full bg-foreground/20" />
+                  </div>
+                  <span style={{ color: activeThemeInfo.previewMuted }}>
+                    /{bootChannel === "last-used" ? "value-list" : bootChannel}
+                  </span>
+                </div>
+
+                {/* Mini workspace grid */}
+                <div className="flex items-stretch">
+                  <div
+                    style={{ borderColor: activeThemeInfo.previewBorder }}
+                    className="hidden sm:flex flex-col gap-1.5 p-2.5 w-20 border-r shrink-0"
+                  >
+                    <div className="h-2 rounded-[2px] bg-foreground/20 w-full" />
+                    <div className="h-2 rounded-[2px] bg-foreground/10 w-3/4" />
+                    <div className="h-2 rounded-[2px] bg-foreground/10 w-5/6" />
+                    <div className="h-2 rounded-[2px] bg-foreground/10 w-2/3" />
                   </div>
 
-                  <div className="text-right shrink-0 pl-3">
+                  <div className="flex-1 p-3">
                     <div
-                      className={`font-black text-[#23a559] ${
-                        globalCompactMode ? "text-[13px]" : "text-[15px]"
+                      style={{
+                        backgroundColor: activeThemeInfo.previewCard,
+                        borderColor: activeThemeInfo.previewBorder,
+                      }}
+                      className={`rounded-[7px] border flex items-center justify-between transition-colors ${
+                        globalCompactMode ? "px-2.5 py-1.5" : "px-3.5 py-2.5"
                       }`}
                     >
-                      2,450 Val
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`rounded-[5px] bg-primary text-primary-foreground font-mono font-bold flex items-center justify-center shrink-0 ${
+                            globalCompactMode
+                              ? "w-7 h-7 text-[10px]"
+                              : "w-9 h-9 text-[12px]"
+                          }`}
+                        >
+                          S
+                        </div>
+                        <div className="min-w-0">
+                          <div
+                            className={`font-semibold truncate ${
+                              globalCompactMode ? "text-[12.5px]" : "text-[14px]"
+                            }`}
+                          >
+                            Fire Zio
+                          </div>
+                          <div
+                            style={{ color: activeThemeInfo.previewMuted }}
+                            className="text-[11px] truncate font-sans"
+                          >
+                            {globalCompactMode
+                              ? "Compact row spacing"
+                              : "Standard card spacing"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0 pl-3">
+                        <div
+                          className={`font-mono font-semibold text-success tabular-nums ${
+                            globalCompactMode ? "text-[12.5px]" : "text-[14px]"
+                          }`}
+                        >
+                          2,450
+                        </div>
+                        <span className="inline-flex items-center rounded-[3px] text-[9.5px] font-mono font-semibold uppercase px-1.5 py-[1px] bg-success/15 text-success border border-success/30 mt-0.5">
+                          Rising
+                        </span>
+                      </div>
                     </div>
-                    <span className="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[4px] bg-[#23a559]/15 text-[#23a559]">
-                      Rising
-                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 1. Theme Selector */}
-            <div className="flex flex-col gap-1.5">
+            {/* Theme Selector */}
+            <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                  1. Color Theme
+                <span className="text-[11.5px] font-mono uppercase tracking-wider text-muted-foreground">
+                  Color Theme
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[11.5px] font-medium text-foreground">
                   {activeThemeInfo.label}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {THEME_DETAILS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setTheme(t.id);
-                    }}
-                    className={`p-2.5 rounded-[6px] border text-left flex flex-col transition-colors cursor-pointer ${
-                      theme === t.id
-                        ? "bg-popover border-primary ring-1 ring-primary/40 shadow-sm"
-                        : "bg-muted border-border hover:bg-popover"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="text-[12px] font-bold text-foreground leading-tight">
-                        {t.label}
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
-                        style={{ backgroundColor: t.previewBg }}
-                      />
-                    </div>
-                    <span className="text-[10px] text-muted-foreground">
-                      {t.shortDesc}
-                    </span>
-                  </button>
-                ))}
+                {THEME_DETAILS.map((t) => {
+                  const active = theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic("light");
+                        setTheme(t.id);
+                      }}
+                      className={`p-2 rounded-[8px] border text-left flex flex-col gap-2 transition-colors cursor-pointer ${
+                        active
+                          ? "bg-accent border-foreground"
+                          : "bg-popover/50 border-border hover:border-border-strong"
+                      }`}
+                    >
+                      <div
+                        className="w-full h-9 rounded-[5px] border flex items-end p-1.5 gap-1 overflow-hidden"
+                        style={{
+                          backgroundColor: t.previewBg,
+                          borderColor: t.previewBorder,
+                        }}
+                      >
+                        <div
+                          className="h-full w-4 rounded-[2px]"
+                          style={{ backgroundColor: t.previewCard }}
+                        />
+                        <div
+                          className="flex-1 h-4 rounded-[2px]"
+                          style={{ backgroundColor: t.previewCard }}
+                        />
+                      </div>
+                      <div className="flex flex-col px-0.5">
+                        <span className="text-[12px] font-semibold text-foreground leading-tight">
+                          {t.label}
+                        </span>
+                        <span className="text-[10.5px] text-muted-foreground mt-0.5">
+                          {t.shortDesc}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-              <p className="text-[11.5px] text-muted-foreground leading-snug pt-0.5">
-                {activeThemeInfo.whatChanges}
-              </p>
             </div>
 
-            {/* 2. Start On Channel */}
-            <div className="flex flex-col gap-1.5">
+            {/* Start On Channel */}
+            <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                  2. Default Startup Page
+                <span className="text-[11.5px] font-mono uppercase tracking-wider text-muted-foreground">
+                  Startup Page
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[11.5px] font-medium text-foreground">
                   {activeBootInfo.label}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {BOOT_CHANNELS.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setBootChannel(b.id);
-                    }}
-                    className={`p-2.5 rounded-[6px] border text-left flex flex-col transition-colors cursor-pointer ${
-                      bootChannel === b.id
-                        ? "bg-popover border-primary ring-1 ring-primary/40 shadow-sm"
-                        : "bg-muted border-border hover:bg-popover"
-                    }`}
-                  >
-                    <span className="text-[12px] font-bold text-foreground leading-tight">
-                      {b.label}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground mt-0.5">
-                      {b.shortDesc}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11.5px] text-muted-foreground leading-snug pt-0.5">
-                {activeBootInfo.whatChanges}
-              </p>
-            </div>
-
-            {/* 3. Typography Font Selector */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                  3. Typography Font
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {FONT_DETAILS.find((f) => f.id === fontFamily)?.label || "Luckiest Guy"}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {FONT_DETAILS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setFontFamily(f.id);
-                    }}
-                    className={`p-2.5 rounded-[6px] border text-left flex flex-col transition-colors cursor-pointer ${
-                      fontFamily === f.id
-                        ? "bg-popover border-primary ring-1 ring-primary/40 shadow-sm"
-                        : "bg-muted border-border hover:bg-popover"
-                    }`}
-                  >
-                    <span
-                      style={{ fontFamily: f.previewFont }}
-                      className="text-[12.5px] font-bold text-foreground leading-tight truncate"
+                {BOOT_CHANNELS.map((b) => {
+                  const active = bootChannel === b.id;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic("light");
+                        setBootChannel(b.id);
+                      }}
+                      className={`p-2.5 rounded-[8px] border text-left flex flex-col transition-colors cursor-pointer ${
+                        active
+                          ? "bg-accent border-foreground"
+                          : "bg-popover/50 border-border hover:border-border-strong"
+                      }`}
                     >
-                      {f.label}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground mt-0.5 truncate">
-                      {f.shortDesc}
-                    </span>
-                  </button>
-                ))}
+                      <span className="text-[12.5px] font-semibold text-foreground leading-tight">
+                        {b.label}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground mt-0.5">
+                        {b.shortDesc}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 4. Compact Mode Toggle */}
-            <div className="flex items-center justify-between p-3 rounded-[6px] bg-muted border border-border">
+            {/* Compact Mode Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("medium");
+                setGlobalCompactMode(!globalCompactMode);
+              }}
+              className={`flex items-center justify-between p-3 rounded-[8px] border text-left transition-colors cursor-pointer ${
+                globalCompactMode
+                  ? "bg-accent border-foreground"
+                  : "bg-popover/50 border-border hover:border-border-strong"
+              }`}
+            >
               <div className="flex flex-col pr-3">
-                <span className="text-[12px] font-bold text-foreground">
-                  4. Compact UI Mode
+                <span className="text-[12.5px] font-semibold text-foreground">
+                  Compact density
                 </span>
-                <span className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                <span className="text-[11.5px] text-muted-foreground leading-snug mt-0.5">
                   {globalCompactMode
-                    ? "Active: Smaller card padding so you can scan more units at once."
-                    : "Off: Standard card spacing with larger unit rows."}
+                    ? "Tighter spacing to fit more units on screen."
+                    : "Standard spacing across panels and cards."}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic("medium");
-                  setGlobalCompactMode(!globalCompactMode);
-                }}
-                className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
+              <div
+                className={`w-10 h-5 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
                   globalCompactMode
-                    ? "bg-primary"
-                    : "bg-popover border border-border"
+                    ? "bg-primary justify-end"
+                    : "bg-muted border border-border-strong justify-start"
                 }`}
               >
                 <div
-                  className={`absolute top-0.5 left-0.5 bg-background w-5 h-5 rounded-full transition-transform shadow-sm ${
-                    globalCompactMode ? "translate-x-5" : "translate-x-0"
+                  className={`w-4 h-4 rounded-full transition-transform ${
+                    globalCompactMode
+                      ? "bg-primary-foreground"
+                      : "bg-foreground/70"
                   }`}
                 />
-              </button>
-            </div>
+              </div>
+            </button>
 
             <div className="flex items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => setStep("legal")}
-                className="px-4 py-3 rounded-[6px] bg-muted hover:bg-popover border border-border text-muted-foreground hover:text-foreground text-[12px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                className="px-4 h-9 rounded-[6px] bg-secondary hover:bg-accent border border-border text-foreground text-[13px] font-semibold cursor-pointer transition-colors"
               >
                 Back
               </button>
@@ -733,9 +708,10 @@ export function WelcomeModal() {
                   triggerHaptic("light");
                   setStep("crossroads");
                 }}
-                className="flex-1 py-3 rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="flex-1 h-9 rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
-                Confirm Setup <IconArrowRight className="w-4 h-4" />
+                <span>Confirm setup</span>
+                <IconArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -744,20 +720,19 @@ export function WelcomeModal() {
         {/* STEP 3: AQUA OPT-IN */}
         {!legalView && step === "crossroads" && (
           <div className="p-5 md:p-6 flex flex-col gap-5">
-            <div className="flex items-start gap-4 bg-popover p-4 rounded-[8px] border border-border">
+            <div className="flex items-start gap-4 bg-popover/60 p-4 rounded-[10px] border border-border">
               <img
                 src={AQUA_AVATAR_URL}
                 alt="Goddess Aqua"
-                referrerPolicy="no-referrer"
-                className="w-16 h-16 rounded-full border border-border object-cover object-top shrink-0 bg-muted shadow-sm"
+                className="w-14 h-14 rounded-[8px] border border-border object-cover object-top shrink-0 bg-muted shadow-xs"
               />
               <div className="flex flex-col flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[15px] font-black text-foreground">
+                  <span className="text-[14.5px] font-semibold text-foreground">
                     Goddess Aqua
                   </span>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-[4px] bg-primary/15 text-primary border border-primary/30">
-                    Water Goddess
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-[4px] bg-popover text-muted-foreground border border-border leading-none">
+                    Guide
                   </span>
                 </div>
 
@@ -797,10 +772,10 @@ export function WelcomeModal() {
                       triggerHaptic("light");
                       setAquaReply("praise");
                     }}
-                    className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold border transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-[5px] text-[11.5px] font-medium border transition-colors cursor-pointer ${
                       aquaReply === "praise"
-                        ? "bg-primary/15 border-primary text-foreground"
-                        : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/12 border-primary/50 text-foreground"
+                        : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
                     }`}
                   >
                     &ldquo;Praise Lady Aqua! Lead the way!&rdquo;
@@ -811,10 +786,10 @@ export function WelcomeModal() {
                       triggerHaptic("light");
                       setAquaReply("tease");
                     }}
-                    className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold border transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-[5px] text-[11.5px] font-medium border transition-colors cursor-pointer ${
                       aquaReply === "tease"
-                        ? "bg-destructive/15 border-destructive text-foreground"
-                        : "bg-muted border-border text-muted-foreground hover:text-foreground"
+                        ? "bg-destructive/12 border-destructive/50 text-foreground"
+                        : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
                     }`}
                   >
                     &ldquo;Wait, aren&apos;t you the useless goddess?&rdquo;
@@ -827,26 +802,26 @@ export function WelcomeModal() {
               <button
                 type="button"
                 onClick={() => handleFinishOnboarding(true)}
-                className="w-full py-3.5 px-4 rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-black uppercase tracking-wider transition-colors flex items-center justify-between cursor-pointer shadow-sm group"
+                className="w-full h-10 px-4 rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-semibold transition-colors flex items-center justify-between cursor-pointer shadow-xs group"
               >
-                <span>Show Me Around (Quick Tour)</span>
-                <IconArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <span>Show me around (Quick tour)</span>
+                <IconArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setStep("personalization")}
-                  className="px-4 py-3 rounded-[6px] bg-muted hover:bg-popover text-muted-foreground hover:text-foreground border border-border text-[12px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="px-4 h-9 rounded-[6px] bg-secondary hover:bg-accent text-foreground border border-border text-[13px] font-semibold transition-colors cursor-pointer"
                 >
                   Back
                 </button>
                 <button
                   type="button"
                   onClick={() => handleFinishOnboarding(false)}
-                  className="flex-1 py-3 px-4 rounded-[6px] bg-muted hover:bg-popover text-muted-foreground hover:text-foreground border border-border text-[12px] font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 h-9 px-4 rounded-[6px] bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border text-[13px] font-semibold transition-colors flex items-center justify-center cursor-pointer"
                 >
-                  I Know What I&apos;m Doing (Skip to App)
+                  Skip to app
                 </button>
               </div>
             </div>

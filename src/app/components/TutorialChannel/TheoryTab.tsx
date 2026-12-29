@@ -98,12 +98,12 @@ export function TheoryTab() {
             </div>
           </div>
 
-          <div className="bg-card border-2 border-border border-l-[4px] border-l-primary game-chamfer-sm p-4 flex items-start gap-4 shadow-sm">
+          <div className="bg-card border border-border rounded-[8px] p-4 flex items-start gap-4 shadow-sm">
             <img
               src={AQUA_AVATAR_URL}
               alt="Goddess Aqua"
               referrerPolicy="no-referrer"
-              className="w-12 h-12 game-chamfer-sm border-2 border-border object-cover object-top shrink-0 bg-muted"
+              className="w-12 h-12 rounded-[6px] border border-border object-cover object-top shrink-0 bg-muted"
             />
             <div className="flex flex-col gap-1">
               <span className="text-[12px] font-black italic uppercase tracking-wider text-foreground">

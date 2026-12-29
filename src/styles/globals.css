@@ -1,77 +1,13 @@
 /* ================================================
-// FILE: src/styles/globals.css
-// ================================================ */
-@import "tailwindcss";
+   FILE: src/styles/globals.css
+   Global base rules, keyframes, and utilities.
+   Scrollbar and theme tokens live in src/styles/theme.css.
+   ================================================ */
 
-html, body {
-  color-scheme: dark;
+html,
+body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  border-radius: 9999px;
-  border: 1px solid var(--scrollbar-track);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-}
-
-::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-}
-
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  border-radius: 9999px;
-  border: 1px solid var(--scrollbar-track);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-}
-
-.hide-scrollbar::-webkit-scrollbar {
-  display: none !important;
-}
-
-.hide-scrollbar {
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
 }
 
 @layer base {
@@ -83,30 +19,65 @@ html, body {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    font-weight: 500;
+    font-weight: 400;
+    line-height: 1.5;
   }
 
   html {
     font-size: var(--font-size);
   }
 
-  .font-mono, span[class*="font-mono"] {
+  .font-mono,
+  [class*="font-mono"] {
     font-feature-settings: "tnum";
     font-variant-numeric: tabular-nums;
   }
 
-  button, a {
+  button,
+  a {
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
   *:focus-visible {
-    outline: 2px solid var(--primary) !important;
+    outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
-    border-radius: 2px;
+    border-radius: 4px;
   }
 }
 
 @layer utilities {
+  .bg-canvas-dots {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--surface-spotlight), transparent 72%),
+      radial-gradient(var(--surface-dot) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+    background-position: 0 0, -1px -1px;
+  }
+
+  .bg-canvas-grid {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse 85% 55% at 50% -5%, var(--surface-spotlight), transparent 70%),
+      linear-gradient(to right, var(--surface-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--surface-line) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    background-position: 0 0, -1px -1px, -1px -1px;
+  }
+
+  .bg-canvas-diagonal {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--surface-spotlight), transparent 72%),
+      repeating-linear-gradient(
+        135deg,
+        transparent 0px,
+        transparent 18px,
+        var(--surface-diag) 18px,
+        var(--surface-diag) 19px
+      );
+  }
+
   @keyframes shimmer {
     0% { transform: translateX(-100%); }
     100% { transform: translateX(100%); }
@@ -121,19 +92,26 @@ html, body {
   .animate-shimmer::after {
     content: '';
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     transform: translateX(-100%);
     background-image: linear-gradient(
       90deg,
       rgba(255, 255, 255, 0) 0,
-      rgba(255, 255, 255, 0.03) 20%,
-      rgba(255, 255, 255, 0.06) 60%,
+      rgba(255, 255, 255, 0.035) 25%,
+      rgba(255, 255, 255, 0.065) 55%,
       rgba(255, 255, 255, 0) 100%
     );
-    animation: shimmer 1.5s infinite;
+    animation: shimmer 1.6s infinite;
+  }
+
+  [data-theme="light"] .animate-shimmer::after {
+    background-image: linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0) 0,
+      rgba(15, 23, 42, 0.035) 25%,
+      rgba(15, 23, 42, 0.065) 55%,
+      rgba(15, 23, 42, 0) 100%
+    );
   }
 
   @keyframes fadeIn {
@@ -142,47 +120,56 @@ html, body {
   }
 
   @keyframes modalPop {
-    0% { opacity: 0; transform: scale(0.96) translateY(8px); }
+    0% { opacity: 0; transform: scale(0.97) translateY(6px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
   }
 
   @keyframes slideUp {
-    0% { opacity: 0; transform: translateY(10px); }
+    0% { opacity: 0; transform: translateY(8px); }
     100% { opacity: 1; transform: translateY(0); }
   }
 
+  @keyframes popoverIn {
+    0% { opacity: 0; transform: scale(0.98) translateY(-4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
   @keyframes tooltipPop {
-    0% { opacity: 0; transform: scale(0.92) translateY(4px); }
+    0% { opacity: 0; transform: scale(0.95) translateY(3px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
   }
 
   @keyframes celebratePop {
-    0% { transform: scale(0.85); opacity: 0; }
-    60% { transform: scale(1.06); }
+    0% { transform: scale(0.9); opacity: 0; }
+    65% { transform: scale(1.04); }
     100% { transform: scale(1); opacity: 1; }
   }
 
   @keyframes badgePulse {
     0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.2); }
+    50% { transform: scale(1.16); }
   }
 
-  .animate-fade-in { animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  .animate-modal-pop { animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  .animate-slide-up { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  .animate-tooltip-pop { animation: tooltipPop 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  .animate-celebrate { animation: celebratePop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-fade-in { animation: fadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-modal-pop { animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-slide-up { animation: slideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-popover-in { animation: popoverIn 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-tooltip-pop { animation: tooltipPop 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-celebrate { animation: celebratePop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   .animate-badge-pulse { animation: badgePulse 2.2s ease-in-out infinite; }
 
   @media (prefers-reduced-motion: reduce) {
     .animate-fade-in,
     .animate-modal-pop,
     .animate-slide-up,
+    .animate-popover-in,
     .animate-tooltip-pop,
     .animate-celebrate,
     .animate-badge-pulse,
     .animate-shimmer::after,
-    .animate-pulse {
+    .animate-pulse,
+    .animate-spin,
+    .game-stagger-in {
       animation: none !important;
       transition: none !important;
     }
@@ -199,7 +186,11 @@ html, body {
     }
   }
 
-  /* Main-game inspired arcade/anime UI primitives */
+  /* ========================================================
+     @deprecated — Legacy arcade/HUD primitives kept intact
+     during Phases 1–2 so unmigrated pages stay functional.
+     Will be phased out across Phases 3–8.
+     ======================================================== */
   .game-halftone {
     background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
     background-size: 7px 7px;
@@ -233,17 +224,6 @@ html, body {
       drop-shadow(-1.5px 0 0 rgba(0, 0, 0, 0.95))
       drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.95))
       drop-shadow(0 -1.5px 0 rgba(0, 0, 0, 0.95));
-  }
-
-  [data-font="luckiest-guy"] .game-text-outline {
-    -webkit-text-stroke: 2.8px rgba(0, 0, 0, 0.98);
-    paint-order: stroke fill;
-    text-shadow:
-      0 3px 0 rgba(0, 0, 0, 0.98),
-      -2px -2px 0 rgba(0, 0, 0, 0.98),
-      2px -2px 0 rgba(0, 0, 0, 0.98),
-      -2px 2px 0 rgba(0, 0, 0, 0.98),
-      2px 2px 0 rgba(0, 0, 0, 0.98) !important;
   }
 
   .game-skew {

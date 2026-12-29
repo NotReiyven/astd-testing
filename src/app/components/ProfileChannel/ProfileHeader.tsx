@@ -68,10 +68,6 @@ export function ProfileHeader({
         }}
       >
         <div className="absolute inset-0 bg-black/30 pointer-events-none" />
-        <div
-          className="absolute top-0 left-0 right-0 h-[3px]"
-          style={{ backgroundColor: accentColor }}
-        />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pb-5 relative z-20">

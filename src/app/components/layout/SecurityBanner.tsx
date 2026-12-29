@@ -20,7 +20,6 @@ export const SecurityBanner = () => {
   const [alert, setAlert] = useState<SecurityAlert | null>(null);
 
   useEffect(() => {
-    // Fetch initial alert state
     const fetchAlert = async () => {
       const { data, error } = await supabase
         .from("global_alerts")
@@ -37,9 +36,8 @@ export const SecurityBanner = () => {
 
     fetchAlert();
 
-    // Subscribe to real-time changes so we can broadcast instantly
     const channelToken = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    let channel: any = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
     try {
       for (const ch of supabase.getChannels()) {
@@ -87,15 +85,14 @@ export const SecurityBanner = () => {
 
   if (!alert) return null;
 
-  const bgColors = {
-    critical: "bg-destructive text-destructive-foreground",
-    warning: "bg-[#FAA61A] text-black",
-    info: "bg-primary text-primary-foreground",
+  const toneClasses = {
+    critical: "bg-destructive text-destructive-foreground border-b border-destructive",
+    warning: "bg-warning text-warning-foreground border-b border-warning",
+    info: "bg-primary text-primary-foreground border-b border-primary",
   };
 
   const Icon = alert.severity === "info" ? Info : AlertOctagon;
 
-  // Strict URL protocol validation to prevent javascript: or data: XSS injection
   const getSafeUrl = (url: string | undefined): string | null => {
     if (!url) return null;
     try {
@@ -112,10 +109,13 @@ export const SecurityBanner = () => {
   const safeUrl = getSafeUrl(alert.link_url);
 
   return (
-    <div className={`w-full px-4 py-3 flex items-center justify-center gap-3 shadow-md z-[100] ${bgColors[alert.severity]}`}>
-      <Icon className="w-5 h-5 shrink-0 animate-pulse" />
-      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-        <p className="text-[13px] sm:text-[14px] font-bold tracking-wide">
+    <div
+      role="alert"
+      className={`w-full px-4 py-2 flex items-center justify-center gap-2.5 z-40 shrink-0 ${toneClasses[alert.severity]}`}
+    >
+      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
+        <p className="text-[12.5px] sm:text-[13px] font-medium leading-snug">
           {alert.message}
         </p>
         {safeUrl && (
@@ -127,9 +127,9 @@ export const SecurityBanner = () => {
               e.preventDefault();
               safeOpenExternal(safeUrl);
             }}
-            className="text-[12px] underline font-black hover:opacity-80 transition-opacity whitespace-nowrap cursor-pointer"
+            className="text-[12px] underline underline-offset-2 font-semibold hover:opacity-80 transition-opacity whitespace-nowrap cursor-pointer shrink-0"
           >
-            {alert.link_text || "Read More"}
+            {alert.link_text || "Read more"}
           </a>
         )}
       </div>

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { GuideType } from "../../../hooks/useGuideSystem";
 import { triggerHaptic } from "../../../data/helpers";
+import { BRANDING } from "../../../data/constants";
+import { usePrefersReducedMotion } from "../../../lib/motionTokens";
 
 export type { GuideType };
 
-const AQUA_AVATAR_URL =
-  "https://static.wikia.nocookie.net/allstartd/images/c/c7/Water_Goddess.png";
+const AQUA_AVATAR_URL = BRANDING.GUIDE_AVATAR;
 
 const IconClose = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg
@@ -205,18 +206,26 @@ export function AquaGuideOverlay({
   const [isMinimized, setIsMinimized] = useState(false);
   const [boxShake, setBoxShake] = useState(false);
   const [activeBanterIdx, setActiveBanterIdx] = useState<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   const fullTextRef = useRef("");
   const typingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const startTypewriter = (text: string) => {
     fullTextRef.current = text;
+    if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
+
+    if (reducedMotion) {
+      setDisplayedText(text);
+      setIsTyping(false);
+      setBoxShake(false);
+      return;
+    }
+
     setDisplayedText("");
     setIsTyping(true);
     setBoxShake(true);
     setTimeout(() => setBoxShake(false), 380);
-
-    if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
 
     let i = 0;
     typingIntervalRef.current = setInterval(() => {
@@ -322,7 +331,9 @@ export function AquaGuideOverlay({
         return (
           <strong
             key={idx}
-            className="text-destructive font-black tracking-wide animate-text-shake"
+            className={`text-destructive font-semibold tracking-wide ${
+              reducedMotion ? "" : "animate-text-shake"
+            }`}
           >
             {part.slice(2, -2)}
           </strong>
@@ -330,7 +341,7 @@ export function AquaGuideOverlay({
       }
       if (part.startsWith("^^") && part.endsWith("^^")) {
         return (
-          <strong key={idx} className="text-[#FAA61A] font-black tracking-wide">
+          <strong key={idx} className="text-warning font-semibold tracking-wide">
             {part.slice(2, -2)}
           </strong>
         );
@@ -381,16 +392,22 @@ export function AquaGuideOverlay({
 
       <aside
         aria-label="Aqua Companion Guide"
-        className={`fixed ${mobilePosClass} md:bottom-6 right-3 md:right-6 z-[100010] max-w-[420px] w-[calc(100vw-24px)] md:w-[420px] transition-[transform,opacity] duration-300 ease-out animate-slide-up pointer-events-auto font-sans`}
+        className={`fixed ${mobilePosClass} md:bottom-6 right-3 md:right-6 xl:right-[var(--aqua-right-xl,24px)] z-[100010] max-w-[420px] w-[calc(100vw-24px)] md:w-[420px] transition-[right,transform,opacity] duration-200 ease-out animate-slide-up pointer-events-auto font-sans`}
+        style={
+          isAnalyzerOpen
+            ? ({
+                "--aqua-right-xl": "calc(var(--analyzer-width, 360px) + 24px)",
+              } as React.CSSProperties)
+            : undefined
+        }
       >
         {isMinimized ? (
-          <div className="bg-card border border-border p-3 rounded-[8px] flex items-center justify-between shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+          <div className="bg-card border border-border-strong p-3 rounded-[10px] flex items-center justify-between shadow-2xl">
             <div className="flex items-center gap-3">
               <div className="relative w-9 h-9 rounded-full border border-border overflow-hidden bg-popover shadow-sm shrink-0">
                 <img
                   src={AQUA_AVATAR_URL}
                   alt="Aqua"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover object-top"
                 />
               </div>
@@ -423,8 +440,8 @@ export function AquaGuideOverlay({
           </div>
         ) : (
           <div
-            className={`bg-card border border-border rounded-[10px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col relative overflow-hidden ${
-              boxShake ? "animate-box-shake ring-1 ring-primary" : ""
+            className={`bg-card border border-border-strong rounded-[12px] shadow-2xl flex flex-col relative overflow-hidden ${
+              boxShake && !reducedMotion ? "animate-box-shake ring-1 ring-primary" : ""
             }`}
             onClick={handleSkipTyping}
           >
@@ -435,10 +452,9 @@ export function AquaGuideOverlay({
                   <img
                     src={AQUA_AVATAR_URL}
                     alt="Aqua"
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                   />
-                  <span className="w-2.5 h-2.5 bg-[#23a559] border border-popover rounded-full absolute bottom-0 right-0 z-10" />
+                  <span className="w-2.5 h-2.5 bg-success border border-popover rounded-full absolute bottom-0 right-0 z-10" />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[13px] font-black text-foreground leading-tight">
@@ -457,9 +473,9 @@ export function AquaGuideOverlay({
                     e.stopPropagation();
                     setIsMinimized(true);
                   }}
-                  className="px-2.5 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-muted transition-colors cursor-pointer"
+                  className="px-2 py-1 text-[11px] font-mono text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-muted transition-colors cursor-pointer"
                 >
-                  Minimize
+                  Hide
                 </button>
                 <button
                   type="button"
@@ -470,6 +486,16 @@ export function AquaGuideOverlay({
                   <IconClose className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            {/* Step Progress Line */}
+            <div className="h-[2px] w-full bg-muted relative z-20">
+              <div
+                className="h-full bg-foreground transition-[width] duration-300 ease-out"
+                style={{
+                  width: `${totalSteps > 0 ? Math.min(100, (guideState.step / totalSteps) * 100) : 0}%`,
+                }}
+              />
             </div>
 
             {/* Content Body */}
@@ -541,27 +567,36 @@ export function AquaGuideOverlay({
                   </button>
                 )}
                 {isTyping && (
-                  <span className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5 animate-pulse cursor-pointer h-[34px]">
-                    Click anywhere to finish typing...
+                  <span className="text-[11px] font-mono text-muted-foreground flex items-center cursor-pointer h-[34px]">
+                    Click card to finish text
                   </span>
                 )}
               </div>
 
               {/* Navigation Controls */}
               <div className="flex items-center justify-between pt-3 border-t border-border mt-1">
-                <button
-                  type="button"
-                  onClick={handlePrev}
-                  disabled={guideState.step <= 1}
-                  className="px-3 py-1.5 rounded-[4px] text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer flex items-center gap-1"
-                >
-                  <IconChevronLeft className="w-3.5 h-3.5" /> Back
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handlePrev}
+                    disabled={guideState.step <= 1}
+                    className="px-2.5 py-1.5 rounded-[5px] text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer flex items-center gap-1"
+                  >
+                    <IconChevronLeft className="w-3.5 h-3.5" /> Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismiss}
+                    className="px-2 py-1.5 rounded-[5px] text-[11px] font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    Skip tour
+                  </button>
+                </div>
 
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="px-4 py-1.5 rounded-[4px] bg-primary text-primary-foreground hover:bg-primary/90 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer active:scale-95"
+                  className="px-4 py-1.5 rounded-[5px] bg-primary text-primary-foreground hover:brightness-110 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer active:scale-95"
                 >
                   <span>{isLastStep ? "Finish" : "Next"}</span>
                   <IconChevronRight className="w-3.5 h-3.5" />

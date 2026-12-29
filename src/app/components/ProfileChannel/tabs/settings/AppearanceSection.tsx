@@ -2,11 +2,11 @@
 // FILE: src/app/components/ProfileChannel/tabs/settings/AppearanceSection.tsx
 // ================================================
 
-import { useLayoutStore, ThemeMode, FontFamily } from "../../../../../store/useLayoutStore";
+import { useLayoutStore, ThemeMode } from "../../../../../store/useLayoutStore";
 import { triggerHaptic } from "../../../../../data/helpers";
 import { ToggleSwitch } from "../../ToggleSwitch";
 import { IconEdit } from "../../icons";
-import { THEME_OPTIONS, FONT_OPTIONS } from "../../constants";
+import { THEME_OPTIONS } from "../../constants";
 import {
   ProfileChannelState,
 } from "../../hooks/useProfileChannelState";
@@ -19,11 +19,10 @@ export function AppearanceSection({
   state: ProfileChannelState;
   actions: ProfileChannelActions;
 }) {
-  const { theme, globalCompactMode, fontFamily } = state;
+  const { theme, globalCompactMode } = state;
   const { openEditModal } = actions;
 
   const setTheme = useLayoutStore((s) => s.setTheme);
-  const setFontFamily = useLayoutStore((s) => s.setFontFamily);
   const setGlobalCompactMode = useLayoutStore((s) => s.setGlobalCompactMode);
 
   return (
@@ -74,42 +73,6 @@ export function AppearanceSection({
             </span>
           </button>
         ))}
-      </div>
-
-      <div className="pt-3 border-t border-border flex flex-col gap-2">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[13px] text-foreground">Typography Font</span>
-          <span className="text-[12px] text-muted-foreground">
-            Choose the primary font family used across the application.
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {FONT_OPTIONS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                setFontFamily(f.id as FontFamily);
-              }}
-              className={`p-3 rounded-[6px] border text-left flex flex-col gap-1 cursor-pointer transition-colors ${
-                fontFamily === f.id
-                  ? "bg-popover border-primary ring-1 ring-primary shadow-xs"
-                  : "bg-popover border-border hover:bg-popover"
-              }`}
-            >
-              <span
-                style={{ fontFamily: f.previewFont }}
-                className="text-[13px] font-bold text-foreground leading-tight truncate"
-              >
-                {f.label}
-              </span>
-              <span className="text-[11px] text-muted-foreground truncate">
-                {f.desc}
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="pt-3 border-t border-border flex items-center justify-between gap-4">

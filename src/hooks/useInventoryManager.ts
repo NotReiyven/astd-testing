@@ -149,7 +149,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
           error: e,
         });
         addToast(
-          `Could not update quantity for ${unitName}—check your connection and try again.`,
+          `Could not update quantity for ${unitName}. Check your connection and try again.`,
           "error",
           {
             action: {
@@ -194,7 +194,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
           error: e,
         });
         addToast(
-          `Could not ${status ? "unlock" : "lock"} ${unitName}—try again.`,
+          `Could not ${status ? "unlock" : "lock"} ${unitName}. Please try again.`,
           "error",
           {
             action: {
@@ -249,7 +249,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
           error: e,
         });
         addToast(
-          `Could not remove ${master.name}—check your connection and try again.`,
+          `Could not remove ${master.name}. Check your connection and try again.`,
           "error",
           {
             action: {
@@ -495,7 +495,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
         metadata: { mode },
         error: e,
       });
-      addToast("Could not clear inventory—try again.", "error", {
+      addToast("Could not clear inventory. Please try again.", "error", {
         action: {
           label: "Retry",
           onClick: () => {
@@ -542,7 +542,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
       );
     } else {
       addToast(
-        "Could not copy summary automatically—press Ctrl+C to copy manually.",
+        "Could not copy summary automatically. Press Ctrl+C to copy manually.",
         "error"
       );
     }
@@ -713,7 +713,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
         metadata: { unitId },
         error: e,
       });
-      addToast(`Could not move ${unitName} to Vault—try again.`, "error", {
+      addToast(`Could not move ${unitName} to Vault. Please try again.`, "error", {
         action: {
           label: "Retry",
           onClick: () => {
@@ -801,7 +801,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
         metadata: { unitId: master.id, isWishlistView },
         error: e,
       });
-      addToast(`Could not add ${master.name}—try again.`, "error", {
+      addToast(`Could not add ${master.name}. Please try again.`, "error", {
         action: {
           label: "Retry",
           onClick: () => {

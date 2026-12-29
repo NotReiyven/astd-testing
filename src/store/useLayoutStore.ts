@@ -3,11 +3,6 @@ import { persist } from "zustand/middleware";
 
 export type ThemeMode = "dark" | "light" | "discord";
 export type BootChannel = "last-used" | "home" | "value-list" | "trading-ads";
-export type FontFamily =
-  | "luckiest-guy"
-  | "lilita-one"
-  | "russo-one"
-  | "rubik-dirt";
 
 interface LayoutState {
   globalSearchQuery: string;
@@ -16,14 +11,12 @@ interface LayoutState {
   theme: ThemeMode;
   globalCompactMode: boolean;
   bootChannel: BootChannel;
-  fontFamily: FontFamily;
   setGlobalSearchQuery: (query: string) => void;
   setCommandPaletteOpen: (isOpen: boolean) => void;
   setShortcutsModalOpen: (isOpen: boolean) => void;
   setTheme: (theme: ThemeMode) => void;
   setGlobalCompactMode: (isCompact: boolean) => void;
   setBootChannel: (channel: BootChannel) => void;
-  setFontFamily: (font: FontFamily) => void;
 }
 
 export const useLayoutStore = create<LayoutState>()(
@@ -35,7 +28,6 @@ export const useLayoutStore = create<LayoutState>()(
       theme: "dark",
       globalCompactMode: false,
       bootChannel: "last-used",
-      fontFamily: "luckiest-guy",
 
       setGlobalSearchQuery: (query) => set({ globalSearchQuery: query }),
 
@@ -52,70 +44,27 @@ export const useLayoutStore = create<LayoutState>()(
         set({ globalCompactMode: isCompact }),
 
       setBootChannel: (channel) => set({ bootChannel: channel }),
-
-      setFontFamily: (fontFamily) => {
-        const legacyMap: Record<string, FontFamily> = {
-          oxanium: "lilita-one",
-          geist: "lilita-one",
-          ataria: "lilita-one",
-          "space-grotesk": "russo-one",
-          inter: "russo-one",
-          "gears-of-battle": "russo-one",
-          "jetbrains-mono": "rubik-dirt",
-          mono: "rubik-dirt",
-          gamedone: "rubik-dirt",
-        };
-        const validFonts: FontFamily[] = [
-          "luckiest-guy",
-          "lilita-one",
-          "russo-one",
-          "rubik-dirt",
-        ];
-        const mapped = (legacyMap as any)[fontFamily] || fontFamily;
-        const resolved: FontFamily = validFonts.includes(mapped)
-          ? mapped
-          : "luckiest-guy";
-        document.documentElement.setAttribute("data-font", resolved);
-        set({ fontFamily: resolved });
-      },
     }),
     {
       name: "astd_layout_storage",
       onRehydrateStorage: () => (state) => {
-        if (state?.fontFamily) {
-          const legacyMap: Record<string, FontFamily> = {
-            oxanium: "lilita-one",
-            geist: "lilita-one",
-            ataria: "lilita-one",
-            "space-grotesk": "russo-one",
-            inter: "russo-one",
-            "gears-of-battle": "russo-one",
-            "jetbrains-mono": "rubik-dirt",
-            mono: "rubik-dirt",
-            gamedone: "rubik-dirt",
-          };
-          const validFonts: FontFamily[] = [
-            "luckiest-guy",
-            "lilita-one",
-            "russo-one",
-            "rubik-dirt",
-          ];
-          const mapped = (legacyMap as any)[state.fontFamily] || state.fontFamily;
-          const resolved: FontFamily = validFonts.includes(mapped)
-            ? mapped
-            : "luckiest-guy";
-          if (resolved !== state.fontFamily) {
-            state.setFontFamily(resolved);
-          } else {
-            document.documentElement.setAttribute("data-font", resolved);
-          }
+        const validThemes: ThemeMode[] = ["dark", "light", "discord"];
+        const resolvedTheme: ThemeMode =
+          state?.theme && validThemes.includes(state.theme)
+            ? state.theme
+            : "dark";
+        document.documentElement.setAttribute("data-theme", resolvedTheme);
+        document.documentElement.removeAttribute("data-font");
+        if (state?.globalCompactMode) {
+          document.documentElement.setAttribute("data-density", "compact");
+        } else {
+          document.documentElement.removeAttribute("data-density");
         }
       },
       partialize: (state) => ({
         theme: state.theme,
         globalCompactMode: state.globalCompactMode,
         bootChannel: state.bootChannel,
-        fontFamily: state.fontFamily,
       }),
     }
   )

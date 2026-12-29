@@ -35,19 +35,28 @@ export function CookieBanner() {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[100000] p-4 md:p-6 pointer-events-none flex justify-center animate-slide-up">
-      <div className="bg-popover border border-border p-4 md:p-5 rounded-[12px] shadow-[0_20px_40px_rgba(0,0,0,0.6)] pointer-events-auto w-full max-w-4xl flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-6">
-        <div className="flex items-start gap-4 flex-1 min-w-0">
+    <div className="fixed bottom-0 left-0 right-0 z-[100000] p-4 md:p-5 pointer-events-none flex justify-center animate-slide-up">
+      <div className="relative bg-card border border-border-strong p-4 md:px-5 md:py-4 rounded-xl shadow-[0_24px_60px_-16px_rgba(0,0,0,0.8)] pointer-events-auto w-full max-w-3xl flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-5 overflow-hidden bg-canvas-dots">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-2 left-2 w-2 h-2 border-t border-l border-foreground/20"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2 right-2 w-2 h-2 border-b border-r border-foreground/20"
+        />
+
+        <div className="flex items-start gap-3.5 flex-1 min-w-0">
           <div
-            className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0 border border-primary/30 text-primary"
+            className="w-9 h-9 rounded-lg bg-secondary border border-border-strong flex items-center justify-center flex-shrink-0 text-foreground mt-0.5"
             aria-hidden="true"
           >
             <svg
               viewBox="0 0 20 20"
               fill="none"
-              className="w-5 h-5"
+              className="w-[18px] h-[18px]"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.75"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -57,15 +66,21 @@ export function CookieBanner() {
               <circle cx="9.5" cy="7.5" r="0.8" fill="currentColor" />
             </svg>
           </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="text-foreground text-[15px] font-bold tracking-tight">
-              We value your privacy
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                Privacy
+              </span>
+              <span className="text-[10px] font-mono text-muted-foreground/70">
+                v{PRIVACY_POLICY.version}
+              </span>
+            </div>
+            <h3 className="text-foreground text-[14px] font-bold tracking-tight leading-snug">
+              Optional analytics cookies
             </h3>
             <p className="text-muted-foreground text-[12px] leading-relaxed">
-              We use strictly necessary browser storage to make our site work.
-              We&apos;d also like to set optional analytics cookies (Google
-              Consent Mode v2) to help us improve it. We won&apos;t enable
-              analytics cookies unless you accept. For details, see our{" "}
+              Essential storage keeps the app working. Optional analytics stay
+              off unless you allow them. Read the{" "}
               <button
                 type="button"
                 onClick={() =>
@@ -73,40 +88,40 @@ export function CookieBanner() {
                     new CustomEvent("navigate", { detail: "privacy-policy" })
                   )
                 }
-                className="text-primary hover:underline cursor-pointer font-bold"
+                className="text-foreground underline underline-offset-2 hover:opacity-80 cursor-pointer font-semibold"
               >
                 {PRIVACY_POLICY.title}
-              </button>{" "}
-              (v{PRIVACY_POLICY.version}).
+              </button>
+              .
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto flex-shrink-0">
+        <div className="flex items-center gap-2 w-full md:w-auto flex-shrink-0">
           <button
             type="button"
             onClick={handleDecline}
-            className="flex-1 md:flex-none px-5 py-2.5 rounded-[6px] text-[13px] font-bold text-foreground bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
+            className="flex-1 md:flex-none px-4 py-2 rounded-lg text-[12px] font-semibold text-foreground bg-secondary hover:bg-muted border border-border hover:border-border-strong transition-colors cursor-pointer"
           >
             Decline
           </button>
           <button
             type="button"
             onClick={handleAccept}
-            className="flex-1 md:flex-none px-5 py-2.5 rounded-[6px] text-[13px] font-bold text-primary-foreground bg-primary hover:bg-primary/80 transition-colors shadow-md cursor-pointer"
+            className="flex-1 md:flex-none px-4 py-2 rounded-lg text-[12px] font-semibold text-primary-foreground bg-primary hover:bg-primary/90 transition-colors cursor-pointer"
           >
-            Accept All
+            Accept all
           </button>
           <button
             type="button"
             onClick={handleDecline}
             aria-label="Decline optional cookies and close banner"
-            className="hidden md:flex text-muted-foreground hover:text-foreground p-1 ml-1 transition-colors cursor-pointer"
+            className="hidden md:flex text-muted-foreground hover:text-foreground hover:bg-muted p-1.5 rounded-md transition-colors cursor-pointer"
           >
             <svg
               viewBox="0 0 16 16"
               fill="none"
-              className="w-4 h-4"
+              className="w-3.5 h-3.5"
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"

@@ -20,7 +20,6 @@ import {
   useLayoutStore,
   ThemeMode,
   BootChannel,
-  FontFamily,
 } from "../../../../store/useLayoutStore";
 import {
   useTradeStore,
@@ -101,7 +100,6 @@ export interface ProfileChannelState {
   theme: ThemeMode;
   globalCompactMode: boolean;
   bootChannel: BootChannel;
-  fontFamily: FontFamily;
 
   // Trade
   analyzerSettings: AnalyzerSettings;
@@ -150,7 +148,7 @@ export function useProfileChannelState(): ProfileChannelState {
     profile: currentUser,
     isLoading: isAuthLoading,
   } = useAuthStore();
-  const { theme, globalCompactMode, bootChannel, fontFamily } = useLayoutStore();
+  const { theme, globalCompactMode, bootChannel } = useLayoutStore();
   const { analyzerSettings, tradeJournal, journalPublic } = useTradeStore();
 
   const { userId: routeUserId } = useParams<{ userId?: string }>();
@@ -428,7 +426,6 @@ export function useProfileChannelState(): ProfileChannelState {
     theme,
     globalCompactMode,
     bootChannel,
-    fontFamily,
     analyzerSettings,
     tradeJournal,
     journalPublic,

@@ -1,6 +1,22 @@
 import { useState, useRef, useEffect } from "react";
-import { PanelLeft, Hash, Search, X, LogIn, LogOut, User, Check, Calculator, HelpCircle } from "lucide-react";
-import { GiMagicPortal, GiSparkles, GiRingingBell, GiProgression, GiShield, GiScrollUnfurled, GiCloudUpload } from "react-icons/gi";
+import {
+  PanelLeft,
+  Search,
+  X,
+  LogIn,
+  LogOut,
+  User,
+  Check,
+  Calculator,
+  HelpCircle,
+} from "lucide-react";
+import {
+  GiRingingBell,
+  GiProgression,
+  GiShield,
+  GiScrollUnfurled,
+  GiCloudUpload,
+} from "react-icons/gi";
 import { LiveAvatars } from "./LiveAvatars";
 import {
   STATUS_COLORS,
@@ -21,7 +37,6 @@ import {
   MOTION_TRANSITION,
   usePrefersReducedMotion,
 } from "../../../lib/motionTokens";
-import { logger } from "../../../lib/logger";
 import { useNetworkSyncStore } from "../../../hooks/useNetworkSync";
 
 interface TopBarProps {
@@ -81,7 +96,9 @@ export function TopBar({
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const markAsRead = useNotificationStore((s) => s.markAsRead);
   const markAllAsRead = useNotificationStore((s) => s.markAllAsRead);
-  const deleteAllNotifications = useNotificationStore((s) => s.deleteAllNotifications);
+  const deleteAllNotifications = useNotificationStore(
+    (s) => s.deleteAllNotifications
+  );
   const openAdContext = useAdInteractionStore((s) => s.openAdContext);
   const addToast = useToastStore((s) => s.addToast);
 
@@ -95,48 +112,7 @@ export function TopBar({
     prevItemsCountRef.current = activeItemsCount;
   }, [activeItemsCount, reducedMotion]);
 
-  const [dismissedTips, setDismissedTips] = useState<Record<string, boolean>>(
-    () => {
-      try {
-        return JSON.parse(localStorage.getItem("astd_tips") || "{}");
-      } catch (err) {
-        logger.warn("ASTD-UI-042", "Failed to parse dismissed tips from localStorage", {
-          scope: "TopBar",
-          action: "readDismissedTips",
-          error: err,
-        });
-        return {};
-      }
-    }
-  );
-
-  const dismissTip = (channel: string) => {
-    const next = { ...dismissedTips, [channel]: true };
-    setDismissedTips(next);
-    try {
-      localStorage.setItem("astd_tips", JSON.stringify(next));
-    } catch (err) {
-      logger.warn("ASTD-UI-043", "Failed to persist dismissed tips to localStorage", {
-        scope: "TopBar",
-        action: "dismissTip",
-        metadata: { channel },
-        error: err,
-      });
-    }
-  };
-
-  const getTipForChannel = (channelTitle: string) => {
-    if (channelTitle === "trading-ads")
-      return "Tip: Click any unit in an ad to view its market history, or drag it into your calculator.";
-    if (channelTitle === "home")
-      return "Tip: Keep an eye on the Patch Notes. The meta shifts quickly.";
-    if (channelTitle === "extra-notices")
-      return "Tip: Pin important notices to keep them at the top of your feed.";
-    return null;
-  };
-
-  const currentTip = getTipForChannel(currentChannelInfo.title);
-  const showTip = currentTip && !dismissedTips[currentChannelInfo.title];
+  const isValueList = currentChannelInfo.title === "Value List";
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -149,8 +125,10 @@ export function TopBar({
           document.activeElement?.tagName !== "INPUT" &&
           document.activeElement?.tagName !== "TEXTAREA"
         ) {
-          e.preventDefault();
-          desktopSearchRef.current?.focus();
+          if (desktopSearchRef.current) {
+            e.preventDefault();
+            desktopSearchRef.current.focus();
+          }
         }
       }
       if (e.key === "Escape" || e.key === "Esc") {
@@ -242,14 +220,16 @@ export function TopBar({
   const showCalcPulse = isDictionaryActive && !isAnalyzerOpen;
 
   return (
-    <div className="flex flex-col w-full relative z-[99999]">
+    <header className="flex flex-col w-full relative">
       <div
-        className={`flex-shrink-0 flex items-center justify-between px-3 md:px-4 h-[52px] relative border-b border-border game-header-bar overflow-hidden ${calcHeaderZ}`}
+        className={`flex-shrink-0 flex items-center justify-between px-3 md:px-4 h-[var(--ui-height-nav)] relative border-b border-border bg-background/95 backdrop-blur-md overflow-visible ${calcHeaderZ}`}
       >
-        <div className="absolute inset-0 game-halftone pointer-events-none opacity-20" />
         {mobileSearchOpen && (
           <div className="absolute inset-0 z-[100] bg-background px-3 flex items-center gap-2 border-b border-border">
-            <Search className="w-4 h-4 text-muted-foreground ml-1 shrink-0" />
+            <Search
+              className="w-4 h-4 text-muted-foreground ml-1 shrink-0"
+              aria-hidden="true"
+            />
             <input
               id="topbar-mobile-search-input"
               name="topbar_mobile_search"
@@ -257,9 +237,19 @@ export function TopBar({
               type="text"
               value={globalSearchQuery}
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
-              placeholder="Search all units..."
+              placeholder="Filter units…"
               className="flex-1 bg-transparent outline-none text-foreground text-base px-2 h-full"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen(false);
+                setCommandPaletteOpen(true);
+              }}
+              className="px-2.5 h-8 rounded-[6px] bg-secondary border border-border text-[11.5px] font-semibold text-foreground shrink-0 cursor-pointer"
+            >
+              Commands
+            </button>
             <button
               type="button"
               aria-label="Close search"
@@ -267,56 +257,145 @@ export function TopBar({
                 setMobileSearchOpen(false);
                 setGlobalSearchQuery("");
               }}
-              className="p-3 text-muted-foreground hover:text-foreground focus-visible:outline-none min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="p-2 text-muted-foreground hover:text-foreground focus-visible:outline-none min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         )}
 
-        <div className="relative z-10 flex items-center gap-3 pr-2 flex-1 min-w-0">
+        {/* Left: Sidebar toggle + clean page title */}
+        <div className="flex items-center gap-2.5 md:gap-3 pr-2 flex-1 min-w-0">
           <button
-            onClick={() => setIsRosterOpen(!isRosterOpen)} aria-label="Toggle sidebar"
-            className={`transition-colors flex-shrink-0 focus-visible:outline-none rounded-[4px] border h-8 w-8 flex items-center justify-center cursor-pointer shadow-xs ${
+            type="button"
+            onClick={() => setIsRosterOpen(!isRosterOpen)}
+            aria-label="Toggle sidebar"
+            aria-expanded={isRosterOpen}
+            className={`transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[6px] border h-8 w-8 flex items-center justify-center cursor-pointer ${
               isRosterOpen
-                ? "bg-primary/15 text-primary border-primary/40 hover:bg-primary/25"
-                : "bg-input text-foreground border-border hover:bg-muted"
+                ? "bg-secondary text-foreground border-border-strong hover:bg-accent"
+                : "bg-transparent text-muted-foreground border-border hover:bg-accent hover:text-foreground"
             }`}
           >
-            <PanelLeft className="w-4 h-4" />
+            <PanelLeft className="w-4 h-4" aria-hidden="true" />
           </button>
 
-          <div className="flex flex-col md:flex-row md:items-center min-w-0 overflow-hidden w-full gap-2">
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Hash className="w-4 h-4 flex-shrink-0 text-primary" />
-              <span className="text-[15px] font-black italic uppercase tracking-wide text-foreground whitespace-nowrap">
-                {currentChannelInfo.title}
-              </span>
-            </div>
+          <div className="flex items-center min-w-0 overflow-hidden w-full">
+            <h1 className="text-[14.5px] font-semibold tracking-tight text-foreground whitespace-nowrap">
+              {currentChannelInfo.title}
+            </h1>
 
-            <div className="hidden md:flex items-center min-w-0 flex-1 overflow-hidden">
-              {currentChannelInfo.subtitle && (
-                <>
-                  <span className="text-border px-1.5 shrink-0">/</span>
-                  <span className="text-[12px] font-medium text-muted-foreground truncate">
-                    {currentChannelInfo.subtitle}
-                  </span>
-                </>
-              )}
-            </div>
+            {currentChannelInfo.subtitle && (
+              <div className="hidden xl:flex items-center min-w-0 flex-1 overflow-hidden">
+                <span className="text-border-strong px-2 shrink-0" aria-hidden="true">
+                  /
+                </span>
+                <span className="text-[12.5px] font-normal text-muted-foreground truncate">
+                  {currentChannelInfo.subtitle}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center justify-end gap-2 md:gap-2.5 shrink min-w-0">
+        {/* Right utility cluster */}
+        <div className="flex items-center justify-end gap-1.5 md:gap-2 shrink-0">
           {pendingChangesCount > 0 && (
-            <div 
-              className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-[#d97706]/15 border border-[#d97706]/30 text-[#d97706] rounded-[4px] text-[11px] font-bold font-mono shrink-0 animate-pulse cursor-default"
+            <div
+              className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-warning/12 border border-warning/30 text-warning rounded-[6px] text-[11px] font-semibold font-mono shrink-0 animate-pulse cursor-default"
               title={`${pendingChangesCount} offline changes queued. They will sync automatically.`}
             >
-              <GiCloudUpload className="w-3.5 h-3.5" />
-              <span>{pendingChangesCount} Queued</span>
+              <GiCloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="tabular-nums">{pendingChangesCount} queued</span>
             </div>
           )}
+
+          {/* Unified Search / Command Palette trigger */}
+          {isValueList ? (
+            <div
+              className="hidden lg:flex items-center bg-input rounded-[6px] px-2.5 h-8 w-[210px] xl:w-[260px] shrink-0 border border-border cursor-text focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors gap-2"
+              onClick={() => desktopSearchRef.current?.focus()}
+            >
+              <Search
+                className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                id="topbar-desktop-search-input"
+                name="topbar_desktop_search"
+                ref={desktopSearchRef}
+                type="text"
+                placeholder="Filter units…"
+                aria-label="Filter units"
+                value={globalSearchQuery}
+                onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                className="bg-transparent text-[12.5px] text-foreground w-full h-full outline-none placeholder:text-muted-foreground font-normal min-w-0"
+              />
+              {globalSearchQuery ? (
+                <button
+                  type="button"
+                  aria-label="Clear search filter"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setGlobalSearchQuery("");
+                  }}
+                  className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none cursor-pointer flex items-center justify-center shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Open Command Palette"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    triggerHaptic("light");
+                    setCommandPaletteOpen(true);
+                  }}
+                  className="px-1.5 py-0.5 rounded-[4px] bg-popover hover:bg-accent border border-border text-[10.5px] font-mono text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
+                  data-tooltip="Command Palette"
+                  data-tooltip-shortcut="⌘K"
+                  data-tooltip-side="bottom"
+                >
+                  ⌘K
+                </button>
+              )}
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            aria-label="Open Command Palette"
+            onClick={() => {
+              triggerHaptic("light");
+              setCommandPaletteOpen(true);
+            }}
+            className={`${
+              isValueList ? "hidden md:flex lg:hidden" : "hidden md:flex"
+            } items-center gap-2 px-2.5 h-8 rounded-[6px] bg-input hover:bg-accent/60 border border-border hover:border-border-strong text-muted-foreground hover:text-foreground transition-colors text-[12.5px] font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer`}
+            data-tooltip="Search units & commands"
+            data-tooltip-shortcut="⌘K"
+            data-tooltip-side="bottom"
+          >
+            <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden xl:inline">Search units & actions…</span>
+            <span className="xl:hidden">Search…</span>
+            <kbd
+              translate="no"
+              className="px-1.5 py-0.5 rounded-[4px] bg-popover border border-border text-[10.5px] font-mono text-muted-foreground leading-none"
+            >
+              ⌘K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Search units"
+            onClick={() => setMobileSearchOpen(true)}
+            className="md:hidden flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-[6px] border border-border bg-input text-muted-foreground hover:text-foreground transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
 
           <LiveAvatars />
 
@@ -325,35 +404,44 @@ export function TopBar({
               <button
                 type="button"
                 aria-label="Notifications"
+                aria-expanded={isNotifMenuOpen}
                 onClick={() => {
                   triggerHaptic("light");
-                  setIsNotifMenuOpen(!isNotifMenuOpen);
+                  setIsNotifMenuOpen((prev) => !prev);
+                  setIsProfileMenuOpen(false);
                 }}
-                className="flex items-center justify-center w-8 h-8 bg-input hover:bg-muted text-foreground rounded-[4px] border border-border transition-[transform,background-color,color] duration-150 active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none relative"
+                className="flex items-center justify-center w-8 h-8 bg-secondary/60 hover:bg-accent text-foreground rounded-[6px] border border-border transition-colors active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring relative"
                 data-tooltip="Notifications"
                 data-tooltip-side="bottom"
               >
-                <GiRingingBell className={`w-4 h-4 transition-colors ${unreadCount > 0 ? "text-primary" : "text-foreground"}`} />
+                <GiRingingBell
+                  className={`w-4 h-4 transition-colors ${
+                    unreadCount > 0 ? "text-primary" : "text-foreground"
+                  }`}
+                />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-background animate-badge-pulse" />
+                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-destructive rounded-full border-2 border-background" />
                 )}
               </button>
 
               {isNotifMenuOpen && (
-                <div className="absolute top-full right-0 mt-2 w-[340px] bg-card border border-border rounded-[8px] shadow-2xl z-[99999] flex flex-col animate-slide-up">
-                  <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between bg-popover rounded-t-[8px]">
-                    <span className="text-[12px] font-bold uppercase tracking-wider text-foreground">
+                <div className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-popover border border-border-strong rounded-[10px] shadow-2xl z-[120] flex flex-col animate-popover-in overflow-hidden">
+                  <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between bg-card/70">
+                    <span className="text-[12.5px] font-semibold text-foreground">
                       Notifications
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       {unreadCount > 0 && (
                         <button
                           type="button"
                           onClick={() => {
                             void markAllAsRead(profile?.id || null);
-                            addToast("Marked all notifications as read.", "success");
+                            addToast(
+                              "Marked all notifications as read.",
+                              "success"
+                            );
                           }}
-                          className="text-[11px] font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none"
+                          className="text-[11.5px] font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none"
                         >
                           Mark all read
                         </button>
@@ -364,7 +452,7 @@ export function TopBar({
                           onClick={() => {
                             void deleteAllNotifications(profile?.id || null);
                           }}
-                          className="text-[11px] font-semibold text-muted-foreground hover:text-destructive cursor-pointer focus-visible:outline-none"
+                          className="text-[11.5px] font-medium text-muted-foreground hover:text-destructive cursor-pointer focus-visible:outline-none"
                         >
                           Clear all
                         </button>
@@ -372,34 +460,35 @@ export function TopBar({
                     </div>
                   </div>
 
-                  <div className="flex flex-col max-h-[350px] overflow-y-auto custom-scrollbar">
+                  <div className="flex flex-col max-h-[360px] overflow-y-auto custom-scrollbar">
                     {notifications.length === 0 ? (
-                      <div className="px-4 py-8 text-center flex flex-col items-center gap-2">
-                        <GiRingingBell className="w-8 h-8 text-muted-foreground opacity-50" />
+                      <div className="px-4 py-9 text-center flex flex-col items-center gap-2">
+                        <GiRingingBell className="w-7 h-7 text-muted-foreground/50" />
                         <span className="text-[12.5px] font-medium text-muted-foreground">
-                          You have no new notifications.
+                          You&apos;re all caught up.
                         </span>
                       </div>
                     ) : (
                       notifications.map((n) => (
                         <button
                           key={n.id}
+                          type="button"
                           onClick={() => handleNotificationClick(n)}
-                          className={`w-full text-left flex items-start gap-3 p-3 border-b border-border hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none ${
-                            !n.is_read ? "bg-primary/5" : ""
+                          className={`w-full text-left flex items-start gap-3 p-3 border-b border-border/70 last:border-b-0 hover:bg-accent/60 transition-colors cursor-pointer focus-visible:outline-none ${
+                            !n.is_read ? "bg-primary/6" : ""
                           }`}
                         >
                           {n.type === "value_update" ? (
-                            <div className="w-8 h-8 rounded-full border border-[#23a559]/40 bg-[#23a559]/15 flex items-center justify-center shrink-0 text-[#23a559]">
+                            <div className="w-8 h-8 rounded-full border border-success/30 bg-success/12 flex items-center justify-center shrink-0 text-success">
                               <GiProgression className="w-4 h-4" />
                             </div>
                           ) : n.type === "warning" ? (
-                            <div className="w-8 h-8 rounded-full border border-[#f97316]/40 bg-[#f97316]/15 flex items-center justify-center shrink-0 text-[#f97316]">
+                            <div className="w-8 h-8 rounded-full border border-warning/30 bg-warning/15 flex items-center justify-center shrink-0 text-warning">
                               <GiShield className="w-4 h-4" />
                             </div>
                           ) : n.type === "system" ? (
-                            <div className="w-8 h-8 rounded-full border border-border bg-muted flex items-center justify-center shrink-0 text-foreground">
-                              <GiScrollUnfurled className="w-4 h-4 text-primary" />
+                            <div className="w-8 h-8 rounded-full border border-border bg-muted flex items-center justify-center shrink-0 text-primary">
+                              <GiScrollUnfurled className="w-4 h-4" />
                             </div>
                           ) : (
                             <UserAvatar
@@ -413,36 +502,38 @@ export function TopBar({
                             <div className="text-[12.5px] text-foreground leading-snug">
                               {n.type === "value_update" ? (
                                 <div className="flex flex-col gap-0.5">
-                                  <span className="px-1.5 py-0.2 rounded-[3px] bg-[#23a559] text-white font-bold text-[9px] uppercase tracking-wider font-mono self-start">
-                                    Value Update
+                                  <span className="px-1.5 py-0.5 rounded-[4px] bg-success/15 border border-success/30 text-success font-semibold text-[10px] self-start leading-none">
+                                    Value update
                                   </span>
-                                  <span className="text-[12px] font-bold text-foreground">
+                                  <span className="text-[12.5px] font-semibold text-foreground mt-0.5">
                                     Market values updated
                                   </span>
-                                  <span className="text-[11px] text-muted-foreground line-clamp-2">
-                                    {n.message || "Values and tiers have been updated."}
+                                  <span className="text-[11.5px] text-muted-foreground line-clamp-2">
+                                    {n.message ||
+                                      "Values and tiers have been updated."}
                                   </span>
                                 </div>
                               ) : n.type === "warning" ? (
                                 <div className="flex flex-col gap-1 min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="px-1.5 py-0.2 rounded-[3px] bg-[#f97316] text-[#000000] font-black text-[9px] uppercase tracking-wider font-mono shrink-0">
+                                    <span className="px-1.5 py-0.5 rounded-[4px] bg-warning/15 border border-warning/30 text-warning font-semibold text-[10px] shrink-0 leading-none">
                                       Warning
                                     </span>
                                     {n.actor?.username && (
-                                      <span className="text-[10.5px] text-muted-foreground truncate">
+                                      <span className="text-[11px] text-muted-foreground truncate">
                                         from @{n.actor.username}
                                       </span>
                                     )}
                                   </div>
                                   <span className="text-[12px] text-foreground font-medium line-clamp-2">
-                                    {n.message || "A formal staff warning was issued."}
+                                    {n.message ||
+                                      "A formal staff warning was issued."}
                                   </span>
                                 </div>
                               ) : n.type === "system" ? (
                                 <div className="flex flex-col gap-0.5">
-                                  <span className="text-[12px] font-bold text-foreground">
-                                    {n.title || "System Notice"}
+                                  <span className="text-[12.5px] font-semibold text-foreground">
+                                    {n.title || "System notice"}
                                   </span>
                                   <span className="text-[11.5px] text-muted-foreground line-clamp-2">
                                     {n.message || "A system update was recorded."}
@@ -450,29 +541,33 @@ export function TopBar({
                                 </div>
                               ) : n.type === "upvote" ? (
                                 <div className="flex flex-col gap-0.5">
-                                  <span className="text-[12px] font-bold text-foreground">
-                                    {n.actor?.username || "A trader"} upvoted your {n.comment_id ? "comment" : "trade listing"}
+                                  <span className="text-[12.5px] font-semibold text-foreground">
+                                    {n.actor?.username || "A trader"} upvoted
+                                    your {n.comment_id ? "comment" : "trade ad"}
                                   </span>
                                   {n.message && (
-                                    <span className="text-[11px] text-muted-foreground truncate">
-                                      "{n.message}"
+                                    <span className="text-[11.5px] text-muted-foreground truncate">
+                                      &ldquo;{n.message}&rdquo;
                                     </span>
                                   )}
                                 </div>
                               ) : (
                                 <div className="flex flex-col gap-0.5">
-                                  <span className="text-[12px] font-bold text-foreground">
-                                    {n.actor?.username || "A trader"} {n.type === "reply" ? "replied to your comment" : "commented on your trade ad"}
+                                  <span className="text-[12.5px] font-semibold text-foreground">
+                                    {n.actor?.username || "A trader"}{" "}
+                                    {n.type === "reply"
+                                      ? "replied to your comment"
+                                      : "commented on your trade ad"}
                                   </span>
                                   {n.message && (
-                                    <span className="text-[11px] text-muted-foreground truncate">
-                                      "{n.message}"
+                                    <span className="text-[11.5px] text-muted-foreground truncate">
+                                      &ldquo;{n.message}&rdquo;
                                     </span>
                                   )}
                                 </div>
                               )}
                             </div>
-                            <span className="text-[10px] text-muted-foreground font-mono mt-1">
+                            <span className="text-[10.5px] text-muted-foreground font-mono mt-1 tabular-nums">
                               {new Date(n.created_at).toLocaleDateString()} at{" "}
                               {new Date(n.created_at).toLocaleTimeString([], {
                                 hour: "2-digit",
@@ -488,11 +583,11 @@ export function TopBar({
                     )}
                   </div>
 
-                  <div className="p-2 border-t border-border bg-popover rounded-b-[8px]">
+                  <div className="p-2 border-t border-border bg-card/70">
                     <Link
                       to="/notifications"
                       onClick={() => setIsNotifMenuOpen(false)}
-                      className="block w-full text-center text-[12px] font-bold text-white transition-colors p-2 bg-[#5865F2] hover:bg-[#4752c4] rounded-md shadow-xs"
+                      className="flex items-center justify-center w-full h-8 text-[12.5px] font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-[6px] transition-colors"
                     >
                       View all notifications
                     </Link>
@@ -508,9 +603,13 @@ export function TopBar({
                 <button
                   type="button"
                   aria-label="Account settings"
-                  onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                  className="flex items-center justify-center p-1 bg-popover hover:bg-muted border border-border rounded-[4px] transition-[transform,background-color] duration-150 active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none min-h-[44px] min-w-[44px]"
-                  data-tooltip="Account Settings"
+                  aria-expanded={isProfileMenuOpen}
+                  onClick={() => {
+                    setIsProfileMenuOpen((prev) => !prev);
+                    setIsNotifMenuOpen(false);
+                  }}
+                  className="flex items-center justify-center h-8 px-1.5 bg-secondary/60 hover:bg-accent border border-border rounded-[6px] transition-colors active:scale-95 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-tooltip="Account settings"
                   data-tooltip-side="bottom"
                 >
                   <div className="relative">
@@ -518,12 +617,12 @@ export function TopBar({
                       avatarUrl={profile.avatar_url}
                       username={profile.username}
                       discordId={profile.discord_id}
-                      className="w-7 h-7 rounded-[2px] bg-background"
+                      className="w-6 h-6 rounded-[4px] bg-background"
                       alt="Avatar"
                     />
                     <span
                       aria-hidden="true"
-                      className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-popover"
+                      className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-popover"
                       style={{
                         backgroundColor: STATUS_COLORS[selfEffectiveStatus],
                       }}
@@ -532,10 +631,13 @@ export function TopBar({
                 </button>
 
                 {isProfileMenuOpen && (
-                  <div className="absolute top-full right-0 mt-2 w-48 bg-card border border-border rounded-[6px] shadow-xl z-[99999] p-1.5 flex flex-col">
-                    <div className="px-2 py-1.5 mb-1 border-b border-border">
-                      <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest block">
-                        Status
+                  <div className="absolute top-full right-0 mt-2 w-52 bg-popover border border-border-strong rounded-[10px] shadow-2xl z-[120] p-1.5 flex flex-col animate-popover-in">
+                    <div className="px-2.5 py-2 mb-1 border-b border-border">
+                      <span className="text-[12.5px] font-semibold text-foreground block truncate">
+                        @{profile.username}
+                      </span>
+                      <span className="text-[10.5px] font-medium text-muted-foreground uppercase tracking-wider block mt-0.5">
+                        Presence status
                       </span>
                     </div>
 
@@ -543,22 +645,24 @@ export function TopBar({
                       type="button"
                       onClick={async () => {
                         await updateStatus("online");
-                        useToastStore.getState().addToast("Status set to Online.", "info");
+                        useToastStore
+                          .getState()
+                          .addToast("Status set to Online.", "info");
                         setIsProfileMenuOpen(false);
                       }}
-                      className="flex items-center justify-between w-full px-2 py-2 rounded-[4px] hover:bg-muted transition-colors group cursor-pointer"
+                      className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-[6px] hover:bg-accent transition-colors cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="w-2 h-2 rounded-full bg-[#23a559]"
+                          className="w-2 h-2 rounded-full bg-success"
                         />
-                        <span className="text-[13px] font-semibold text-foreground">
+                        <span className="text-[12.5px] font-medium text-foreground">
                           Online
                         </span>
                       </div>
                       {statusPreference === "online" && (
-                        <Check className="w-4 h-4 text-foreground" />
+                        <Check className="w-3.5 h-3.5 text-primary" />
                       )}
                     </button>
 
@@ -566,22 +670,24 @@ export function TopBar({
                       type="button"
                       onClick={async () => {
                         await updateStatus("dnd");
-                        useToastStore.getState().addToast("Status set to Do Not Disturb.", "info");
+                        useToastStore
+                          .getState()
+                          .addToast("Status set to Do Not Disturb.", "info");
                         setIsProfileMenuOpen(false);
                       }}
-                      className="flex items-center justify-between w-full px-2 py-2 rounded-[4px] hover:bg-muted transition-colors group cursor-pointer"
+                      className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-[6px] hover:bg-accent transition-colors cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="w-2 h-2 rounded-full bg-[#ef4444]"
+                          className="w-2 h-2 rounded-full bg-destructive"
                         />
-                        <span className="text-[13px] font-semibold text-foreground">
+                        <span className="text-[12.5px] font-medium text-foreground">
                           Do Not Disturb
                         </span>
                       </div>
                       {statusPreference === "dnd" && (
-                        <Check className="w-4 h-4 text-foreground" />
+                        <Check className="w-3.5 h-3.5 text-primary" />
                       )}
                     </button>
 
@@ -589,22 +695,24 @@ export function TopBar({
                       type="button"
                       onClick={async () => {
                         await updateStatus("invisible");
-                        useToastStore.getState().addToast("Status set to Invisible.", "info");
+                        useToastStore
+                          .getState()
+                          .addToast("Status set to Invisible.", "info");
                         setIsProfileMenuOpen(false);
                       }}
-                      className="flex items-center justify-between w-full px-2 py-2 rounded-[4px] hover:bg-muted transition-colors group cursor-pointer"
+                      className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-[6px] hover:bg-accent transition-colors cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="w-2 h-2 rounded-full bg-[#888888]"
+                          className="w-2 h-2 rounded-full bg-muted-foreground"
                         />
-                        <span className="text-[13px] font-semibold text-foreground">
+                        <span className="text-[12.5px] font-medium text-foreground">
                           Invisible
                         </span>
                       </div>
                       {statusPreference === "invisible" && (
-                        <Check className="w-4 h-4 text-foreground" />
+                        <Check className="w-3.5 h-3.5 text-primary" />
                       )}
                     </button>
 
@@ -618,11 +726,11 @@ export function TopBar({
                           new CustomEvent("navigate", { detail: "profile" })
                         );
                       }}
-                      className="flex items-center gap-2 w-full px-2 py-2 rounded-[4px] hover:bg-muted transition-colors group cursor-pointer"
+                      className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-[6px] hover:bg-accent transition-colors cursor-pointer"
                     >
-                      <User className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
-                      <span className="text-[13px] font-semibold text-foreground">
-                        Profile Settings
+                      <User className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-[12.5px] font-medium text-foreground">
+                        Profile settings
                       </span>
                     </button>
 
@@ -631,13 +739,15 @@ export function TopBar({
                       variant="ghost"
                       onClick={async () => {
                         await logout();
-                        useToastStore.getState().addToast("You have been signed out.", "info");
+                        useToastStore
+                          .getState()
+                          .addToast("You have been signed out.", "info");
                         setIsProfileMenuOpen(false);
                       }}
-                      className="flex items-center gap-2 w-full px-2 py-2 rounded-[4px] hover:bg-destructive/10 hover:text-destructive text-destructive font-semibold text-[13px] justify-start h-auto min-h-[36px] mt-0.5"
+                      className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-[6px] hover:bg-destructive/10 hover:text-destructive text-destructive font-medium text-[12.5px] justify-start h-auto min-h-[32px] mt-0.5"
                     >
-                      <LogOut className="w-4 h-4 text-destructive" />
-                      <span>Log Out</span>
+                      <LogOut className="w-3.5 h-3.5 text-destructive" />
+                      <span>Log out</span>
                     </AsyncButton>
                   </div>
                 )}
@@ -645,154 +755,72 @@ export function TopBar({
             ) : (
               <AsyncButton
                 type="button"
-                variant="default"
-                aria-label="Login with Discord"
+                variant="secondary"
+                aria-label="Sign in with Discord"
                 onClick={async () => {
                   await loginWithDiscord();
                 }}
-                className="game-skew flex items-center gap-1.5 px-3.5 h-8 text-primary-foreground rounded-[3px] text-[11px] font-black italic uppercase tracking-wider border border-transparent shrink-0"
+                className="flex items-center gap-1.5 px-3 h-8 rounded-[6px] text-[12.5px] font-semibold shrink-0"
               >
-                <span className="game-unskew flex items-center gap-1.5">
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Login</span>
-                </span>
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign in</span>
               </AsyncButton>
             ))}
 
           <button
             type="button"
-            aria-label="Keyboard Shortcuts"
+            aria-label="Keyboard shortcuts"
             onClick={() => {
               triggerHaptic("light");
               setShortcutsModalOpen(true);
             }}
-            className="hidden md:flex items-center justify-center w-8 h-8 rounded-[4px] bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none shrink-0 cursor-pointer"
-            data-tooltip="Keyboard Shortcuts"
-            data-tooltip-shortcut="Shift + /"
+            className="hidden md:flex items-center justify-center w-8 h-8 rounded-[6px] bg-transparent hover:bg-accent text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer"
+            data-tooltip="Keyboard shortcuts"
+            data-tooltip-shortcut="?"
             data-tooltip-side="bottom"
           >
-            <HelpCircle className="w-4 h-4" />
+            <HelpCircle className="w-4 h-4" aria-hidden="true" />
           </button>
-
-          <button
-            type="button"
-            aria-label="Open Command Palette"
-            onClick={() => {
-              triggerHaptic("light");
-              setCommandPaletteOpen(true);
-            }}
-            className="game-skew flex items-center justify-center gap-2 px-3 h-8 rounded-[3px] bg-input border border-border hover:border-muted-foreground text-muted-foreground hover:text-foreground transition-[transform,background-color,border-color,color] duration-150 active:scale-95 text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none shrink-0 cursor-pointer"
-            data-tooltip="Quick Search & Actions"
-            data-tooltip-shortcut="⌘K"
-            data-tooltip-side="bottom"
-          >
-            <span className="game-unskew flex items-center gap-1.5">
-              <GiMagicPortal className="w-4 h-4 sm:hidden flex-shrink-0" />
-              <span className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono tracking-wider">
-                <span className="hidden xl:inline">Search…</span>
-                <span
-                  translate="no"
-                  className="bg-popover border border-border rounded px-1 text-[10px] not-italic"
-                >
-                  ⌘K
-                </span>
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            aria-label="Search units"
-            onClick={() => setMobileSearchOpen(true)}
-            className="md:hidden flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-[4px] border border-border bg-input text-muted-foreground hover:text-foreground transition-[transform,background-color] duration-150 active:scale-95 focus-visible:outline-none cursor-pointer"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-
-          <div
-            className="hidden lg:flex items-center bg-input rounded-[4px] px-2.5 h-8 w-[160px] xl:w-64 shrink min-w-[80px] border border-border cursor-text focus-within:border-primary transition-colors"
-            onClick={() => desktopSearchRef.current?.focus()}
-          >
-            <Search className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground mr-2" />
-            <input
-              id="topbar-desktop-search-input"
-              name="topbar_desktop_search"
-              ref={desktopSearchRef}
-              type="text"
-              placeholder="Filter units…"
-              aria-label="Filter units"
-              value={globalSearchQuery}
-              onChange={(e) => setGlobalSearchQuery(e.target.value)}
-              className="bg-transparent text-[13px] text-foreground w-full h-full outline-none placeholder-muted-foreground font-medium"
-            />
-            {globalSearchQuery && (
-              <button
-                type="button"
-                aria-label="Clear search filter"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setGlobalSearchQuery("");
-                }}
-                className="p-1 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none cursor-pointer min-w-[24px] min-h-[24px] flex items-center justify-center"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
 
           <button
             type="button"
             aria-label="Toggle Trade Analyzer"
             onClick={handleToggleAnalyzer}
-            className={`game-skew hidden md:flex relative items-center px-3.5 h-8 rounded-[3px] transition-[transform,background-color,border-color,color] duration-150 active:scale-95 font-black italic uppercase tracking-wider text-[11px] focus-visible:outline-none cursor-pointer border shrink-0 ${
+            className={`hidden md:inline-flex items-center gap-1.5 px-3 h-8 rounded-[6px] transition-colors active:scale-[0.98] font-semibold text-[12.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer border shrink-0 ${
               isAnalyzerOpen
-                ? "bg-input text-foreground border-border shadow-inner"
-                : "bg-primary text-primary-foreground border-primary hover:bg-primary/90 shadow-sm"
+                ? "bg-secondary text-foreground border-border-strong hover:bg-accent"
+                : "bg-primary text-primary-foreground border-primary hover:bg-primary/90 shadow-xs"
             } ${
               isMainStep3 || showCalcPulse
-                ? "animate-pulse border-primary !z-[100005]"
+                ? "animate-pulse ring-2 ring-primary !z-[100005]"
                 : ""
             }`}
-            data-tooltip="Trade Calculator & Analyzer"
+            data-tooltip="Trade Analyzer"
             data-tooltip-shortcut="⌘J"
             data-tooltip-side="bottom"
           >
-            <span className="game-unskew flex items-center gap-1.5">
-              <Calculator className="w-3.5 h-3.5 flex-shrink-0" />
-              <span>Analyzer</span>
-            </span>
+            <Calculator className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+            <span>Analyzer</span>
             {activeItemsCount > 0 && (
               <span
-                className="game-unskew absolute -top-1.5 -right-1.5 bg-foreground text-background font-mono font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center tabular-nums not-italic"
+                className={`px-1.5 min-w-[18px] h-[18px] rounded-full font-mono text-[10.5px] font-bold tabular-nums flex items-center justify-center ${
+                  isAnalyzerOpen
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-primary-foreground/20 text-primary-foreground"
+                }`}
                 style={{
-                  transform: badgeBump ? "skewX(12deg) scale(1.28)" : "skewX(12deg) scale(1)",
+                  transform: badgeBump ? "scale(1.18)" : "scale(1)",
                   transition: MOTION_TRANSITION.buttonPress,
                 }}
               >
-                {activeItemsCount > 9 ? "9+" : activeItemsCount}
+                {activeItemsCount > 99 ? "99+" : activeItemsCount}
               </span>
             )}
           </button>
         </div>
       </div>
 
-      {showTip && (
-        <div className="bg-popover border-b border-border px-4 py-2 flex items-center justify-between relative z-40">
-          <span className="text-[12px] font-medium text-foreground flex items-center gap-2">
-            <GiSparkles className="w-4 h-4 shrink-0 text-primary" /> {currentTip}
-          </span>
-          <button
-            type="button"
-            aria-label="Dismiss tip"
-            onClick={() => dismissTip(currentChannelInfo.title)}
-            className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded hover:bg-muted shrink-0 ml-4 min-w-[24px] min-h-[24px] flex items-center justify-center"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
       {commandPaletteOpen && <CommandPalette />}
-    </div>
+    </header>
   );
 }

@@ -153,16 +153,10 @@ export function TradeNotices({
 
     const isGive = type === "give";
     const accentColor = isGive ? "#FAA61A" : "var(--primary)";
-    const bgAccent = isGive
-      ? "rgba(250, 166, 26, 0.03)"
-      : "rgba(88, 101, 242, 0.03)";
     const title = isGive ? "You Give" : "You Get";
 
     return (
-      <div
-        className="flex flex-col gap-2.5 mt-3 pl-3 py-1 border-l-2"
-        style={{ borderColor: accentColor }}
-      >
+      <div className="flex flex-col gap-2.5 mt-3 p-3 rounded-[6px] bg-popover/40 border border-border">
         <div className="flex items-center gap-2">
           <h4
             className="text-[11px] font-extrabold uppercase tracking-widest"
@@ -265,7 +259,7 @@ export function TradeNotices({
                   {renderMomentum(giveData.statusCounts)}
                 </div>
 
-                <span className="text-muted-foreground font-bold mx-1">➔</span>
+                <span className="text-muted-foreground font-bold mx-1">→</span>
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[12px] font-semibold text-muted-foreground mr-1">

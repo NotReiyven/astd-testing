@@ -83,7 +83,7 @@ export const buildScenariosList = (ALL_UNITS: MasterUnit[]): Scenario[] => {
       );
       title = "The Falling Knife";
       desc =
-        "They are offering a higher value with a dropping asset. Does the raw value justify the risk?";
+        "They're offering more value using a dropping unit. Worth the risk?";
     } else if (type === 1) {
       g1 = getByCondition((u) => u.status === "stable");
       match = findPairedUnit(
@@ -95,7 +95,7 @@ export const buildScenariosList = (ALL_UNITS: MasterUnit[]): Scenario[] => {
       );
       title = "The Inflated Bait";
       desc =
-        "A trader is using an inflated/highballed unit to increase value. Check the true value metrics.";
+        "They're using an inflated/highballed unit to bump up the offer. Check if it's actually worth it.";
     } else if (type === 2) {
       g1 = getByCondition(
         (u) => u.status === "gatekept" || getLiq(u) === "low"
@@ -108,7 +108,7 @@ export const buildScenariosList = (ALL_UNITS: MasterUnit[]): Scenario[] => {
         0.95
       );
       title = "The Liquidity Flip";
-      desc = "Taking a raw value loss to get rid of a hard-to-trade unit.";
+      desc = "Taking a small value loss to move a hard-to-trade unit.";
     } else if (type === 3) {
       g1 = getByCondition(
         (u) => u.status === "unstable" || u.status === "hyped"
@@ -121,13 +121,13 @@ export const buildScenariosList = (ALL_UNITS: MasterUnit[]): Scenario[] => {
         1.1
       );
       title = "The Long-Term Play";
-      desc = "Trading down in raw value for extreme scarcity and stability.";
+      desc = "Giving up a bit of value for a rarer, more stable unit.";
     } else {
       g1 = getByCondition(() => true);
       match = findPairedUnit(g1, q1, () => true, 0.8, 1.2);
-      title = "The Standard Exchange";
+      title = "Standard Trade";
       desc =
-        "Evaluate the raw stats, tags, and liquidity to determine if this trade is a win.";
+        "Compare the values, tags, and liquidity to call this trade.";
     }
 
     if (!g1 || !match) continue;
@@ -179,15 +179,12 @@ export const buildScenariosList = (ALL_UNITS: MasterUnit[]): Scenario[] => {
       get: { unit: g2, qty: q2 },
       correct: correctAns,
       forecast: fc,
-      explanation: `The algorithm evaluates this as a ${
-        isWin ? "WIN" : "LOSS"
-      } (ST: ${fc.st > 0 ? "+" : ""}${fc.st.toFixed(1)} | LT: ${
-        fc.lt > 0 ? "+" : ""
-      }${fc.lt.toFixed(1)}). ${
+      explanation:
         correctAns === "SCAM"
-          ? "However, no sane trader would accept this. It's a massive downgrade or completely unrealistic structure."
-          : ""
-      }`,
+          ? "This is a trap. Bad unit ratios or a huge downgrade disguised as a fair trade."
+          : isWin
+          ? "Good trade. You come out ahead on value and outlook."
+          : "Bad trade. You're losing value or taking on worse outlook here.",
     });
   }
 

@@ -462,25 +462,9 @@ function TierGridCardImpl({
               {/* Bottom vignette blending portrait into the nameplate */}
               <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none z-20" />
 
-              {/* Top-left hexagonal tier crest */}
-              <div
-                className="absolute top-2 left-2.5 z-30 inline-flex items-center gap-1.5 px-3 py-1 bg-[#0b0d17]/85 shadow-md pointer-events-none select-none"
-                style={{
-                  clipPath: "polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%)",
-                }}
-              >
-                <span
-                  className="w-2 h-2 rotate-45 shrink-0"
-                  style={{ backgroundColor: tierColor }}
-                />
-                <span className="text-[10.5px] font-black italic uppercase tracking-wider text-white game-text-outline leading-none">
-                  {tierKey}
-                </span>
-              </div>
-
               {/* Top-right skewed badges (Obtainability + Notice / Selected) */}
               <div className="absolute top-2 right-2.5 z-30 flex items-center gap-1.5">
-                <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0b0d17]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+                <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/85 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
                   <span className="game-unskew flex items-center gap-1.5">
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -492,13 +476,13 @@ function TierGridCardImpl({
                 </span>
 
                 {unit.notice && (
-                  <div className="pointer-events-auto rounded-full bg-[#0b0d17]/85 p-0.5 flex items-center justify-center shadow-sm hover:scale-110 transition-transform">
+                  <div className="pointer-events-auto rounded-full bg-[#0a0a0a]/85 p-0.5 flex items-center justify-center shadow-sm hover:scale-110 transition-transform">
                     <NoticeTooltip notice={unit.notice} />
                   </div>
                 )}
 
                 {isSelected && (
-                  <div className="game-diamond bg-[#38bdf8] text-[#0f172a] w-5 h-5 flex items-center justify-center shadow-[0_0_10px_rgba(56,189,248,0.6)] border border-white">
+                  <div className="game-diamond bg-foreground text-background w-5 h-5 flex items-center justify-center shadow-[0_0_10px_rgba(255,255,255,0.4)] border border-white">
                     <GiCheckMark className="w-3 h-3 game-undiamond" />
                   </div>
                 )}
@@ -538,14 +522,22 @@ function TierGridCardImpl({
               {/* Clean Value + Stat Footer */}
               <div className="relative z-10 mt-auto flex flex-col gap-2 pt-1">
                 <div
-                  className="pl-2.5 border-l-[4px] min-w-0 flex items-center justify-between hover:bg-white/5 cursor-pointer rounded-r transition-colors py-0.5"
+                  className="relative px-2 py-1 min-w-0 flex items-center justify-between cursor-pointer game-chamfer-sm transition-opacity hover:opacity-90"
                   onClick={(e) => {
                     e.stopPropagation();
                     openModal(unit.id, "value");
                   }}
-                  style={{ borderColor: tierColor }}
+                  style={{
+                    background: `linear-gradient(90deg, ${tierColor}28 0%, ${tierColor}0a 65%, transparent 100%)`,
+                  }}
                 >
                   <GridValueDisplay unit={unit as GridUnit} />
+                  <div
+                    className="absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none"
+                    style={{
+                      background: `linear-gradient(90deg, ${tierColor} 0%, transparent 100%)`,
+                    }}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 border-t-[3px] border-border/75 pt-2 font-mono">
@@ -584,7 +576,7 @@ function TierGridCardImpl({
             </div>
 
             {isInTrade && !isSelectMode && (
-              <div className="absolute inset-0 bg-[#0b0d17]/80 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center pointer-events-none rounded-[4px]">
+              <div className="absolute inset-0 bg-[#0a0a0a]/80 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center pointer-events-none rounded-[4px]">
                 <div className="bg-[#22c55e] text-white rounded-[4px] p-2 shadow-[0_0_15px_rgba(34,197,94,0.5)] mb-1 border border-white/40">
                   <GiCheckMark className="w-4 h-4" />
                 </div>

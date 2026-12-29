@@ -305,7 +305,7 @@ export function NotificationsChannel() {
   const readCount = notifications.length - unreadCount;
 
   return (
-    <div className="w-full h-full flex flex-col items-center custom-scrollbar overflow-y-auto px-4 md:px-8 py-6 md:py-10 bg-background text-foreground">
+    <div className="w-full h-full flex flex-col items-center custom-scrollbar overflow-y-auto px-4 md:px-8 py-6 md:py-10 bg-canvas-diagonal text-foreground">
       <div className="w-full max-w-4xl flex flex-col gap-5">
         {/* Game-HUD Header */}
         <div className="game-chamfer border-2 border-border bg-card overflow-hidden shadow-lg">
@@ -551,14 +551,6 @@ export function NotificationsChannel() {
               const isReply = notification.type === "reply";
               const isComment = notification.type === "comment";
 
-              const accentBorder = isWarning
-                ? "border-l-[#f97316]"
-                : isValueUpdate
-                ? "border-l-[#23a559]"
-                : isReply || isComment
-                ? "border-l-[#5865F2]"
-                : "border-l-primary";
-
               const uniqueActors = Array.from(
                 new Set(
                   group.items
@@ -598,10 +590,10 @@ export function NotificationsChannel() {
               return (
                 <div
                   key={group.key}
-                  className={`group relative flex flex-col md:flex-row items-start md:items-center gap-3.5 p-3.5 game-chamfer-sm border-2 border-l-[4px] ${accentBorder} transition-colors ${
+                  className={`group relative flex flex-col md:flex-row items-start md:items-center gap-3.5 p-3.5 rounded-[8px] border transition-colors ${
                     hasUnread
-                      ? "border-primary/60 bg-primary/5"
-                      : "border-border bg-card hover:border-primary/40"
+                      ? "border-border-strong bg-accent/50"
+                      : "border-border bg-card hover:border-border-strong"
                   }`}
                 >
                   <div
@@ -658,36 +650,36 @@ export function NotificationsChannel() {
                     <div className="flex flex-col flex-1 min-w-0 gap-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         {isValueUpdate && (
-                          <span className="game-skew game-sheen px-2 py-0.5 bg-[#23a559] text-white border border-white/25 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block game-text-outline">
+                          <span className="game-skew px-2 py-0.5 bg-[#23a559] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
+                            <span className="game-unskew block">
                               Value Update
                             </span>
                           </span>
                         )}
                         {isWarning && (
-                          <span className="game-skew game-sheen px-2 py-0.5 bg-[#f97316] text-white border border-white/25 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block game-text-outline">
+                          <span className="game-skew px-2 py-0.5 bg-[#f97316] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
+                            <span className="game-unskew block">
                               Staff Notice
                             </span>
                           </span>
                         )}
                         {isReply && (
-                          <span className="game-skew game-sheen px-2 py-0.5 bg-[#5865F2] text-white border border-white/25 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block game-text-outline">
+                          <span className="game-skew px-2 py-0.5 bg-[#5865F2] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
+                            <span className="game-unskew block">
                               Reply
                             </span>
                           </span>
                         )}
                         {isComment && (
-                          <span className="game-skew game-sheen px-2 py-0.5 bg-[#5865F2] text-white border border-white/25 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block game-text-outline">
+                          <span className="game-skew px-2 py-0.5 bg-[#5865F2] text-white border border-white/20 font-black italic text-[10px] uppercase tracking-wider">
+                            <span className="game-unskew block">
                               Comment
                             </span>
                           </span>
                         )}
                         {isUpvote && (
-                          <span className="game-skew game-sheen px-2 py-0.5 bg-primary text-primary-foreground border border-white/25 font-black italic text-[10px] uppercase tracking-wider">
-                            <span className="game-unskew block game-text-outline">
+                          <span className="game-skew px-2 py-0.5 bg-primary text-primary-foreground border border-primary font-black italic text-[10px] uppercase tracking-wider">
+                            <span className="game-unskew block">
                               Upvote
                             </span>
                           </span>

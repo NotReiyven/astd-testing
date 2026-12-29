@@ -17,25 +17,22 @@ import {
   GiChest,
 } from "react-icons/gi";
 import { triggerHaptic } from "../../../data/helpers";
+import { usePrefersReducedMotion } from "../../../lib/motionTokens";
 
-// Add this helper at the top of the file or replace the existing getInitials in summaryUtils.tsx
 export const getInitials = (name?: string | null) => {
-  if (!name) return "UN"; // Unknown
+  if (!name) return "UN";
   const cleanName = name.trim();
   if (!cleanName) return "UN";
-  
+
   const words = cleanName.split(/\s+/);
   if (words.length > 1) {
-    // First letter of first two words (e.g., "Legendary Borul" -> "LB")
     return (words[0][0] + words[1][0]).toUpperCase();
   }
-  
-  // If it's a single long word, take the first 3 letters (e.g., "Borul" -> "BOR")
+
   if (cleanName.length > 4) {
     return cleanName.substring(0, 3).toUpperCase();
   }
-  
-  // Default to first 2 letters
+
   return cleanName.substring(0, 2).toUpperCase();
 };
 
@@ -79,10 +76,10 @@ export function JargonWrap({
   return (
     <span
       ref={btnRef}
-      className="cursor-help border-b border-dashed border-[rgba(255,255,255,0.4)] hover:border-[rgba(255,255,255,0.8)] transition-colors relative z-50"
+      className="cursor-help border-b border-dashed border-muted-foreground/50 hover:border-foreground transition-colors relative z-50"
       onMouseEnter={() => {
         if (window.matchMedia("(hover: hover)").matches) {
-          hoverTimer.current = setTimeout(openTip, 200);
+          hoverTimer.current = setTimeout(openTip, 180);
         }
       }}
       onMouseLeave={() => {
@@ -107,23 +104,19 @@ export function JargonWrap({
               }}
             />
             <div
-              className="rounded-[6px] px-3 py-2.5 pointer-events-none fixed z-[99999] -translate-x-1/2 -translate-y-full animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.8)]"
+              role="tooltip"
+              className="rounded-[8px] px-3 py-2.5 pointer-events-none fixed z-[99999] -translate-x-1/2 -translate-y-full animate-tooltip-pop shadow-xl bg-popover border border-border-strong"
               style={{
                 top: tipPos.y,
-                left: tipPos.x,
+                left: Math.max(116, Math.min(window.innerWidth - 116, tipPos.x)),
                 minWidth: 200,
                 maxWidth: 240,
-                background: "var(--popover)",
-                border: "1px solid var(--border)",
               }}
             >
-              <p className="text-[12px] font-bold text-foreground mb-0.5">
+              <p className="text-[12px] font-semibold text-foreground mb-0.5">
                 {title}
               </p>
-              <p
-                className="text-[11.5px] font-medium leading-snug text-[#ededed] opacity-90 whitespace-normal"
-                style={{ fontFamily: "var(--font-sans)" }}
-              >
+              <p className="text-[11.5px] font-normal leading-snug text-muted-foreground whitespace-normal font-sans">
                 {tip}
               </p>
             </div>
@@ -143,7 +136,10 @@ export const HighlightText = memo(
       <>
         {parts.map((part, i) =>
           part.toLowerCase() === query.toLowerCase() ? (
-            <span key={i} className="bg-warning/30 text-warning rounded-[2px]">
+            <span
+              key={i}
+              className="bg-warning/25 text-warning rounded-[2px] px-0.5"
+            >
               {part}
             </span>
           ) : (
@@ -171,7 +167,6 @@ export function StatusIcon({ status }: { status?: string | null }) {
   if (lower === "gatekept") return <GiLockedFortress className={sz} />;
   if (lower === "black-marketed") return <GiRobberMask className={sz} />;
   if (lower === "manipulated") return <GiHazardSign className={sz} />;
-
   if (lower === "stable") return <GiScales className={sz} />;
   if (lower === "varies") return <GiCycle className={sz} />;
   if (lower === "lowballed") return <GiPriceTag className={sz} />;
@@ -197,14 +192,14 @@ export function NoticeTooltip({ notice }: { notice?: string }) {
       const tipWidth = 220;
       const padding = 16;
       let startX = r.left + r.width / 2;
-      
+
       const leftEdge = startX - tipWidth / 2;
       const rightEdge = startX + tipWidth / 2;
-      
+
       if (leftEdge < padding) {
-        startX += (padding - leftEdge);
+        startX += padding - leftEdge;
       } else if (rightEdge > window.innerWidth - padding) {
-        startX -= (rightEdge - (window.innerWidth - padding));
+        startX -= rightEdge - (window.innerWidth - padding);
       }
 
       setTipPos({ x: startX, y: r.top - 6 });
@@ -231,7 +226,7 @@ export function NoticeTooltip({ notice }: { notice?: string }) {
       className="relative flex items-center justify-center cursor-help p-2 md:p-1.5 -m-2 md:-m-1.5 z-20 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0"
       onMouseEnter={() => {
         if (!window.matchMedia("(hover: hover)").matches) return;
-        hoverTimer.current = setTimeout(openTip, 200);
+        hoverTimer.current = setTimeout(openTip, 180);
       }}
       onMouseLeave={() => {
         if (hoverTimer.current) clearTimeout(hoverTimer.current);
@@ -239,7 +234,7 @@ export function NoticeTooltip({ notice }: { notice?: string }) {
       }}
       onClick={toggleTip}
     >
-      <div className="flex items-center justify-center rounded-[4px] transition-colors w-5 h-5 md:w-4 md:h-4 hover:bg-white/10">
+      <div className="flex items-center justify-center rounded-[4px] transition-colors w-5 h-5 md:w-4 md:h-4 hover:bg-muted">
         <span className="text-[11px] md:text-[10px] font-bold text-muted-foreground">
           ?
         </span>
@@ -259,15 +254,14 @@ export function NoticeTooltip({ notice }: { notice?: string }) {
               }}
             />
             <div
-              className="px-3 py-2.5 rounded-[6px] pointer-events-none fixed z-[99999] -translate-x-1/2 -translate-y-full w-[220px] animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.8)]"
+              role="tooltip"
+              className="px-3 py-2.5 rounded-[8px] pointer-events-none fixed z-[99999] -translate-x-1/2 -translate-y-full w-[220px] animate-tooltip-pop shadow-xl bg-popover border border-border-strong"
               style={{
                 top: tipPos.y,
                 left: tipPos.x,
-                background: "var(--popover)",
-                border: "1px solid var(--border)",
               }}
             >
-              <p className="text-[11.5px] font-medium leading-relaxed text-[#ededed] opacity-90">
+              <p className="text-[11.5px] font-normal leading-relaxed text-muted-foreground">
                 {notice}
               </p>
             </div>
@@ -293,8 +287,8 @@ export function HoldToConfirmButton({
 }) {
   const [progress, setProgress] = useState(0);
   const [isHolding, setIsHolding] = useState(false);
-  const timerRef = useRef<any>(null);
-  const intervalRef = useRef<any>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const start = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -307,7 +301,7 @@ export function HoldToConfirmButton({
     }, 16);
 
     timerRef.current = setTimeout(() => {
-      clearInterval(intervalRef.current);
+      if (intervalRef.current) clearInterval(intervalRef.current);
       onConfirm();
       setIsHolding(false);
       setProgress(0);
@@ -318,14 +312,15 @@ export function HoldToConfirmButton({
   const stop = () => {
     setIsHolding(false);
     setProgress(0);
-    clearTimeout(timerRef.current);
-    clearInterval(intervalRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (intervalRef.current) clearInterval(intervalRef.current);
   };
 
   return (
     <button
+      type="button"
       title={title}
-      className={`relative overflow-hidden cursor-pointer ${className}`}
+      className={`relative overflow-hidden cursor-pointer rounded-[6px] ${className}`}
       onPointerDown={start}
       onPointerUp={stop}
       onPointerLeave={stop}
@@ -333,10 +328,10 @@ export function HoldToConfirmButton({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className="absolute left-0 top-0 bottom-0 bg-white/10 pointer-events-none"
+        className="absolute left-0 top-0 bottom-0 bg-foreground/15 pointer-events-none"
         style={{
           width: `${progress}%`,
-          transition: isHolding ? "none" : "width 0.2s",
+          transition: isHolding ? "none" : "width 0.18s ease-out",
         }}
       />
       <div className="relative z-10 flex items-center justify-center gap-2">
@@ -353,30 +348,49 @@ export function RollingNumber({
   value: number;
   className?: string;
 }) {
+  const reducedMotion = usePrefersReducedMotion();
   const [displayValue, setDisplayValue] = useState(value);
+  const currentRef = useRef(value);
 
   useEffect(() => {
-    const start = displayValue;
+    if (reducedMotion) {
+      currentRef.current = value;
+      setDisplayValue(value);
+      return;
+    }
+
+    const start = currentRef.current;
     const end = value;
     if (start === end) return;
 
     const startTime = performance.now();
-    const duration = 300;
+    const duration = 260;
+    let rafId = 0;
 
     const animate = (currTime: number) => {
       const elapsed = currTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const ease = progress * (2 - progress);
+      const next = Math.floor(start + (end - start) * ease);
 
-      setDisplayValue(Math.floor(start + (end - start) * ease));
+      currentRef.current = next;
+      setDisplayValue(next);
 
-      if (progress < 1) requestAnimationFrame(animate);
-      else setDisplayValue(end);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        currentRef.current = end;
+        setDisplayValue(end);
+      }
     };
 
-    requestAnimationFrame(animate);
-  }, [value]);
+    rafId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, reducedMotion]);
 
-  return <span className={className}>{displayValue.toLocaleString()}</span>;
+  return (
+    <span className={className}>
+      {(reducedMotion ? value : displayValue).toLocaleString()}
+    </span>
+  );
 }
-

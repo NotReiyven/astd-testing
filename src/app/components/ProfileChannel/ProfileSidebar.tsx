@@ -55,10 +55,7 @@ export function ProfileSidebar({
 
   return (
     <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-      <div
-        className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4 shadow-sm"
-        style={{ borderTop: `2px solid ${accentColor}` }}
-      >
+      <div className="bg-card border border-border rounded-[8px] p-5 flex flex-col gap-4 shadow-sm">
         <div className="grid grid-cols-2 gap-2.5">
           <div className="bg-popover border border-border rounded-[6px] p-3 flex flex-col gap-0.5">
             <span className="text-[11px] text-muted-foreground">

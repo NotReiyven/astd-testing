@@ -8,18 +8,13 @@ const WorkspaceApp = lazy(() => import("./App"));
 const LandingPage = lazy(() => import("./components/LandingPage"));
 
 function RouteLoadingFallback({ landing }: { landing: boolean }) {
-  if (landing) {
-    return (
-      <main className="landing-loading" aria-label="Loading ASTD Value List">
-        ASTD Value List
-      </main>
-    );
-  }
-
   return (
-    <main className="workspace-loading" role="status" aria-live="polite">
-      Loading workspace...
-    </main>
+    <main
+      className="fixed inset-0 bg-background"
+      role="status"
+      aria-live="polite"
+      aria-label={landing ? "Loading ASTD Value List" : "Loading workspace"}
+    />
   );
 }
 

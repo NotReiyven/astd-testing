@@ -28,6 +28,15 @@ export function usePanelResize(
   const startWidth = useRef(0);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.style.setProperty(
+        "--analyzer-width",
+        `${panelWidth}px`
+      );
+    }
+  }, [panelWidth]);
+
   const startResize = useCallback(
     (e: React.MouseEvent | React.TouchEvent) => {
       isResizing.current = true;

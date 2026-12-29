@@ -35,6 +35,13 @@ export function useKeyboardShortcuts() {
         return;
       }
 
+      // Cmd/Ctrl+J: toggle Trade Analyzer
+      if (mod && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        window.dispatchEvent(new Event("toggle-analyzer"));
+        return;
+      }
+
       // Cmd/Ctrl+S: save preset
       if (mod && e.key.toLowerCase() === "s") {
         if (typing) return;

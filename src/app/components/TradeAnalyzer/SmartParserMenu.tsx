@@ -979,7 +979,7 @@ export function SmartParserMenu({
                           “{key}”
                         </span>
                         <span className="text-muted-foreground text-[12px]">
-                          ➔
+                          →
                         </span>
                         <span className="text-[12.5px] text-foreground truncate">
                           {targetName}

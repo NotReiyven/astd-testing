@@ -1,21 +1,21 @@
 import React, { memo } from "react";
 
 export const STANDARD_ROLE_COLORS: Record<string, string> = {
-  master: "#eab308",            // Gold / Master (text-black)
-  admin: "#ef4444",             // Red / Admin (text-white)
-  mod: "#3b82f6",               // Blue / Moderator (text-white)
+  master: "#eab308",
+  admin: "#ef4444",
+  mod: "#3b82f6",
   moderator: "#3b82f6",
-  "value-list-team": "#22c55e", // Green / Value List Team (text-black)
+  "value-list-team": "#22c55e",
   valuelistteam: "#22c55e",
-  owner: "#f59e0b",             // Amber / Owner (text-black)
-  tester: "#06b6d4",            // Cyan / Tester (text-black)
-  "game-contributor": "#8b5cf6",// Violet / Contributor
+  owner: "#f59e0b",
+  tester: "#06b6d4",
+  "game-contributor": "#8b5cf6",
   gamecontributor: "#8b5cf6",
-  asa: "#3b82f6",               // Blue / ASA
-  raven: "#a855f7",             // Purple / Raven
-  vip: "#8b5cf6",               // Violet / VIP
-  banned: "#ef4444",            // Red / Banned
-  user: "#64748b",              // Slate-500 / Member
+  asa: "#3b82f6",
+  raven: "#a855f7",
+  vip: "#8b5cf6",
+  banned: "#ef4444",
+  user: "#64748b",
   trader: "#64748b",
 };
 
@@ -120,10 +120,10 @@ export const DiscordRolePill = memo(function DiscordRolePill({
 
   const sizeClasses =
     size === "xs"
-      ? "px-1.5 py-0.2 text-[9px]"
+      ? "px-1.5 py-0.5 text-[9.5px]"
       : size === "sm"
-      ? "px-2 py-0.5 text-[10px]"
-      : "px-2.5 py-1 text-[11px]";
+      ? "px-1.5 py-0.5 text-[10px]"
+      : "px-2 py-1 text-[11px]";
 
   return (
     <span
@@ -134,11 +134,11 @@ export const DiscordRolePill = memo(function DiscordRolePill({
         color: textColor,
         borderColor:
           textColor === "#000000"
-            ? "rgba(0, 0, 0, 0.25)"
-            : "rgba(255, 255, 255, 0.2)",
+            ? "rgba(0, 0, 0, 0.18)"
+            : "rgba(255, 255, 255, 0.18)",
       }}
-      className={`inline-flex items-center justify-center gap-1 font-bold font-mono tracking-wider rounded-[4px] border select-none shadow-xs shrink-0 transition-transform active:scale-95 ${sizeClasses} ${
-        onClick ? "cursor-pointer hover:brightness-105" : "cursor-default"
+      className={`inline-flex items-center justify-center gap-1 font-semibold font-mono tracking-[0.04em] rounded-[4px] border select-none shrink-0 leading-none transition-opacity ${sizeClasses} ${
+        onClick ? "cursor-pointer hover:opacity-90" : "cursor-default"
       } ${className}`}
     >
       {showDot && (

@@ -499,7 +499,7 @@ export function InventoryChannel() {
       : 0;
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-background">
+    <div className="flex-1 flex flex-col overflow-hidden h-full select-none font-sans relative bg-canvas-dots">
       {/* Read-Only Viewing Header Bar */}
       {isReadOnly && (
         <ViewingUserBar
@@ -1581,10 +1581,6 @@ export function InventoryChannel() {
                                   style={{ animationDelay: `${idx * 55}ms` }}
                                   className="game-stagger-in game-sheen w-full text-left flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-muted/45 transition-all duration-200 cursor-pointer group relative"
                                 >
-                                  <span
-                                    className="absolute left-0 top-2 bottom-2 w-[3px] opacity-60 group-hover:opacity-100 group-hover:w-[4px] transition-all"
-                                    style={{ backgroundColor: tierColor }}
-                                  />
                                   <div className="flex items-center gap-3 min-w-0 transition-transform duration-200 group-hover:translate-x-1">
                                     <div className="game-chamfer-sm w-10 h-10 bg-popover border border-border overflow-hidden shrink-0 flex items-center justify-center relative">
                                       <span

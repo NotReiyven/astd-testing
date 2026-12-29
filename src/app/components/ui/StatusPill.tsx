@@ -45,12 +45,12 @@ const DEFAULT_LABELS: Record<StatusPillState, string> = {
 };
 
 const TONE_CLASSES: Record<StatusPillState, string> = {
-  syncing: "border-[#5865F2]/40 bg-[#5865F2] text-white shadow-xs",
-  synced: "border-[#23a559]/40 bg-[#23a559] text-white shadow-xs",
-  offline: "border-[#d97706]/40 bg-[#d97706] text-white shadow-xs",
-  warning: "border-[#d97706]/40 bg-[#d97706] text-white shadow-xs",
-  error: "border-[#ef4444]/40 bg-[#ef4444] text-white shadow-xs",
-  idle: "border-border bg-muted text-foreground",
+  syncing: "border-primary/30 bg-primary/12 text-primary",
+  synced: "border-success/30 bg-success/12 text-success",
+  offline: "border-warning/35 bg-warning/12 text-warning",
+  warning: "border-warning/35 bg-warning/12 text-warning",
+  error: "border-destructive/35 bg-destructive/12 text-destructive",
+  idle: "border-border bg-muted text-muted-foreground",
 };
 
 export function StatusPill({
@@ -67,7 +67,6 @@ export function StatusPill({
   const reducedMotion = usePrefersReducedMotion();
   const [, setTick] = React.useState(0);
 
-  // Refresh relative timestamp display every 30s if lastUpdatedAt is provided
   React.useEffect(() => {
     if (!lastUpdatedAt) return;
     const interval = setInterval(() => {
@@ -90,7 +89,7 @@ export function StatusPill({
       role="status"
       aria-live="polite"
       className={cn(
-        "inline-flex flex-wrap items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-bold tracking-tight tabular-nums select-none",
+        "inline-flex flex-wrap items-center gap-1.5 rounded-[5px] border px-2.5 py-1 text-[11.5px] font-medium tracking-[-0.005em] tabular-nums select-none",
         TONE_CLASSES[state],
         className
       )}
@@ -130,23 +129,20 @@ export function StatusPill({
       ) : (
         <span
           aria-hidden="true"
-          className={cn(
-            "w-1.5 h-1.5 rounded-full shrink-0 bg-current",
-            state === "synced" && !reducedMotion ? "animate-pulse" : ""
-          )}
+          className="w-1.5 h-1.5 rounded-full shrink-0 bg-current"
         />
       )}
 
-      <span>{displayLabel}</span>
+      <span className="font-semibold">{displayLabel}</span>
 
       {resolvedTimestamp !== null && state !== "syncing" && (
-        <span className={state === "idle" ? "text-muted-foreground font-medium" : "text-white/90 font-medium"}>
+        <span className="font-mono text-[11px] opacity-85">
           · {formatRelativeTime(resolvedTimestamp)}
         </span>
       )}
 
       {nextStepHint && (
-        <span className={state === "idle" ? "text-muted-foreground font-medium hidden sm:inline" : "text-white/90 font-medium hidden sm:inline"}>
+        <span className="text-[11px] opacity-75 hidden sm:inline">
           · {nextStepHint}
         </span>
       )}
@@ -155,7 +151,7 @@ export function StatusPill({
         <button
           type="button"
           onClick={onRetry}
-          className="ml-1 min-h-[24px] px-2 py-0.5 rounded-[4px] bg-background/80 hover:bg-background text-foreground border border-border text-[11px] font-bold cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="ml-1 min-h-[22px] px-2 py-0.5 rounded-[4px] bg-card hover:bg-muted text-foreground border border-border text-[11px] font-medium cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
         >
           {retryLabel}
         </button>

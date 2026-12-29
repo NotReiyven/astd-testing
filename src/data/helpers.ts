@@ -68,26 +68,45 @@ export function getProxyImage(unitId: string, _fallbackUrl?: string) {
 }
 
 /**
- * Handles image load errors with a single cache-busting retry before hiding the image.
+ * Handles image load errors with local and optional fallback URL retries before hiding the image.
  * Returns `true` if a retry was scheduled, or `false` if retries are exhausted.
  */
 export function handleImageError(
   e: React.SyntheticEvent<HTMLImageElement, Event>,
-  id: string
+  id: string,
+  fallbackUrl?: string
 ): boolean {
   const target = e.currentTarget;
   const stage = target.getAttribute("data-fallback-stage");
+  const currentSrc = target.getAttribute("src") || "";
 
   if (!stage) {
-    target.setAttribute("data-fallback-stage", "1");
     const resolvedSlug = resolveUnitImageSlug(id);
-    if (resolvedSlug) {
-      target.src = `/units/${resolvedSlug}.webp?retry=1&v=${UNIT_ASSET_VERSION}`;
+    const localRetryUrl = resolvedSlug
+      ? `/units/${resolvedSlug}.webp?retry=1&v=${UNIT_ASSET_VERSION}`
+      : null;
+    if (localRetryUrl && !currentSrc.includes("retry=1")) {
+      target.setAttribute("data-fallback-stage", "1");
+      target.style.opacity = "";
+      target.src = localRetryUrl;
       return true;
     }
   }
 
-  target.setAttribute("data-fallback-stage", "2");
+  if (
+    stage !== "2" &&
+    stage !== "3" &&
+    fallbackUrl &&
+    /^(https?:\/\/|\/)/.test(fallbackUrl) &&
+    fallbackUrl !== currentSrc
+  ) {
+    target.setAttribute("data-fallback-stage", "2");
+    target.style.opacity = "";
+    target.src = fallbackUrl;
+    return true;
+  }
+
+  target.setAttribute("data-fallback-stage", "3");
   target.src =
     "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
   target.style.opacity = "0";

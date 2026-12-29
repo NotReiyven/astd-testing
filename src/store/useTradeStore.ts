@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { TradeCard } from "../types";
+import { scheduleWorkspaceSync } from "../lib/userWorkspaceSync";
 
 export interface TradePreset {
   id: string;
@@ -92,6 +93,11 @@ interface TradeState {
   updateJournalOutcome: (id: string, outcome: TradeJournalEntry["outcome"]) => void;
   deleteJournalEntry: (id: string) => void;
   toggleJournalPrivacy: () => void;
+  hydrateAccountData: (data: {
+    presets: TradePreset[];
+    tradeJournal: TradeJournalEntry[];
+    journalPublic: boolean;
+  }) => void;
 }
 
 export const useTradeStore = create<TradeState>()(
@@ -237,21 +243,27 @@ export const useTradeStore = create<TradeState>()(
             give: [...state.giveItems],
             get: [...state.getItems],
           };
-          return { presets: [newPreset, ...state.presets] };
+          const nextPresets = [newPreset, ...state.presets];
+          scheduleWorkspaceSync({ presets: nextPresets });
+          return { presets: nextPresets };
         });
       },
 
       renamePreset: (id, name) =>
-        set((state) => ({
-          presets: state.presets.map((p) =>
+        set((state) => {
+          const nextPresets = state.presets.map((p) =>
             p.id === id ? { ...p, name } : p
-          ),
-        })),
+          );
+          scheduleWorkspaceSync({ presets: nextPresets });
+          return { presets: nextPresets };
+        }),
 
       deletePreset: (id) =>
-        set((state) => ({
-          presets: state.presets.filter((p) => p.id !== id),
-        })),
+        set((state) => {
+          const nextPresets = state.presets.filter((p) => p.id !== id);
+          scheduleWorkspaceSync({ presets: nextPresets });
+          return { presets: nextPresets };
+        }),
 
       restorePreset: (preset, index) =>
         set((state) => {
@@ -262,6 +274,7 @@ export const useTradeStore = create<TradeState>()(
           const rawIdx = Number.isFinite(index) ? Math.trunc(index) : 0;
           const clampedIdx = Math.max(0, Math.min(rawIdx, next.length));
           next.splice(clampedIdx, 0, preset);
+          scheduleWorkspaceSync({ presets: next });
           return { presets: next };
         }),
 
@@ -288,7 +301,9 @@ export const useTradeStore = create<TradeState>()(
           strategy: "",
         };
         
-        set({ tradeJournal: [newEntry, ...state.tradeJournal] });
+        const nextJournal = [newEntry, ...state.tradeJournal];
+        set({ tradeJournal: nextJournal });
+        scheduleWorkspaceSync({ trade_journal: nextJournal });
         
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("academy-trade-logged"));
@@ -298,26 +313,43 @@ export const useTradeStore = create<TradeState>()(
       },
 
       updateJournalEntry: (id, updates) =>
-        set((state) => ({
-          tradeJournal: state.tradeJournal.map((t) =>
+        set((state) => {
+          const nextJournal = state.tradeJournal.map((t) =>
             t.id === id ? { ...t, ...updates } : t
-          ),
-        })),
+          );
+          scheduleWorkspaceSync({ trade_journal: nextJournal });
+          return { tradeJournal: nextJournal };
+        }),
 
       updateJournalOutcome: (id, outcome) =>
-        set((state) => ({
-          tradeJournal: state.tradeJournal.map((t) =>
+        set((state) => {
+          const nextJournal = state.tradeJournal.map((t) =>
             t.id === id ? { ...t, outcome } : t
-          ),
-        })),
+          );
+          scheduleWorkspaceSync({ trade_journal: nextJournal });
+          return { tradeJournal: nextJournal };
+        }),
 
       deleteJournalEntry: (id) =>
-        set((state) => ({
-          tradeJournal: state.tradeJournal.filter((t) => t.id !== id),
-        })),
+        set((state) => {
+          const nextJournal = state.tradeJournal.filter((t) => t.id !== id);
+          scheduleWorkspaceSync({ trade_journal: nextJournal });
+          return { tradeJournal: nextJournal };
+        }),
 
       toggleJournalPrivacy: () =>
-        set((state) => ({ journalPublic: !state.journalPublic })),
+        set((state) => {
+          const next = !state.journalPublic;
+          scheduleWorkspaceSync({ journal_public: next });
+          return { journalPublic: next };
+        }),
+
+      hydrateAccountData: ({ presets, tradeJournal, journalPublic }) =>
+        set({
+          presets: Array.isArray(presets) ? presets : [],
+          tradeJournal: Array.isArray(tradeJournal) ? tradeJournal : [],
+          journalPublic: Boolean(journalPublic),
+        }),
     }),
     {
       name: "astd_trade_storage",

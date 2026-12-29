@@ -7,7 +7,6 @@ import { TradingStanceType } from "../../../store/useProfileStore";
 import {
   ThemeMode,
   BootChannel,
-  FontFamily,
 } from "../../../store/useLayoutStore";
 
 export type ActiveTab = "board" | "wishlist" | "journal" | "settings";
@@ -124,38 +123,6 @@ export const BOOT_CHANNEL_OPTIONS: {
   { id: "value-list", label: "Value List", desc: "Live tier grid" },
   { id: "trading-ads", label: "Trading Ads", desc: "Community board" },
   { id: "home", label: "Home", desc: "Update logs" },
-];
-
-export const FONT_OPTIONS: {
-  id: FontFamily;
-  label: string;
-  desc: string;
-  previewFont: string;
-}[] = [
-  {
-    id: "luckiest-guy",
-    label: "Luckiest Guy",
-    desc: "Classic ASTD display",
-    previewFont: "'Luckiest Guy', cursive, sans-serif",
-  },
-  {
-    id: "lilita-one",
-    label: "Lilita One",
-    desc: "Bold rounded display sans",
-    previewFont: "'Lilita One', cursive, sans-serif",
-  },
-  {
-    id: "russo-one",
-    label: "Russo One",
-    desc: "Bold geometric display",
-    previewFont: "'Russo One', sans-serif",
-  },
-  {
-    id: "rubik-dirt",
-    label: "Rubik Dirt",
-    desc: "Grungy distressed display",
-    previewFont: "'Rubik Dirt', cursive, sans-serif",
-  },
 ];
 
 export const ANALYZER_TOGGLE_DEFS = [

@@ -13,12 +13,15 @@ export function getDiscordDefaultAvatar(discordId?: string | null): string {
   }
 }
 
+const loadedAvatarUrls = new Set<string>();
+
 export interface UserAvatarProps {
   avatarUrl?: string | null;
   username?: string | null;
   discordId?: string | null;
   className?: string;
   imageClassName?: string;
+  style?: React.CSSProperties;
   alt?: string;
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
   title?: string;
@@ -31,51 +34,68 @@ export const UserAvatar = memo(function UserAvatar({
   discordId,
   className = "w-10 h-10 rounded-full",
   imageClassName = "",
+  style,
   alt,
   onClick,
   title,
   priority = false,
 }: UserAvatarProps) {
-  // 0: Custom avatarUrl
-  // 1: Discord permanent default embed avatar
-  // 2: Local firezio asset (/units/firezio.webp)
-  // 3: Pure styled initials fallback (zero image loading)
+  const cleanAvatarUrl = avatarUrl && avatarUrl.trim() ? avatarUrl.trim() : null;
+
   const [stage, setStage] = useState<number>(() => {
-    if (avatarUrl && avatarUrl.trim()) {
-      return 0;
-    }
-    if (discordId) {
-      return 1;
-    }
+    if (cleanAvatarUrl) return 0;
+    if (discordId) return 1;
     return 2;
   });
-
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [imgLoaded, setImgLoaded] = useState(() =>
+    Boolean(cleanAvatarUrl && loadedAvatarUrls.has(cleanAvatarUrl))
+  );
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
+  const prevSrcRef = useRef<string | null>(null);
 
-  // Check if image is already completed in browser cache on ref attach
+  const clearRetryTimer = () => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return clearRetryTimer;
+  }, []);
+
   const handleImageRef = useCallback((node: HTMLImageElement | null) => {
     imgRef.current = node;
     if (node && node.complete && node.naturalWidth > 0) {
+      const s = node.getAttribute("src");
+      if (s) loadedAvatarUrls.add(s);
       setImgLoaded(true);
     }
   }, []);
 
   useEffect(() => {
-    setImgLoaded(false);
-    if (avatarUrl && avatarUrl.trim()) {
+    clearRetryTimer();
+    setRetryCount(0);
+    if (cleanAvatarUrl) {
       setStage(0);
     } else if (discordId) {
       setStage(1);
     } else {
       setStage(2);
     }
-  }, [avatarUrl, discordId]);
+  }, [cleanAvatarUrl, discordId]);
 
   const currentSrc = (() => {
     switch (stage) {
       case 0:
-        return avatarUrl && avatarUrl.trim() ? avatarUrl : null;
+        if (!cleanAvatarUrl) return null;
+        if (retryCount > 0) {
+          const sep = cleanAvatarUrl.includes("?") ? "&" : "?";
+          return `${cleanAvatarUrl}${sep}_r=${retryCount}`;
+        }
+        return cleanAvatarUrl;
       case 1:
         return getDiscordDefaultAvatar(discordId);
       case 2:
@@ -85,23 +105,42 @@ export const UserAvatar = memo(function UserAvatar({
     }
   })();
 
-  // Re-check completed state whenever currentSrc changes
   useEffect(() => {
-    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+    if (currentSrc && loadedAvatarUrls.has(currentSrc)) {
       setImgLoaded(true);
+      prevSrcRef.current = currentSrc;
+      return;
+    }
+    const node = imgRef.current;
+    if (prevSrcRef.current === currentSrc) {
+      if (node && node.complete && node.naturalWidth > 0) {
+        if (currentSrc) loadedAvatarUrls.add(currentSrc);
+        setImgLoaded(true);
+      }
+      return;
+    }
+    prevSrcRef.current = currentSrc;
+    if (node && node.complete && node.naturalWidth > 0 && currentSrc) {
+      loadedAvatarUrls.add(currentSrc);
+      setImgLoaded(true);
+    } else {
+      setImgLoaded(false);
     }
   }, [currentSrc]);
 
   const handleError = () => {
     setImgLoaded(false);
+    if (stage === 0 && retryCount === 0 && cleanAvatarUrl) {
+      clearRetryTimer();
+      retryTimerRef.current = window.setTimeout(() => {
+        setRetryCount(1);
+      }, 350);
+      return;
+    }
     setStage((prev) => {
-      if (prev === 0) {
-        return discordId ? 1 : 2;
-      }
-      if (prev === 1) {
-        return 2;
-      }
-      return 3; // final fallback to CSS initials
+      if (prev === 0) return discordId ? 1 : 2;
+      if (prev === 1) return 2;
+      return 3;
     });
   };
 
@@ -113,17 +152,15 @@ export const UserAvatar = memo(function UserAvatar({
       onClick={onClick}
       title={title}
       className={`relative flex items-center justify-center overflow-hidden shrink-0 select-none ${className}`}
-      style={fallbackStyle}
+      style={{ ...fallbackStyle, ...style }}
     >
-      {/* Background Initials (Always present underneath to prevent white/empty flashes) */}
       <span
         aria-hidden="true"
-        className="text-white font-bold select-none text-[11px] uppercase pointer-events-none tracking-tight"
+        className="text-white font-semibold select-none text-[11px] uppercase pointer-events-none tracking-tight"
       >
         {initials}
       </span>
 
-      {/* Image Layer: gracefully loaded on top, hidden on error */}
       {currentSrc && stage < 3 && (
         <img
           ref={handleImageRef}
@@ -134,7 +171,10 @@ export const UserAvatar = memo(function UserAvatar({
           width={40}
           height={40}
           referrerPolicy="no-referrer"
-          onLoad={() => setImgLoaded(true)}
+          onLoad={() => {
+            if (currentSrc) loadedAvatarUrls.add(currentSrc);
+            setImgLoaded(true);
+          }}
           onError={handleError}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-150 ${
             imgLoaded ? "opacity-100" : "opacity-0"

@@ -2,7 +2,7 @@
 // FILE: src/app/components/ProfileChannel/tabs/WishlistCard.tsx
 // ================================================
 
-import { GiAbacus, GiHourglass } from "react-icons/gi";
+import { GiHourglass } from "react-icons/gi";
 import { MasterUnit } from "../../../../types";
 import {
   TIER_CONFIG,
@@ -100,7 +100,13 @@ export function WishlistCard({
           </span>
 
           <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span className="text-[14px] font-mono text-foreground whitespace-nowrap">
+            <span
+              className={`text-[14px] font-mono whitespace-nowrap ${
+                unitVal === "Owner's Choice"
+                  ? "bg-gradient-to-r from-[#c084fc] via-[#f472b6] to-[#fbbf24] bg-clip-text text-transparent font-black italic tracking-tight"
+                  : "text-foreground"
+              }`}
+            >
               {unitVal}
             </span>
             {cfg && (
@@ -169,10 +175,9 @@ export function WishlistCard({
                 .getState()
                 .addToast(`Added ${master.name} to 'You Get'`, "success");
             }}
-            className="w-full px-2.5 py-1.5 rounded-[5px] bg-[#5865F2] hover:bg-[#4752c4] border border-[#4752c4] text-white font-bold font-mono uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+            className="w-full px-2.5 py-1.5 rounded-[5px] bg-primary hover:bg-primary/90 border border-primary text-primary-foreground font-bold font-mono uppercase tracking-wider text-[11px] flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap shadow-xs"
             title="Add unit to Trade Calculator"
           >
-            <GiAbacus className="w-3.5 h-3.5" />
             <span>+ Calculator</span>
           </button>
         </div>
