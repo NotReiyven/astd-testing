@@ -9,7 +9,7 @@ export const config = {
   maxDuration: 20,
 };
 
-function jsonResponse(status: number, body: Record<string, any>) {
+function jsonResponse(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -22,7 +22,7 @@ function jsonResponse(status: number, body: Record<string, any>) {
 interface DeleteTask {
   name: string;
   isCritical: boolean;
-  run: () => Promise<{ error: any }>;
+  run: () => Promise<{ error: { message?: string; code?: string } | null }>;
 }
 
 export async function POST(request: Request) {
@@ -63,9 +63,12 @@ export async function POST(request: Request) {
   const targetUserId = user.id;
 
   try {
-    let body: any = {};
+    let body: { confirmation?: unknown; targetUserId?: unknown } = {};
     try {
-      body = await request.json();
+      body = (await request.json()) as {
+        confirmation?: unknown;
+        targetUserId?: unknown;
+      };
     } catch {
       // Body may be empty
     }

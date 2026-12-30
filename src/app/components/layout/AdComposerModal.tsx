@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   GiTrade,
   GiMegaphone,
@@ -6,19 +6,26 @@ import {
   GiHourglass,
   GiShieldEchoes,
 } from "react-icons/gi";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search, Plus, Minus, X, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useTradingAdsStore } from "../../../store/useTradingAdsStore";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useInventoryStore } from "../../../store/useInventoryStore";
 import { useUnits } from "../../../context/UnitContext";
-import { TradeCard } from "../../../types";
+import { TradeCard, MasterUnit, UnitLevelTag } from "../../../types";
 import { useNotificationStore } from "../../../store/useNotificationStore";
 import { useToastStore } from "../../../store/useToastStore";
 import { triggerHaptic } from "../../../data/helpers";
 import { logger } from "../../../lib/logger";
-import { getProxyImage, handleImageError } from "../../../data";
+import {
+  getProxyImage,
+  handleImageError,
+  getTier,
+  TIER_CONFIG,
+  LEVEL_TAG_META,
+} from "../../../data";
+import { filterAndRankUnits } from "../../../lib/unitSearch";
 import { getAvatarStyle, getInitials } from "../TradeAnalyzer/summaryUtils";
 import { AsyncButton } from "../ui/AsyncButton";
 import { useAdCooldown } from "../../../hooks/useAdCooldown";
@@ -77,8 +84,11 @@ const COMMAND_SPRING = {
   mass: 0.8,
 };
 
-function formatPublishError(err: any): string {
-  const raw = typeof err?.message === "string" ? err.message.trim() : "";
+function formatPublishError(err: unknown): string {
+  const errObj =
+    err && typeof err === "object" ? (err as { message?: unknown }) : null;
+  const raw =
+    typeof errObj?.message === "string" ? errObj.message.trim() : "";
   const lower = raw.toLowerCase();
 
   if (lower.includes("infinite recursion")) {
@@ -135,6 +145,14 @@ export function AdComposerModal() {
   const [adType, setAdType] = useState<"standard" | "lf_offers" | "inventory">(
     "standard"
   );
+  const [draftGive, setDraftGive] = useState<TradeCard[]>([]);
+  const [draftGet, setDraftGet] = useState<TradeCard[]>([]);
+  const [giveSearch, setGiveSearch] = useState("");
+  const [getSearch, setGetSearch] = useState("");
+  const [activeSearchSide, setActiveSearchSide] = useState<"give" | "get" | null>(
+    null
+  );
+  const [showVaultQuickAdd, setShowVaultQuickAdd] = useState(false);
   const [note, setNote] = useState("");
   const [ttl, setTtl] = useState(4);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -148,10 +166,18 @@ export function AdComposerModal() {
   const firstFormatBtnRef = useRef<HTMLButtonElement>(null);
   const noteTextareaRef = useRef<HTMLTextAreaElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isComposerOpen) {
+    if (isComposerOpen && !wasOpenRef.current) {
+      wasOpenRef.current = true;
       setAdType(composerMode);
+      setDraftGive(giveItems.map((c) => ({ ...c })));
+      setDraftGet(getItems.map((c) => ({ ...c })));
+      setGiveSearch("");
+      setGetSearch("");
+      setActiveSearchSide(null);
+      setShowVaultQuickAdd(false);
       setError("");
       setItemsError("");
       setNoteError("");
@@ -161,17 +187,117 @@ export function AdComposerModal() {
         firstFormatBtnRef.current?.focus();
       }, 40);
       return () => clearTimeout(focusTimer);
-    } else if (
-      previousFocusRef.current &&
-      typeof previousFocusRef.current.focus === "function"
-    ) {
-      previousFocusRef.current.focus();
-      previousFocusRef.current = null;
+    } else if (!isComposerOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      if (
+        previousFocusRef.current &&
+        typeof previousFocusRef.current.focus === "function"
+      ) {
+        previousFocusRef.current.focus();
+        previousFocusRef.current = null;
+      }
     }
-  }, [isComposerOpen, composerMode]);
+  }, [isComposerOpen, composerMode, giveItems, getItems]);
 
-  const hasGiveItems = giveItems.length > 0;
-  const hasGetItems = getItems.length > 0;
+  const toTradeCard = useCallback((master: MasterUnit): TradeCard => {
+    const val =
+      typeof master.value === "number"
+        ? master.value
+        : typeof master.valueMin === "number" && master.valueMin > 0
+        ? master.valueMin
+        : 0;
+    const autoPure: UnitLevelTag | undefined =
+      master.tier === "Pure" || master.id.endsWith("-pure") ? "P" : undefined;
+    return {
+      id: master.id,
+      name: master.name,
+      subtitle: master.subtitle,
+      value: val,
+      qty: 1,
+      levelTag: autoPure,
+    };
+  }, []);
+
+  const handleAddUnitToDraft = useCallback(
+    (side: "give" | "get", master: MasterUnit) => {
+      triggerHaptic("light");
+      const setter = side === "give" ? setDraftGive : setDraftGet;
+      setter((prev) => {
+        const idx = prev.findIndex((c) => c.id === master.id);
+        if (idx >= 0) {
+          return prev.map((c, i) => (i === idx ? { ...c, qty: c.qty + 1 } : c));
+        }
+        return [...prev, toTradeCard(master)];
+      });
+      if (side === "give") {
+        setGiveSearch("");
+      } else {
+        setGetSearch("");
+      }
+      setActiveSearchSide(null);
+    },
+    [toTradeCard]
+  );
+
+  const handleDraftQty = useCallback(
+    (side: "give" | "get", id: string, delta: number) => {
+      triggerHaptic("light");
+      const setter = side === "give" ? setDraftGive : setDraftGet;
+      setter((prev) =>
+        prev
+          .map((c) => (c.id === id ? { ...c, qty: c.qty + delta } : c))
+          .filter((c) => c.qty > 0)
+      );
+    },
+    []
+  );
+
+  const handleDraftRemove = useCallback((side: "give" | "get", id: string) => {
+    triggerHaptic("light");
+    const setter = side === "give" ? setDraftGive : setDraftGet;
+    setter((prev) => prev.filter((c) => c.id !== id));
+  }, []);
+
+  const handleDraftLevelTag = useCallback(
+    (side: "give" | "get", id: string, tag: UnitLevelTag) => {
+      triggerHaptic("light");
+      const setter = side === "give" ? setDraftGive : setDraftGet;
+      setter((prev) =>
+        prev.map((c) =>
+          c.id === id
+            ? { ...c, levelTag: c.levelTag === tag ? undefined : tag }
+            : c
+        )
+      );
+    },
+    []
+  );
+
+  const giveMatches = useMemo(
+    () =>
+      giveSearch.trim()
+        ? filterAndRankUnits(ALL_UNITS, giveSearch).slice(0, 7)
+        : [],
+    [ALL_UNITS, giveSearch]
+  );
+
+  const getMatches = useMemo(
+    () =>
+      getSearch.trim()
+        ? filterAndRankUnits(ALL_UNITS, getSearch).slice(0, 7)
+        : [],
+    [ALL_UNITS, getSearch]
+  );
+
+  const analyzerHasDifferentItems = useMemo(() => {
+    if (giveItems.length === 0 && getItems.length === 0) return false;
+    const sig = (arr: TradeCard[]) =>
+      arr.map((i) => `${i.id}:${i.qty}`).join("|");
+    return sig(giveItems) !== sig(draftGive) || sig(getItems) !== sig(draftGet);
+  }, [giveItems, getItems, draftGive, draftGet]);
+
+  const hasGiveItems = draftGive.length > 0;
+  const hasGetItems = draftGet.length > 0;
   const unpinnedInventory = inventoryItems.filter((i) => !i.is_pinned);
   const hasUnpinnedInventory = unpinnedInventory.length > 0;
 
@@ -192,7 +318,7 @@ export function AdComposerModal() {
     }
   }, [note, noteError]);
 
-  const forceClose = () => {
+  const forceClose = useCallback(() => {
     triggerHaptic("light");
     setShowDiscardConfirm(false);
     setError("");
@@ -200,9 +326,9 @@ export function AdComposerModal() {
     setNoteError("");
     setNote("");
     setComposerOpen(false);
-  };
+  }, [setComposerOpen]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isPublishing) return;
     if (note.trim().length > 0 && !showDiscardConfirm) {
       triggerHaptic("light");
@@ -210,7 +336,7 @@ export function AdComposerModal() {
       return;
     }
     forceClose();
-  };
+  }, [isPublishing, note, showDiscardConfirm, forceClose]);
 
   useEffect(() => {
     if (!isComposerOpen) return;
@@ -253,7 +379,7 @@ export function AdComposerModal() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isComposerOpen, showDiscardConfirm, isPublishing]);
+  }, [isComposerOpen, showDiscardConfirm, handleClose]);
 
   const handlePublish = async () => {
     if (publishingLockRef.current || isPublishing) return;
@@ -294,18 +420,18 @@ export function AdComposerModal() {
     if (adType === "standard") {
       if (!hasGiveItems && !hasGetItems) {
         nextItemsError =
-          "Add at least 1 unit to both You Give and You Get in the Trade Analyzer before publishing a Specific Trade.";
+          "Search and add at least 1 unit to both Offering and Requesting before publishing a Specific Trade.";
       } else if (!hasGiveItems) {
         nextItemsError =
-          "Add at least 1 unit to You Give in the Trade Analyzer before publishing.";
+          "Search and add at least 1 unit to Offering before publishing.";
       } else if (!hasGetItems) {
         nextItemsError =
-          "Add at least 1 unit to You Get in the Trade Analyzer, or switch Listing Type to Taking Offers.";
+          "Add at least 1 unit to Requesting, or switch Listing Type to Taking Offers.";
       }
     } else if (adType === "lf_offers") {
       if (!hasGiveItems) {
         nextItemsError =
-          "Add at least 1 unit to You Give in the Trade Analyzer before publishing an open-offer listing.";
+          "Search and add at least 1 unit to Offering before publishing an open-offer listing.";
       }
     } else if (adType === "inventory") {
       if (!hasUnpinnedInventory) {
@@ -337,7 +463,7 @@ export function AdComposerModal() {
     setIsPublishing(true);
 
     try {
-      let submitGive = giveItems;
+      let submitGive = draftGive;
 
       if (adType === "inventory") {
         const ObjectCards: TradeCard[] = [];
@@ -386,7 +512,7 @@ export function AdComposerModal() {
         userId: profile.id,
         giveItems: submitGive,
         getItems:
-          adType === "lf_offers" || adType === "inventory" ? [] : getItems,
+          adType === "lf_offers" || adType === "inventory" ? [] : draftGet,
         note: trimmedNote,
         ttlHours: ttl,
         adType,
@@ -426,7 +552,7 @@ export function AdComposerModal() {
           detail: "trading-ads",
         })
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.error("ASTD-UI-032", "Ad publish failed", { err });
 
       const errMessage = formatPublishError(err);
@@ -453,59 +579,253 @@ export function AdComposerModal() {
     }
   };
 
-  const renderItemPills = (items: TradeCard[], emptyText: string) => {
-    if (items.length === 0) {
-      return (
-        <span className="text-[11.5px] text-muted-foreground font-mono">
-          {emptyText}
-        </span>
-      );
-    }
+  const renderEditableSide = (
+    side: "give" | "get",
+    items: TradeCard[],
+    searchVal: string,
+    setSearchVal: (v: string) => void,
+    matches: MasterUnit[],
+    emptyHint: string
+  ) => {
+    const isDropdownVisible =
+      activeSearchSide === side && searchVal.trim().length > 0;
     return (
-      <div className="flex items-center gap-2 flex-wrap">
-        {items.slice(0, 6).map((item) => {
-          const master = ALL_UNITS.find((u) => u.id === item.id);
-          const proxyUrl = master
-            ? getProxyImage(item.id, master.imageUrl)
-            : null;
-          return (
-            <div
-              key={item.id}
-              className="flex items-center gap-1.5 bg-card border border-border-strong rounded-[2px] pl-1 pr-2 py-1 text-[11px] font-bold text-foreground p-hard-shadow-sm transition-transform duration-150 hover:-translate-y-0.5"
-              title={item.name}
+      <div className="flex flex-col gap-2">
+        {/* Inline Unit Search Box */}
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchVal}
+            onFocus={() => setActiveSearchSide(side)}
+            onBlur={() => {
+              window.setTimeout(() => {
+                setActiveSearchSide((prev) => (prev === side ? null : prev));
+              }, 160);
+            }}
+            onChange={(e) => {
+              setSearchVal(e.target.value);
+              setActiveSearchSide(side);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && matches.length > 0) {
+                e.preventDefault();
+                handleAddUnitToDraft(side, matches[0]);
+              }
+            }}
+            placeholder={
+              side === "give"
+                ? "Add unit you are offering (name or anime)..."
+                : "Add unit you want (name or anime)..."
+            }
+            aria-label={
+              side === "give"
+                ? "Search unit to add to Offering"
+                : "Search unit to add to Requesting"
+            }
+            className="w-full h-8 pl-8 pr-7 bg-card text-foreground text-[12px] border border-border-strong focus:border-foreground rounded-[2px] outline-none placeholder:text-muted-foreground/70"
+          />
+          {searchVal && (
+            <button
+              type="button"
+              onClick={() => setSearchVal("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <div className="w-4 h-4 rounded-[1px] overflow-hidden shrink-0 bg-muted flex items-center justify-center border border-border">
-                {proxyUrl ? (
-                  <img
-                    src={proxyUrl}
-                    alt=""
-                    className="w-full h-full object-cover"
-                    onError={(e) => handleImageError(e, item.id)}
-                  />
-                ) : (
-                  <span
-                    className="text-[7px] text-white font-black"
-                    style={getAvatarStyle(item.name)}
-                  >
-                    {getInitials(item.name)}
-                  </span>
-                )}
-              </div>
-              <span className="truncate max-w-[96px] uppercase tracking-tight text-[10.5px]">
-                {item.name}
-              </span>
-              {item.qty > 1 && (
-                <span className="text-[10px] font-mono font-black text-background bg-foreground px-1 rounded-[1px] tabular-nums">
-                  ×{item.qty}
-                </span>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          {isDropdownVisible && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-40 bg-card border-2 border-foreground shadow-xl max-h-48 overflow-y-auto custom-scrollbar divide-y divide-border">
+              {matches.length === 0 ? (
+                <div className="px-3 py-2 text-[11px] font-mono text-muted-foreground">
+                  No units matched "{searchVal.trim()}"
+                </div>
+              ) : (
+                matches.map((u) => {
+                  const tKey = getTier(u);
+                  const tColor = TIER_CONFIG[tKey]?.badgeColor || "#71717a";
+                  const pUrl = getProxyImage(u.id, u.imageUrl);
+                  const valText =
+                    u.value === "owner" || u.valueDisplay === "O/C"
+                      ? "O/C"
+                      : u.valueDisplay ||
+                        (typeof u.value === "number" && u.value > 0
+                          ? u.value.toLocaleString()
+                          : "N/A");
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => handleAddUnitToDraft(side, u)}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-foreground hover:text-background transition-colors cursor-pointer group/opt"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-6 h-6 rounded-[2px] bg-muted border border-border overflow-hidden shrink-0 flex items-center justify-center">
+                          {pUrl ? (
+                            <img
+                              src={pUrl}
+                              alt=""
+                              className="w-full h-full object-cover"
+                              onError={(e) => handleImageError(e, u.id)}
+                            />
+                          ) : (
+                            <span
+                              className="text-[8px] font-black text-white"
+                              style={getAvatarStyle(u.name)}
+                            >
+                              {getInitials(u.name)}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className="p-skew px-1 py-[0.5px] font-mono text-[8px] font-black uppercase text-white shrink-0"
+                          style={{ backgroundColor: tColor }}
+                        >
+                          <span className="p-unskew block">{tKey}</span>
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block text-[11.5px] font-black italic uppercase truncate leading-tight">
+                            {u.name}
+                          </span>
+                          {u.subtitle && (
+                            <span className="block text-[9.5px] font-mono opacity-70 truncate leading-none">
+                              {u.subtitle}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="font-mono text-[10.5px] font-black tabular-nums shrink-0">
+                        {valText}
+                      </span>
+                    </button>
+                  );
+                })
               )}
             </div>
-          );
-        })}
-        {items.length > 6 && (
-          <span className="p-skew px-2 py-0.5 bg-foreground text-background text-[10px] font-mono font-black tabular-nums">
-            <span className="p-unskew block">+{items.length - 6}</span>
+          )}
+        </div>
+
+        {/* Added Units List with Qty & P / M / R Level Tags */}
+        {items.length === 0 ? (
+          <span className="text-[11px] text-muted-foreground font-mono py-0.5">
+            {emptyHint}
           </span>
+        ) : (
+          <div className="flex flex-col gap-1.5 max-h-[190px] overflow-y-auto custom-scrollbar pr-0.5">
+            {items.map((item) => {
+              const master = ALL_UNITS.find((u) => u.id === item.id);
+              const proxyUrl = master
+                ? getProxyImage(item.id, master.imageUrl)
+                : null;
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 bg-card border border-border-strong rounded-[2px] px-2 py-1.5 text-[11px]"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <div className="w-6 h-6 rounded-[2px] overflow-hidden shrink-0 bg-muted flex items-center justify-center border border-border">
+                      {proxyUrl ? (
+                        <img
+                          src={proxyUrl}
+                          alt=""
+                          className="w-full h-full object-cover"
+                          onError={(e) => handleImageError(e, item.id)}
+                        />
+                      ) : (
+                        <span
+                          className="text-[8px] text-white font-black"
+                          style={getAvatarStyle(item.name)}
+                        >
+                          {getInitials(item.name)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-black italic uppercase tracking-tight text-foreground truncate text-[11.5px]">
+                      {item.name}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {/* P / M / R Unit Level Attribute Toggle */}
+                    <div
+                      className="inline-flex items-center border border-border-strong bg-background rounded-[2px] overflow-hidden"
+                      role="group"
+                      aria-label={`${item.name} level tag`}
+                    >
+                      {(["P", "M", "R"] as const).map((tagKey) => {
+                        const meta = LEVEL_TAG_META[tagKey];
+                        const isTagActive = item.levelTag === tagKey;
+                        return (
+                          <button
+                            key={tagKey}
+                            type="button"
+                            data-tooltip={meta.label}
+                            data-tooltip-sub={meta.tip}
+                            data-tooltip-side="top"
+                            aria-pressed={isTagActive}
+                            onClick={() =>
+                              handleDraftLevelTag(side, item.id, tagKey)
+                            }
+                            style={
+                              isTagActive
+                                ? {
+                                    backgroundColor: meta.bg,
+                                    color: meta.text,
+                                  }
+                                : undefined
+                            }
+                            className={`px-1.5 py-0.5 font-mono text-[9.5px] font-black transition-colors cursor-pointer ${
+                              isTagActive
+                                ? ""
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            }`}
+                          >
+                            {tagKey}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Qty Stepper */}
+                    <div className="inline-flex items-center border border-border-strong bg-background rounded-[2px]">
+                      <button
+                        type="button"
+                        onClick={() => handleDraftQty(side, item.id, -1)}
+                        aria-label={`Decrease ${item.name} quantity`}
+                        className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="px-1 font-mono text-[10.5px] font-black tabular-nums text-foreground min-w-[20px] text-center">
+                        {item.qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDraftQty(side, item.id, 1)}
+                        aria-label={`Increase ${item.name} quantity`}
+                        className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {/* Remove */}
+                    <button
+                      type="button"
+                      onClick={() => handleDraftRemove(side, item.id)}
+                      aria-label={`Remove ${item.name}`}
+                      className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-destructive cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     );
@@ -517,8 +837,8 @@ export function AdComposerModal() {
   const noteRatio = Math.min(100, (note.length / MAX_NOTE_LENGTH) * 100);
   const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
 
-  const giveTotalQty = giveItems.reduce((s, i) => s + i.qty, 0);
-  const getTotalQty = getItems.reduce((s, i) => s + i.qty, 0);
+  const giveTotalQty = draftGive.reduce((s, i) => s + i.qty, 0);
+  const getTotalQty = draftGet.reduce((s, i) => s + i.qty, 0);
   const vaultReadyCount = Math.min(10, unpinnedInventory.length);
 
   const isLoadoutReady =
@@ -986,16 +1306,33 @@ export function AdComposerModal() {
 
                   {/* 01 / Loadout Snapshot */}
                   <section className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
-                        Units
-                      </span>
-                      <span className="flex-1 h-px bg-border" />
-                      <span className="w-1.5 h-1.5 rotate-45 border border-border-strong" />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1">
+                        <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
+                          Units & Level Tags (P / M / R)
+                        </span>
+                        <span className="flex-1 h-px bg-border" />
+                      </div>
+                      {adType !== "inventory" && analyzerHasDifferentItems && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("light");
+                            setDraftGive(giveItems.map((c) => ({ ...c })));
+                            setDraftGet(getItems.map((c) => ({ ...c })));
+                          }}
+                          className="p-skew px-2 py-0.5 bg-card border border-border-strong hover:border-foreground text-[9.5px] font-mono font-bold uppercase tracking-wider text-foreground cursor-pointer shrink-0"
+                        >
+                          <span className="p-unskew inline-flex items-center gap-1">
+                            <RefreshCw className="w-2.5 h-2.5" />
+                            Pull Analyzer
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     <div
-                      className={`relative bg-background border bg-canvas-dots p-3.5 sm:p-4 overflow-hidden transition-colors ${
+                      className={`relative bg-background border bg-canvas-dots p-3.5 sm:p-4 overflow-visible transition-colors ${
                         itemsError ? "border-destructive" : "border-border-strong"
                       }`}
                     >
@@ -1053,31 +1390,96 @@ export function AdComposerModal() {
                           ) : (
                             <>
                               <div className="flex flex-col gap-2">
-                                <div className="flex items-center gap-2">
-                                  <span className="p-skew inline-flex px-2 py-0.5 bg-foreground text-background text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums">
-                                    <span className="p-unskew">
-                                      Offering · {giveTotalQty}
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <div className="flex items-center gap-2">
+                                    <span className="p-skew inline-flex px-2 py-0.5 bg-foreground text-background text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums">
+                                      <span className="p-unskew">
+                                        Offering · {giveTotalQty}
+                                      </span>
                                     </span>
-                                  </span>
+                                    <span className="text-[9.5px] font-mono text-muted-foreground hidden sm:inline">
+                                      Tag level: P = Pure, M = Max, R = Random
+                                    </span>
+                                  </div>
+                                  {hasUnpinnedInventory && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        triggerHaptic("light");
+                                        setShowVaultQuickAdd((v) => !v);
+                                      }}
+                                      className="p-skew px-2 py-0.5 bg-card border border-border-strong hover:border-foreground text-[9.5px] font-mono font-bold uppercase tracking-wider text-foreground cursor-pointer"
+                                    >
+                                      <span className="p-unskew block">
+                                        {showVaultQuickAdd
+                                          ? "Hide Vault"
+                                          : "+ From Vault"}
+                                      </span>
+                                    </button>
+                                  )}
                                 </div>
-                                {renderItemPills(
-                                  giveItems,
-                                  "No units in Give column. Add units in the analyzer."
+
+                                {showVaultQuickAdd && hasUnpinnedInventory && (
+                                  <div className="flex items-center gap-1.5 flex-wrap p-2 bg-card border border-border-strong rounded-[2px]">
+                                    {unpinnedInventory.slice(0, 12).map((inv) => {
+                                      const m = ALL_UNITS.find(
+                                        (u) => u.id === inv.unit_id
+                                      );
+                                      if (!m) return null;
+                                      return (
+                                        <button
+                                          key={inv.unit_id}
+                                          type="button"
+                                          onClick={() =>
+                                            handleAddUnitToDraft("give", m)
+                                          }
+                                          className="px-2 py-0.5 bg-background hover:bg-foreground hover:text-background border border-border-strong text-[10px] font-bold uppercase tracking-tight rounded-[2px] transition-colors cursor-pointer"
+                                        >
+                                          + {m.name}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {renderEditableSide(
+                                  "give",
+                                  draftGive,
+                                  giveSearch,
+                                  setGiveSearch,
+                                  giveMatches,
+                                  "Search above to add units you are trading away."
                                 )}
                               </div>
 
                               {adType === "standard" && (
                                 <div className="flex flex-col gap-2 pt-3 border-t border-border/80">
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center justify-between gap-2">
                                     <span className="p-skew inline-flex px-2 py-0.5 border border-foreground/50 bg-card text-foreground text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums">
                                       <span className="p-unskew">
                                         Requesting · {getTotalQty}
                                       </span>
                                     </span>
+                                    {draftGet.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          triggerHaptic("light");
+                                          setDraftGet([]);
+                                        }}
+                                        className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground cursor-pointer"
+                                      >
+                                        Clear
+                                      </button>
+                                    )}
                                   </div>
-                                  {renderItemPills(
-                                    getItems,
-                                    "No units in Get column. Add units in the analyzer."
+                                  {renderEditableSide(
+                                    "get",
+                                    draftGet,
+                                    getSearch,
+                                    setGetSearch,
+                                    getMatches,
+                                    "Search above to add units you want in return."
                                   )}
                                 </div>
                               )}

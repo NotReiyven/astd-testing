@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { FilterKey, MasterUnit } from "../../../types";
 import { TIER_CONFIG, getTier } from "../../../data";
+import { matchesUnitSearch } from "../../../lib/unitSearch";
 import { processUnits, buildSections } from "./TierSections";
 
 export type VirtualItem =
@@ -68,16 +69,12 @@ export function useCanvasVirtualization({
   }, [ALL_UNITS]);
 
   const filteredAllUnits = useMemo(() => {
-    // filtering logic unchanged
+    const hasQuery = deferredSearchQuery.trim().length > 0;
     const rawFiltered = ALL_UNITS.filter((u) => {
-      const q = deferredSearchQuery.toLowerCase();
       const matchesSearch =
-        deferredSearchQuery === "" ||
-        (u.name?.toLowerCase() || "").includes(q) ||
-        (u.subtitle?.toLowerCase() || "").includes(q) ||
-        (u.aliases && u.aliases.some((a) => a.toLowerCase().includes(q)));
+        !hasQuery || matchesUnitSearch(u, deferredSearchQuery);
       const matchesTier =
-        deferredSearchQuery !== "" ||
+        hasQuery ||
         activeTierFilter === "All" ||
         getTier(u) === activeTierFilter;
       return matchesSearch && matchesTier;
@@ -109,28 +106,28 @@ export function useCanvasVirtualization({
     ) as FilterKey[];
 
     const pushUnits = (units: MasterUnit[], idPrefix: string) => {
-        if (viewMode === "grid") {
-             const columns = Math.max(1, cols);
-             for (let i = 0; i < units.length; i += columns) {
-                 const chunk = units.slice(i, i + columns);
-                 items.push({
-                     type: "grid-row",
-                     id: `${idPrefix}-${i}`,
-                     units: chunk,
-                     searchQuery: deferredSearchQuery
-                 });
-             }
-        } else {
-             units.forEach((u, i) => {
-                items.push({
-                  type: "list-row",
-                  id: `list-${u.id}`,
-                  unit: u,
-                  isLast: i === units.length - 1,
-                  searchQuery: deferredSearchQuery,
-                });
-              });
+      if (viewMode === "grid") {
+        const columns = Math.max(1, cols);
+        for (let i = 0; i < units.length; i += columns) {
+          const chunk = units.slice(i, i + columns);
+          items.push({
+            type: "grid-row",
+            id: `${idPrefix}-${i}`,
+            units: chunk,
+            searchQuery: deferredSearchQuery,
+          });
         }
+      } else {
+        units.forEach((u, i) => {
+          items.push({
+            type: "list-row",
+            id: `list-${u.id}`,
+            unit: u,
+            isLast: i === units.length - 1,
+            searchQuery: deferredSearchQuery,
+          });
+        });
+      }
     };
 
     if (deferredSearchQuery) {
@@ -144,13 +141,38 @@ export function useCanvasVirtualization({
         return items;
       }
 
+      // Group searched units by Tier AND exact Sub-Tier (e.g. Low A, Mid S)
+      // so users immediately see exact tier placement when searching.
       TIER_ORDER.forEach((tKey) => {
         const unitsInTier = filteredAllUnits.filter((u) => getTier(u) === tKey);
         if (unitsInTier.length === 0) return;
 
-        
-        
-        pushUnits(unitsInTier, `grid-${tKey}`);
+        const tierLabel = TIER_CONFIG[tKey]?.label || `${tKey} Tier`;
+        const sections = buildSections(
+          unitsInTier,
+          sortMode,
+          statusFilter,
+          tKey
+        );
+
+        sections.forEach((sec) => {
+          const rawLabel =
+            !sec.label || sec.label === "Uncategorized"
+              ? tierLabel
+              : sec.label.toLowerCase().includes("tier") ||
+                  !["S", "A", "B", "C"].includes(tKey)
+                ? sec.label
+                : `${sec.label} (${tierLabel})`;
+
+          items.push({
+            type: "sub-header",
+            id: `search-sub-${tKey}-${sec.label}`,
+            label: rawLabel,
+            range: sec.range !== "N/A" ? sec.range : "",
+            count: sec.processedUnits.length,
+          });
+          pushUnits(sec.processedUnits, `search-grid-${tKey}-${sec.label}`);
+        });
       });
     } else {
       const tiersToRender =
@@ -161,13 +183,10 @@ export function useCanvasVirtualization({
         const processed = processUnits(rawUnits, sortMode, statusFilter);
 
         if (processed.length === 0 && activeTierFilter !== "All") {
-          
           items.push({ type: "no-results", id: `no-results-${tKey}` });
           return;
         }
         if (processed.length === 0) return;
-
-        
 
         if (isDefaultView) {
           const sections = buildSections(
@@ -177,17 +196,28 @@ export function useCanvasVirtualization({
             tKey
           );
           sections.forEach((sec) => {
-            items.push({
-              type: "sub-header",
-              id: `sub-${tKey}-${sec.label}`,
-              label: sec.label,
-              range: sec.range,
-              count: sec.processedUnits.length,
-            });
-            pushUnits(sec.processedUnits, `grid-${sec.label}`);
+            if (sec.label !== "Uncategorized") {
+              items.push({
+                type: "sub-header",
+                id: `sub-${tKey}-${sec.label}`,
+                label: sec.label,
+                range: sec.range !== "N/A" ? sec.range : "",
+                count: sec.processedUnits.length,
+              });
+            }
+            pushUnits(sec.processedUnits, `grid-${tKey}-${sec.label}`);
           });
         } else {
-          pushUnits(processed, `grid-${tKey}`);
+          if (activeTierFilter === "All") {
+            items.push({
+              type: "sub-header",
+              id: `tier-hdr-${tKey}`,
+              label: TIER_CONFIG[tKey]?.label || `${tKey} Tier`,
+              range: "",
+              count: processed.length,
+            });
+          }
+          pushUnits(processed, `grid-${tKey}-flat`);
         }
       });
     }
@@ -195,19 +225,17 @@ export function useCanvasVirtualization({
     items.push({ type: "space-bottom", id: "space-bottom" });
     return items;
   }, [
-    showWelcome,
+    UNITS_BY_TIER,
+    filteredAllUnits,
     deferredSearchQuery,
-    statusFilter,
-    sortMode,
     activeTierFilter,
+    sortMode,
+    statusFilter,
+    isDefaultView,
+    showWelcome,
     viewMode,
     cols,
-    filteredAllUnits,
-    UNITS_BY_TIER,
-    isDefaultView,
   ]);
 
-  return { flattenedItems };
+  return { flattenedItems, filteredAllUnits };
 }
-
-

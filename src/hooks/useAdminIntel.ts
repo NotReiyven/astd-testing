@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import {
   useAuthStore,
@@ -200,14 +200,20 @@ export function computeUserPermissions(
     const lower = rName.toLowerCase();
     const defaults = DEFAULT_ROLE_PERMISSIONS[lower];
     if (defaults) {
-      for (const [k, v] of Object.entries(defaults)) {
-        if (v) (result as any)[k] = true;
+      for (const [k, v] of Object.entries(defaults) as [
+        keyof RolePermissions,
+        boolean | undefined,
+      ][]) {
+        if (v) result[k] = true;
       }
     }
     const found = availableRoles.find((r) => r.name.toLowerCase() === lower);
     if (found?.permissions) {
-      for (const [k, v] of Object.entries(found.permissions)) {
-        if (v) (result as any)[k] = true;
+      for (const [k, v] of Object.entries(found.permissions) as [
+        keyof RolePermissions,
+        boolean | undefined,
+      ][]) {
+        if (v) result[k] = true;
       }
     }
   }
@@ -313,7 +319,7 @@ export function useAdminIntel() {
       allowedRoles: ("master" | "admin" | "mod")[],
       targetUser?: UserProfile | null
     ): Promise<{ ok: boolean; liveRole?: string }> => {
-      if (!profile || !allowedRoles.includes(callerRole as any)) {
+      if (!profile || !(allowedRoles as readonly string[]).includes(callerRole)) {
         showToast("Access denied: insufficient staff clearance.", "error");
         return { ok: false };
       }
@@ -333,7 +339,7 @@ export function useAdminIntel() {
         .single();
 
       const liveRole = (liveProfile?.role || "user").toLowerCase();
-      if (error || !allowedRoles.includes(liveRole as any)) {
+      if (error || !(allowedRoles as readonly string[]).includes(liveRole)) {
         showToast(
           "Security Alert: Live role verification failed. Action blocked.",
           "error"
@@ -524,7 +530,7 @@ export function useAdminIntel() {
           const PAGE_SIZE = 1000;
           const allProfiles: SupabaseProfile[] = [];
           let from = 0;
-          let fetchError: any = null;
+          let fetchError: unknown = null;
 
           while (true) {
             let request = supabase
@@ -581,16 +587,22 @@ export function useAdminIntel() {
       const repLogs = repLogsResult.data;
 
       const repOverrideMap = new Map<string, number>();
-      (repLogs || []).forEach((log: any) => {
-        if (!log.target_user_id || repOverrideMap.has(log.target_user_id)) return;
-        const m = String(log.action_type || "").match(
-          /MASTER REP OVERRIDE:\s*([+-]?\d+)/i
-        );
-        if (m) {
-          const val = parseInt(m[1], 10);
-          if (!Number.isNaN(val)) repOverrideMap.set(log.target_user_id, val);
+      (repLogs || []).forEach(
+        (log: {
+          target_user_id?: string | null;
+          action_type?: string | null;
+        }) => {
+          if (!log.target_user_id || repOverrideMap.has(log.target_user_id))
+            return;
+          const m = String(log.action_type || "").match(
+            /MASTER REP OVERRIDE:\s*([+-]?\d+)/i
+          );
+          if (m) {
+            const val = parseInt(m[1], 10);
+            if (!Number.isNaN(val)) repOverrideMap.set(log.target_user_id, val);
+          }
         }
-      });
+      );
 
       if (!error && data) {
         const mappedUsers = data.map((u: SupabaseProfile) => {
@@ -603,8 +615,9 @@ export function useAdminIntel() {
                 ? unpacked.master_rep_override
                 : unpacked.global_rep;
           const rolesList =
-            u.user_roles?.map((ur: any) => ur.roles?.name).filter(Boolean) ||
-            [];
+            u.user_roles
+              ?.map((ur) => ur.roles?.name)
+              .filter((rName): rName is string => Boolean(rName)) || [];
           if (rolesList.length === 0 && u.role) rolesList.push(u.role);
           return {
             ...u,
@@ -762,10 +775,15 @@ export function useAdminIntel() {
     [ALL_UNITS, canModerate, isMaster]
   );
 
+  const selectedUserRef = useRef(selectedUser);
+  selectedUserRef.current = selectedUser;
+  const selectedUserId = selectedUser?.id;
+
   useEffect(() => {
-    if (!selectedUser || !canModerate) return;
-    refreshSelectedUserIntel(selectedUser);
-  }, [selectedUser?.id, canModerate, refreshSelectedUserIntel]);
+    const currentTarget = selectedUserRef.current;
+    if (!selectedUserId || !currentTarget || !canModerate) return;
+    void refreshSelectedUserIntel(currentTarget);
+  }, [selectedUserId, canModerate, refreshSelectedUserIntel]);
 
   const logModAction = async (
     targetUserId: string,
@@ -995,7 +1013,11 @@ export function useAdminIntel() {
 
     const safeRank = Math.max(minAllowedRank, rank);
 
-    const updatePayload: Record<string, any> = { color, rank: safeRank };
+    const updatePayload: {
+      color: string;
+      rank: number;
+      permissions?: RolePermissions;
+    } = { color, rank: safeRank };
     if (permissions) {
       const safePerms: RolePermissions = { ...permissions };
       if (!isMaster) {
@@ -1076,7 +1098,7 @@ export function useAdminIntel() {
       .limit(60);
 
     if (!error && data) {
-      setRecentComments(data as any as AdminComment[]);
+      setRecentComments(data as unknown as AdminComment[]);
     }
     setIsLoadingComments(false);
   }, [canModerate]);
@@ -1567,7 +1589,11 @@ export function useAdminIntel() {
   const masterSyncAccounts = async (
     action: "repair_all" | "sync_user" | "sync_all_avatars" | "sync_all_usernames",
     targetUserId?: string
-  ): Promise<{ success: boolean; message: string; data?: any }> => {
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data?: Record<string, unknown>;
+  }> => {
     const clearance = await verifyLiveClearance(["master"]);
     if (!clearance.ok) {
       return { success: false, message: "Master clearance required." };
@@ -1590,7 +1616,11 @@ export function useAdminIntel() {
         body: JSON.stringify({ action, targetUserId }),
       });
 
-      const json = await res.json();
+      const json = (await res.json()) as {
+        error?: string;
+        message?: string;
+        updatedCount?: number;
+      } & Record<string, unknown>;
       if (!res.ok) {
         const errMsg = json.error || "Master sync operation failed.";
         showToast(errMsg, "error");
@@ -1606,15 +1636,22 @@ export function useAdminIntel() {
       if (selectedUser?.id && targetUserId === selectedUser.id) {
         await refreshSelectedUserIntel(selectedUser);
       }
-      return { success: true, message: json.message || "Sync successful.", data: json };
-    } catch (err: any) {
+      return {
+        success: true,
+        message: json.message || "Sync successful.",
+        data: json,
+      };
+    } catch (err: unknown) {
       logger.error("ASTD-ADMIN-003", `Master sync action "${action}" failed`, {
         scope: "useAdminIntel",
         action: "triggerMasterSyncAction",
         metadata: { action, targetUserId },
         error: err,
       });
-      const msg = err?.message || "Network error during sync.";
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Network error during sync.";
       showToast(msg, "error");
       return { success: false, message: msg };
     }

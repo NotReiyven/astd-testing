@@ -43,7 +43,7 @@ interface HistoricalChartProps {
   selectedPoint: ChartPoint | null;
   handleSelectSnapshot: (id: string, scrollIntoTimeline?: boolean) => void;
 
-  RechartsLib: any;
+  RechartsLib: typeof import("recharts") | null;
   showChartSkeleton: boolean;
   error: string | null;
 
@@ -133,7 +133,11 @@ export function HistoricalChart({
   const currentRarityVal = latestSnap?.rarity ?? 0;
   const currentLiqVal = formatLiquidityLabel(latestSnap?.liquidity);
 
-  const CustomizedDot = (props: any) => {
+  const CustomizedDot = (props: {
+    cx?: number;
+    cy?: number;
+    payload?: ChartPoint;
+  }) => {
     const { cx, cy, payload } = props;
     if (cx === undefined || cy === undefined || !payload) return null;
 
@@ -231,9 +235,15 @@ export function HistoricalChart({
     );
   };
 
-  const CustomChartTooltip = ({ active, payload }: any) => {
+  const CustomChartTooltip = ({
+    active,
+    payload,
+  }: {
+    active?: boolean;
+    payload?: Array<{ payload?: ChartPoint }>;
+  }) => {
     if (!active || !payload || payload.length === 0) return null;
-    const point: ChartPoint = payload[0].payload;
+    const point = payload[0]?.payload;
     if (!point) return null;
 
     const snapStatusCfg =
@@ -366,8 +376,12 @@ export function HistoricalChart({
               </span>
             )}
             {hasBand && (
-              <span>
-                / ±1σ{" "}
+              <span
+                data-tooltip="Normal 30-day price swing around the average."
+                data-tooltip-side="top"
+                className="cursor-help"
+              >
+                / 30D Swing ±
                 {std30d!.toLocaleString(undefined, {
                   maximumFractionDigits: 0,
                 })}
@@ -432,6 +446,74 @@ export function HistoricalChart({
           })}
         </div>
       </div>
+
+      {/* Plain-English Quick Read Bar */}
+      {(() => {
+        const latestStatusCfg = latestSnap?.status
+          ? GRID_STATUS_CFG[latestSnap.status as keyof typeof GRID_STATUS_CFG]
+          : null;
+        let quickRead = "";
+        if (activeMetric === "value") {
+          if (plottableChartData.length >= 2) {
+            const firstPt = plottableChartData[0];
+            const lastPt = plottableChartData[plottableChartData.length - 1];
+            const firstVal = firstPt.value ?? 0;
+            const lastVal = lastPt.value ?? 0;
+            const diff = lastVal - firstVal;
+            const pct = firstVal > 0 ? (diff / firstVal) * 100 : 0;
+            const movePart =
+              diff === 0
+                ? `Holding steady at ${lastPt.displayLabel} across this ${rangeFilter} window.`
+                : diff > 0
+                ? `Up +${diff.toLocaleString()} (+${pct.toFixed(1)}%) across this ${rangeFilter} window.`
+                : `Down ${diff.toLocaleString()} (${pct.toFixed(1)}%) across this ${rangeFilter} window.`;
+            const liqLow = currentLiqVal.toLowerCase();
+            const liqPart = liqLow.includes("high")
+              ? "High liquidity means active buyers are easy to find."
+              : liqLow.includes("low")
+              ? "Low liquidity means finding fair offers can take patience."
+              : "Average liquidity means it trades at a normal pace.";
+            const tagPart = latestStatusCfg
+              ? ` Tagged ${latestStatusCfg.label}.`
+              : "";
+            quickRead = `${movePart} ${liqPart}${tagPart}`;
+          } else if (ocSnapshotCount > 0) {
+            quickRead =
+              "Priced as Owner's Choice. Value is negotiated directly with holders.";
+          }
+        } else if (activeMetric === "rarity") {
+          quickRead = `Rarity sits at ${currentRarityVal}/20. Higher numbers mean fewer copies exist in ASTD.`;
+        } else {
+          quickRead = `Liquidity is currently ${currentLiqVal}. High trades quickly; Low takes more time to move.`;
+        }
+
+        if (!quickRead) return null;
+
+        return (
+          <div className="px-3.5 py-2 bg-card border border-border-strong p-cut-sm flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="p-skew px-1.5 py-[1px] bg-foreground text-background font-mono text-[9px] font-black uppercase shrink-0">
+                <span className="p-unskew block">Quick Read</span>
+              </span>
+              <span className="text-foreground/90 leading-snug">
+                {quickRead}
+              </span>
+            </div>
+            {activeMetric !== "liquidity" && plottableChartData.length > 1 && (
+              <div className="flex items-center gap-3 font-mono text-[10px] text-muted-foreground shrink-0">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rotate-45 bg-[#10b981] inline-block" />
+                  Peak
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rotate-45 bg-[#dc2626] inline-block" />
+                  Low
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Main Chart Viewport Frame */}
       <div className="relative md:rotate-[0.2deg]">
@@ -574,8 +656,14 @@ export function HistoricalChart({
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                       data={dataForChart}
-                      onClick={(state: any) => {
-                        const payload = state?.activePayload?.[0]?.payload;
+                      onClick={(state) => {
+                        const payload = (
+                          state as
+                            | {
+                                activePayload?: Array<{ payload?: ChartPoint }>;
+                              }
+                            | undefined
+                        )?.activePayload?.[0]?.payload;
                         if (payload?.snapId) {
                           handleSelectSnapshot(payload.snapId, false);
                         }
@@ -631,7 +719,7 @@ export function HistoricalChart({
                         axisLine={false}
                         width={52}
                         ticks={yAxisCfg.ticks}
-                        tickFormatter={(v: any) =>
+                        tickFormatter={(v: number): string =>
                           activeMetric === "liquidity"
                             ? v === 3
                               ? "HIGH"
@@ -642,7 +730,7 @@ export function HistoricalChart({
                               : ""
                             : activeMetric === "value" && v >= 1000
                             ? `${(v / 1000).toFixed(1)}k`
-                            : v
+                            : String(v)
                         }
                         domain={yAxisCfg.domain}
                       />

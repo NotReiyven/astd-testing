@@ -2793,7 +2793,11 @@ export function AdminChannel({
                     <button
                       key={st.id}
                       type="button"
-                      onClick={() => setInspectorSubTab(st.id as any)}
+                      onClick={() =>
+                        setInspectorSubTab(
+                          st.id as "overview" | "ads" | "vault" | "logs"
+                        )
+                      }
                       className={`px-3 py-1 rounded-[4px] text-[11px] font-mono transition-colors cursor-pointer shrink-0 ${
                         inspectorSubTab === st.id
                           ? "bg-card text-foreground border border-border"

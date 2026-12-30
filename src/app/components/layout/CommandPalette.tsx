@@ -20,6 +20,7 @@ import { useToastStore } from "../../../store/useToastStore";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useHistoryModalStore } from "../../../store/useHistoryModalStore";
 import { useUnits } from "../../../context/UnitContext";
+import { scoreUnitSearch } from "../../../lib/unitSearch";
 import { GRID_STATUS_CFG, TIER_CONFIG } from "../../../data";
 import { getTier, triggerHaptic } from "../../../data/helpers";
 import { MasterUnit } from "../../../types";
@@ -186,22 +187,8 @@ export function CommandPalette() {
     const scored: { unit: MasterUnit; rank: number; value: number }[] = [];
 
     for (const unit of units) {
-      const name = unit.name.toLowerCase();
-      const subtitle = (unit.subtitle || "").toLowerCase();
-      const id = unit.id.toLowerCase();
-      const aliases = (unit.aliases || []).map((a) => a.toLowerCase());
-
-      let rank = 99;
-      if (name === trimmedQuery) rank = 0;
-      else if (name.startsWith(trimmedQuery)) rank = 1;
-      else if (aliases.some((a) => a === trimmedQuery)) rank = 2;
-      else if (name.includes(trimmedQuery)) rank = 3;
-      else if (aliases.some((a) => a.includes(trimmedQuery))) rank = 4;
-      else if (subtitle.includes(trimmedQuery) || id.includes(trimmedQuery)) {
-        rank = 5;
-      }
-
-      if (rank < 99) {
+      const rank = scoreUnitSearch(unit, trimmedQuery);
+      if (Number.isFinite(rank)) {
         scored.push({ unit, rank, value: getNumericUnitValue(unit) });
       }
     }

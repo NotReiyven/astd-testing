@@ -28,7 +28,7 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
   });
 }
 
-function jsonResponse(status: number, body: Record<string, any>) {
+function jsonResponse(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -130,9 +130,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    let body: any;
+    let body: { imageBase64?: unknown };
     try {
-      body = await request.json();
+      body = (await request.json()) as { imageBase64?: unknown };
     } catch {
       return jsonResponse(400, { error: "Invalid JSON request body." });
     }

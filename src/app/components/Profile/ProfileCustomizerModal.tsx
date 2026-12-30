@@ -49,7 +49,7 @@ const IconTrash = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   </svg>
 );
 
-export const BANNER_COLOR_SWATCHES = [
+const BANNER_COLOR_SWATCHES = [
   { label: "Obsidian", hex: "#121214" },
   { label: "Discord Dark", hex: "#1e1f22" },
   { label: "Midnight Navy", hex: "#0f172a" },
@@ -60,7 +60,7 @@ export const BANNER_COLOR_SWATCHES = [
   { label: "Crimson Dark", hex: "#450a0a" },
 ];
 
-export const ACCENT_COLOR_SWATCHES = [
+const ACCENT_COLOR_SWATCHES = [
   { label: "Blurple", hex: "#5865F2" },
   { label: "Emerald", hex: "#23a559" },
   { label: "Amber", hex: "#f59e0b" },
@@ -71,7 +71,7 @@ export const ACCENT_COLOR_SWATCHES = [
   { label: "Sky Blue", hex: "#38bdf8" },
 ];
 
-export const BANNER_STYLE_OPTIONS: { id: BannerStyleType; label: string }[] = [
+const BANNER_STYLE_OPTIONS: { id: BannerStyleType; label: string }[] = [
   { id: "solid", label: "Flat Solid" },
   { id: "gradient", label: "Smooth Gradient" },
   { id: "carbon", label: "Carbon Fiber" },
@@ -88,7 +88,7 @@ export const BANNER_STYLE_OPTIONS: { id: BannerStyleType; label: string }[] = [
   { id: "constellation", label: "Constellation" },
 ];
 
-export const TRADING_STANCE_OPTIONS: {
+const TRADING_STANCE_OPTIONS: {
   id: TradingStanceType;
   label: string;
   desc: string;

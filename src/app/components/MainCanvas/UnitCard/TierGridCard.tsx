@@ -2,7 +2,7 @@
 // FILE: src/app/components/MainCanvas/UnitCard/TierGridCard.tsx
 // ================================================
 
-import React, { useState, memo, useRef, useEffect } from "react";
+import React, { useState, memo, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   GiPayMoney,
@@ -11,6 +11,7 @@ import {
   GiChest,
   GiCheckMark,
   GiSpinningBlades,
+  GiMegaphone,
 } from "react-icons/gi";
 import { FiCopy } from "react-icons/fi";
 import { PopupUnit, GridUnit, MasterUnit } from "../../../../types";
@@ -22,6 +23,9 @@ import {
   GRID_STATUS_CFG,
   THEORY_RARITY_SCALE,
   THEORY_LIQUIDITY_SCALE,
+  getRarityTooltip,
+  getLiquidityTooltip,
+  getObtainabilityTooltip,
 } from "../../../../data";
 import {
   getAvatarStyle,
@@ -121,13 +125,6 @@ export function GridStatusBadge({ status }: { status: string }) {
   const c = GRID_STATUS_CFG[status as keyof typeof GRID_STATUS_CFG];
   const badgeRef = useRef<HTMLDivElement>(null);
   const [tipPos, setTipPos] = useState<{ x: number; y: number } | null>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    };
-  }, []);
 
   if (!c) return null;
 
@@ -164,14 +161,7 @@ export function GridStatusBadge({ status }: { status: string }) {
     <div
       ref={badgeRef}
       className="relative inline-flex cursor-help"
-      onMouseEnter={() => {
-        if (!window.matchMedia("(hover: hover)").matches) return;
-        hoverTimer.current = setTimeout(openTip, 200);
-      }}
-      onMouseLeave={() => {
-        if (hoverTimer.current) clearTimeout(hoverTimer.current);
-        setTipPos(null);
-      }}
+      data-tooltip={c.tip}
       onClick={toggleTip}
     >
       <div
@@ -180,7 +170,7 @@ export function GridStatusBadge({ status }: { status: string }) {
           background: c.bg,
           border: `1px solid ${c.border}`,
           color: "#ffffff",
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${c.bg} 35%, transparent)`,
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 6px rgba(0,0,0,0.35)",
         }}
       >
         <span className="game-unskew leading-none game-text-outline">{c.label}</span>
@@ -190,7 +180,7 @@ export function GridStatusBadge({ status }: { status: string }) {
         createPortal(
           <>
             <div
-              className="md:hidden fixed inset-0 z-[99998] pointer-events-none"
+              className="md:hidden fixed inset-0 z-[99998]"
               onClick={(e) => {
                 e.stopPropagation();
                 setTipPos(null);
@@ -201,17 +191,15 @@ export function GridStatusBadge({ status }: { status: string }) {
               }}
             />
             <div
-              className="rounded-xl px-3 py-2 pointer-events-none fixed z-[99999] animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.6)] -translate-x-1/2 -translate-y-full"
+              className="md:hidden p-cut-sm px-3 py-2 pointer-events-none fixed z-[99999] shadow-2xl -translate-x-1/2 -translate-y-full border border-border-strong bg-popover"
               style={{
                 top: tipPos.y,
                 left: tipPos.x,
                 minWidth: 210,
-                maxWidth: 240,
-                background: "var(--popover)",
-                border: `1px solid ${c.border}`,
+                maxWidth: 248,
               }}
             >
-              <p className="text-[11px] font-bold leading-snug text-foreground">
+              <p className="text-[11px] font-semibold leading-snug text-foreground">
                 {c.tip}
               </p>
             </div>
@@ -444,7 +432,7 @@ function TierGridCardImpl({
       <div className="h-full touch-manipulation group/card">
         <div
           draggable={!isSelectMode}
-          onDragStart={handleDragStart as any}
+          onDragStart={handleDragStart}
           onClick={handleCardClick}
           onKeyDown={handleKeyDown}
           role="button"
@@ -468,11 +456,14 @@ function TierGridCardImpl({
               <CardImage unitId={unit.id} unitName={unit.name} />
 
               {/* Bottom vignette blending portrait into the nameplate */}
-              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card via-card/75 to-transparent pointer-events-none z-20" />
+              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/95 via-black/65 to-transparent pointer-events-none z-20" />
 
               {/* Top-right skewed badges (Obtainability + Notice / Selected) */}
               <div className="absolute top-2 right-2 z-30 flex items-center gap-1.5">
-                <span className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/90 border border-white/15 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none">
+                <span
+                  data-tooltip={getObtainabilityTooltip(obtainability)}
+                  className="game-skew inline-flex items-center px-2 py-1 rounded-[2px] bg-[#0a0a0a]/90 border border-white/15 text-white font-mono text-[9px] font-black uppercase tracking-wider leading-none shadow-sm select-none cursor-help"
+                >
                   <span className="game-unskew flex items-center gap-1.5">
                     <span
                       className={`w-1.5 h-1.5 rotate-45 shrink-0 ${
@@ -498,11 +489,11 @@ function TierGridCardImpl({
 
               {/* Overlaid Nameplate at portrait bottom edge */}
               <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2 z-30 pointer-events-none">
-                <h3 className="text-[13.5px] md:text-[14.5px] font-black italic uppercase tracking-tight leading-[1.12] text-white game-text-outline line-clamp-2">
+                <h3 className="text-[14.5px] md:text-[15.5px] font-black italic uppercase tracking-tight leading-[1.12] text-white game-text-outline line-clamp-2">
                   <HighlightText query={searchQuery} text={unit.name} />
                 </h3>
                 {unit.subtitle && (
-                  <p className="text-[10.5px] font-semibold truncate text-white/80 game-text-outline mt-0.5">
+                  <p className="text-[11px] font-semibold truncate text-white/85 game-text-outline mt-0.5">
                     <HighlightText text={unit.subtitle} query={searchQuery} />
                   </p>
                 )}
@@ -556,6 +547,7 @@ function TierGridCardImpl({
                 <div className="grid grid-cols-2 divide-x divide-border/75 border-t border-border-strong/75 pt-2 font-mono">
                   <button
                     type="button"
+                    data-tooltip={getRarityTooltip(unit.rarity)}
                     onClick={(e) => {
                       e.stopPropagation();
                       openModal(unit.id, "rarity");
@@ -571,6 +563,7 @@ function TierGridCardImpl({
                   </button>
                   <button
                     type="button"
+                    data-tooltip={getLiquidityTooltip(unit.liquidity)}
                     onClick={(e) => {
                       e.stopPropagation();
                       openModal(unit.id, "liquidity");
@@ -589,7 +582,7 @@ function TierGridCardImpl({
             </div>
 
             {isInTrade && !isSelectMode && (
-              <div className="absolute inset-0 bg-[#0a0a0a]/82 backdrop-blur-[1px] z-[60] flex flex-col items-center justify-center pointer-events-none">
+              <div className="absolute inset-0 bg-[#0a0a0a]/88 z-[60] flex flex-col items-center justify-center pointer-events-none">
                 <div className="game-diamond bg-foreground text-background w-8 h-8 flex items-center justify-center mb-2 border border-white/60">
                   <GiCheckMark className="w-3.5 h-3.5 game-undiamond" />
                 </div>
@@ -721,18 +714,37 @@ function TierGridCardImpl({
                   </span>
                 </button>
 
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openModal(unit.id);
-                  }}
-                  className="p-skew p-hard-press w-full flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[11px] font-black uppercase tracking-wider h-[40px] mt-0.5 focus-visible:outline-none cursor-pointer"
-                >
-                  <span className="p-unskew flex items-center gap-2">
-                    <GiHourglass className="w-3.5 h-3.5" />
-                    View Market History
-                  </span>
-                </button>
+                <div className="grid grid-cols-2 gap-2 mt-0.5">
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openModal(unit.id);
+                    }}
+                    className="p-skew p-hard-press flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[10.5px] font-black uppercase tracking-wider h-[40px] focus-visible:outline-none cursor-pointer"
+                  >
+                    <span className="p-unskew flex items-center gap-1.5">
+                      <GiHourglass className="w-3.5 h-3.5 shrink-0" />
+                      <span>History</span>
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      window.document.dispatchEvent(
+                        new CustomEvent("navigate", {
+                          detail: `trading-ads?q=${encodeURIComponent(unit.name)}`,
+                        })
+                      );
+                    }}
+                    className="p-skew p-hard-press flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[10.5px] font-black uppercase tracking-wider h-[40px] focus-visible:outline-none cursor-pointer"
+                  >
+                    <span className="p-unskew flex items-center gap-1.5">
+                      <GiMegaphone className="w-3.5 h-3.5 shrink-0" />
+                      <span>Find Ads</span>
+                    </span>
+                  </button>
+                </div>
               </div>
 
               <div className="w-full h-[env(safe-area-inset-bottom)] md:hidden mt-2" />

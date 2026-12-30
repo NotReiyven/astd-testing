@@ -34,6 +34,7 @@ import {
   getProxyImage,
   handleImageError,
   GRID_STATUS_CFG,
+  LEVEL_TAG_META,
 } from "../../data";
 import {
   triggerHaptic,
@@ -196,9 +197,28 @@ const TradeUnitRow = memo(
 
         <div className="flex flex-col flex-1 min-w-0 gap-1">
           <div className="flex items-start justify-between gap-2 min-w-0">
-            <span className="text-[12px] font-black italic uppercase tracking-tight text-foreground leading-tight group-hover:underline truncate">
-              {item.name}
-            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              {item.levelTag && LEVEL_TAG_META[item.levelTag] && (
+                <span
+                  data-tooltip={LEVEL_TAG_META[item.levelTag].label}
+                  data-tooltip-sub={LEVEL_TAG_META[item.levelTag].tip}
+                  data-tooltip-side="top"
+                  style={{
+                    backgroundColor: LEVEL_TAG_META[item.levelTag].bg,
+                    color: LEVEL_TAG_META[item.levelTag].text,
+                    borderColor: LEVEL_TAG_META[item.levelTag].border,
+                  }}
+                  className="p-skew px-1.5 py-[1px] border font-mono text-[9px] font-black leading-none shrink-0"
+                >
+                  <span className="p-unskew block">
+                    {LEVEL_TAG_META[item.levelTag].short}
+                  </span>
+                </span>
+              )}
+              <span className="text-[12px] font-black italic uppercase tracking-tight text-foreground leading-tight group-hover:underline truncate">
+                {item.name}
+              </span>
+            </div>
             <div className="flex flex-col items-end shrink-0">
               <span
                 className={`text-[12px] font-mono font-black leading-tight tabular-nums ${

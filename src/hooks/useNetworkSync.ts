@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import { get as getIdb, set as setIdb, del as delIdb } from "idb-keyval";
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
 import { useToastStore } from "../store/useToastStore";
 import { copyTextWithFallback } from "../data/helpers";
 import { useAuthStore } from "../store/useAuthStore";
@@ -52,17 +52,19 @@ const generateSyncId = () =>
 const pluralizeChanges = (count: number) =>
   `${count}\u00A0offline ${count === 1 ? "change" : "changes"}`;
 
+type QueueRecord = Record<string, unknown>;
+
 function stripSyncMeta<T>(raw: T): T {
   if (!raw || typeof raw !== "object") return raw;
   const {
     _syncId,
     _attempts,
-    retryCount,
+    retryCount: _retryCount,
     _queuedAt,
     _owner,
     _sig,
     ...rest
-  } = raw as Record<string, any>;
+  } = raw as QueueRecord;
 
   if (rest.item && typeof rest.item === "object") {
     const {
@@ -70,7 +72,7 @@ function stripSyncMeta<T>(raw: T): T {
       _attempts: _iAtt,
       retryCount: _iRc,
       ...cleanNestedItem
-    } = rest.item;
+    } = rest.item as QueueRecord;
     rest.item = cleanNestedItem;
   }
   if (rest.updates && typeof rest.updates === "object") {
@@ -79,24 +81,24 @@ function stripSyncMeta<T>(raw: T): T {
       _attempts: _uAtt,
       retryCount: _uRc,
       ...cleanUpdates
-    } = rest.updates;
+    } = rest.updates as QueueRecord;
     rest.updates = cleanUpdates;
   }
   return rest as T;
 }
 
-function describeQueueItem(storageKey: QueueKey, item: any): string {
+function describeQueueItem(storageKey: QueueKey, item: QueueRecord): string {
+  const action = typeof item?.action === "string" ? item.action : "";
+  const unitId = typeof item?.unitId === "string" ? item.unitId : "";
   switch (storageKey) {
     case "astd_offline_profile":
       return "Profile settings update";
     case "astd_offline_wishlist":
       return `Wishlist ${
-        item?.action === "REMOVE" ? "removal" : "addition"
-      } (${item?.unitId || "unit"})`;
+        action === "REMOVE" ? "removal" : "addition"
+      } (${unitId || "unit"})`;
     case "astd_offline_inventory":
-      return `Vault ${item?.action || "update"}${
-        item?.unitId ? ` (${item.unitId})` : ""
-      }`;
+      return `Vault ${action || "update"}${unitId ? ` (${unitId})` : ""}`;
     case "astd_offline_comments":
       return "Ad comment";
     case "astd_offline_ads":
@@ -104,15 +106,19 @@ function describeQueueItem(storageKey: QueueKey, item: any): string {
   }
 }
 
-function classifySyncError(err: any): {
+function classifySyncError(err: unknown): {
   category: SyncErrorCategory;
   reason: string;
 } {
-  const status = typeof err?.status === "number" ? err.status : 0;
-  const code = typeof err?.code === "string" ? err.code : "";
+  const errObj =
+    err && typeof err === "object"
+      ? (err as { status?: unknown; code?: unknown; message?: unknown })
+      : null;
+  const status = typeof errObj?.status === "number" ? errObj.status : 0;
+  const code = typeof errObj?.code === "string" ? errObj.code : "";
   const message =
-    typeof err?.message === "string" && err.message.trim().length > 0
-      ? err.message.trim()
+    typeof errObj?.message === "string" && errObj.message.trim().length > 0
+      ? errObj.message.trim()
       : "Request rejected by server";
 
   if (status === 408 || status === 429 || (status >= 500 && status < 600)) {
@@ -137,7 +143,10 @@ function classifySyncError(err: any): {
   return { category: "retryable", reason: message };
 }
 
-function throwIfError(result: { error: any; status?: number }) {
+function throwIfError(result: {
+  error: { message?: string; code?: string } | null;
+  status?: number;
+}) {
   if (result.error) {
     const err = new Error(
       result.error.message || "Database operation failed"
@@ -196,9 +205,9 @@ async function runLegacyMigration(currentUserId: string) {
 }
 
 export async function syncAllQueues(): Promise<void> {
-  if (isSyncInFlight) return;
+  if (isSyncInFlight || isSupabaseCircuitOpen()) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) {
-    updatePendingCount();
+    void updatePendingCount();
     return;
   }
 
@@ -211,7 +220,7 @@ export async function syncAllQueues(): Promise<void> {
     const currentUserId = session?.user?.id;
 
     if (!currentUserId) {
-      updatePendingCount();
+      void updatePendingCount();
       return;
     }
 
@@ -221,7 +230,7 @@ export async function syncAllQueues(): Promise<void> {
     await runLegacyMigration(currentUserId);
 
     // 2. Load and cryptographically verify queues.
-    const verifiedQueues: Record<string, any[]> = {};
+    const verifiedQueues: Record<string, QueueRecord[]> = {};
     let totalActionable = 0;
     let totalOwnerMismatchDropped = 0;
     let totalSignatureMismatchDropped = 0;
@@ -269,11 +278,11 @@ export async function syncAllQueues(): Promise<void> {
     let totalFailedRetryable = 0;
     let authExpired = false;
     const droppedNotices: string[] = [];
-    const droppedPayloads: any[] = [];
+    const droppedPayloads: Array<Record<string, unknown>> = [];
 
-    const processQueue = async (
+    const processQueue = async <T extends QueueRecord = QueueRecord>(
       storageKey: QueueKey,
-      processor: (cleanItem: any) => Promise<void>
+      processor: (cleanItem: T) => Promise<void>
     ) => {
       if (authExpired) return;
 
@@ -282,7 +291,10 @@ export async function syncAllQueues(): Promise<void> {
 
       const actionableBatch = queue.slice(0, MAX_BATCH_SIZE).map((item) => ({
         ...item,
-        _syncId: item._syncId || generateSyncId(),
+        _syncId:
+          typeof item._syncId === "string" && item._syncId
+            ? item._syncId
+            : generateSyncId(),
         _attempts: typeof item._attempts === "number" ? item._attempts : 0,
       }));
 
@@ -292,7 +304,7 @@ export async function syncAllQueues(): Promise<void> {
 
       for (const item of actionableBatch) {
         const syncId: string = item._syncId;
-        const cleanItem = stripSyncMeta(item);
+        const cleanItem = stripSyncMeta(item) as unknown as T;
         const startTime = performance.now();
 
         try {
@@ -381,13 +393,16 @@ export async function syncAllQueues(): Promise<void> {
         permanentlyDroppedIds.length > 0 ||
         failedRetryCounts.size > 0
       ) {
-        const latestQueue = (await getIdb(storageKey)) || [];
+        const latestQueue =
+          ((await getIdb(storageKey)) as QueueRecord[] | undefined) || [];
         const reconciled = latestQueue
           .filter(
-            (entry: any) => !permanentlyDroppedIds.includes(entry?._syncId)
+            (entry) =>
+              typeof entry?._syncId !== "string" ||
+              !permanentlyDroppedIds.includes(entry._syncId)
           )
-          .map((entry: any) => {
-            const id = entry?._syncId;
+          .map((entry) => {
+            const id = typeof entry?._syncId === "string" ? entry._syncId : "";
             if (id && failedRetryCounts.has(id)) {
               return { ...entry, _attempts: failedRetryCounts.get(id) };
             }
@@ -404,7 +419,10 @@ export async function syncAllQueues(): Promise<void> {
       updatePendingCount();
     };
 
-    await processQueue("astd_offline_profile", async (op) => {
+    await processQueue<{
+      updates: Record<string, unknown>;
+      userId: string;
+    }>("astd_offline_profile", async (op) => {
       const res = await supabase
         .from("profiles")
         .update(op.updates)
@@ -412,7 +430,11 @@ export async function syncAllQueues(): Promise<void> {
       throwIfError(res);
     });
 
-    await processQueue("astd_offline_wishlist", async (op) => {
+    await processQueue<{
+      action?: string;
+      userId: string;
+      unitId: string;
+    }>("astd_offline_wishlist", async (op) => {
       if (op.action === "ADD") {
         const res = await supabase
           .from("user_wishlist")
@@ -431,7 +453,14 @@ export async function syncAllQueues(): Promise<void> {
       }
     });
 
-    await processQueue("astd_offline_inventory", async (op) => {
+    await processQueue<{
+      action?: string;
+      userId: string;
+      unitId: string;
+      quantity?: number;
+      status?: boolean;
+      item?: Record<string, unknown> & { user_id?: string };
+    }>("astd_offline_inventory", async (op) => {
       if (op.action === "UPSERT") {
         const res = await supabase
           .from("user_inventory")
@@ -482,7 +511,12 @@ export async function syncAllQueues(): Promise<void> {
       }
     });
 
-    await processQueue("astd_offline_comments", async (c) => {
+    await processQueue<{
+      adId: string;
+      userProfile: { id: string };
+      content: string;
+      parentId?: string | null;
+    }>("astd_offline_comments", async (c) => {
       const res = await supabase.from("ad_comments").insert({
         ad_id: c.adId,
         user_id: c.userProfile.id,
@@ -492,7 +526,13 @@ export async function syncAllQueues(): Promise<void> {
       throwIfError(res);
     });
 
-    await processQueue("astd_offline_ads", async (cleanPayload) => {
+    await processQueue<{
+      expires_at: string;
+      ad_type?: string;
+      give_items?: unknown[];
+      get_items?: unknown[];
+      note?: string;
+    }>("astd_offline_ads", async (cleanPayload) => {
       const expMs = new Date(cleanPayload.expires_at).getTime();
       if (!Number.isFinite(expMs) || expMs <= Date.now()) {
         throw makePermanentError(

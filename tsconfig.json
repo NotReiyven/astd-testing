@@ -30,6 +30,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "scripts/images.ts"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "include": ["src", "scripts/images.ts"]
 }

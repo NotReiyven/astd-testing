@@ -111,7 +111,7 @@ export const GRID_STATUS_CFG: Record<
 > = {
   stable: {
     label: "Stable",
-    tip: "Fair and consistantly decent offers. Units that are stable are most likely not to move unless something happens.",
+    tip: "Stable: Holds steady value and consistently gets fair offers. Unlikely to rise or drop suddenly.",
     bg: "#ffe599",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -120,7 +120,7 @@ export const GRID_STATUS_CFG: Record<
   },
   unstable: {
     label: "Unstable",
-    tip: "If a unit is unstable, it means it could rise or drop at any moment, or stabilize.",
+    tip: "Unstable: Value is shaky right now and could rise or drop soon.",
     bg: "#76a5af",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -129,7 +129,7 @@ export const GRID_STATUS_CFG: Record<
   },
   rising: {
     label: "Rising",
-    tip: "If a unit is rising, it means the unit is being consistently overpaid.",
+    tip: "Rising: High demand. Traders are regularly paying above listed value to get it.",
     bg: "#34a853",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
@@ -138,7 +138,7 @@ export const GRID_STATUS_CFG: Record<
   },
   dropping: {
     label: "Dropping",
-    tip: "If a unit is dropping, it means owners are constantly taking underpays.",
+    tip: "Dropping: Losing value. Owners are frequently accepting less than listed value.",
     bg: "#ff0000",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
@@ -147,7 +147,7 @@ export const GRID_STATUS_CFG: Record<
   },
   inflated: {
     label: "Inflated",
-    tip: "If a unit has this tag, they are inflated and cost way more than they should be worth.",
+    tip: "Inflated: Priced higher than usual right now; risky to overpay for.",
     bg: "#783f04",
     border: "rgba(255, 255, 255, 0.25)",
     color: "#ffffff",
@@ -156,7 +156,7 @@ export const GRID_STATUS_CFG: Record<
   },
   deflated: {
     label: "Deflated",
-    tip: "If a unit is underpriced, they are deflated and are way cheaper than they should be worth.",
+    tip: "Deflated: Currently trading cheaper than its normal value.",
     bg: "#4285f4",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
@@ -165,7 +165,7 @@ export const GRID_STATUS_CFG: Record<
   },
   varies: {
     label: "Varies",
-    tip: "If a unit varies, then it can get fair but it can also get lowballs or highballs.",
+    tip: "Varies: Offers are inconsistent. Can pull low offers, fair deals, or overpays depending on the buyer.",
     bg: "#674ea7",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
@@ -174,7 +174,7 @@ export const GRID_STATUS_CFG: Record<
   },
   lowballed: {
     label: "Lowballed",
-    tip: "If a unit has this tag, it can get fair at most, but also gets lowballs.",
+    tip: "Lowballed: Buyers usually offer below listed value; gets fair value at best.",
     bg: "#ff6d01",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -183,7 +183,7 @@ export const GRID_STATUS_CFG: Record<
   },
   highballed: {
     label: "Highballed",
-    tip: "If a unit has this tag, it can get fair at minimum, but also gets highballs.",
+    tip: "Highballed: Strong demand. Gets fair value at minimum and often pulls overpays.",
     bg: "#00ffff",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -192,7 +192,7 @@ export const GRID_STATUS_CFG: Record<
   },
   hyped: {
     label: "Hyped",
-    tip: "If a unit is hyped, then it can either be a new unit, or something big changed, skyrocketing a units value and demand.",
+    tip: "Hyped: Huge burst of attention (new release or game update) driving big temporary offers.",
     bg: "#0b5394",
     border: "rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
@@ -201,7 +201,7 @@ export const GRID_STATUS_CFG: Record<
   },
   collectible: {
     label: "Collectible",
-    tip: "If a unit has this tag, it means it is sought after by collectors and can get overpays from them. Otherwise, it is unwanted in the general market.",
+    tip: "Collectible: Wanted mainly by collectors who may overpay, while normal traders rarely look for it.",
     bg: "#f1c232",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -210,7 +210,7 @@ export const GRID_STATUS_CFG: Record<
   },
   gatekept: {
     label: "Gatekept",
-    tip: "If a unit is gatekept, it means owners are refusing to trade this unit for any reason, waiting for rise or huge overpay, usually.",
+    tip: "Gatekept: Owners hold tightly onto this unit and usually refuse to trade without a strong overpay.",
     bg: "#c27ba0",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -219,7 +219,7 @@ export const GRID_STATUS_CFG: Record<
   },
   manipulated: {
     label: "Manipulated",
-    tip: "If a unit has this tag, it is currently being influenced/manipulated to change its value or situation.",
+    tip: "Manipulated: Artificial trades or hoarding are pushing this price around. Trade carefully.",
     bg: "#1f1f1f",
     border: "rgba(255, 255, 255, 0.25)",
     color: "#ffffff",
@@ -228,7 +228,7 @@ export const GRID_STATUS_CFG: Record<
   },
   "black-marketed": {
     label: "Black Market",
-    tip: "If a unit has this tag, it has been heavily impacted by bmers (people who buy units with real money).",
+    tip: "Black Market: Price is distorted by off-platform real-money trading rather than normal in-game trades.",
     bg: "#999999",
     border: "rgba(0, 0, 0, 0.2)",
     color: "#ffffff",
@@ -253,10 +253,108 @@ export const RARITY_SCALE: { min: number; max: number; label: string }[] = [
 ];
 
 export const LIQUIDITY_SCALE: Record<string, string> = {
-  Low: "Hard to trade the unit (Supply > Demand)",
-  Average: "Average difficulty to trade the unit (Supply = Demand, be it High, Average or Low)",
-  High: "Easy to trade the unit (Supply < Demand)",
+  Low: "Hard to trade (more sellers than buyers right now).",
+  Average: "Trades at a normal pace for fair offers.",
+  High: "Easy and fast to trade (lots of active buyers).",
 };
+
+export function getRarityTooltip(rarity?: number | string | null): string {
+  const num = Number(rarity);
+  if (rarity === undefined || rarity === null || Number.isNaN(num)) {
+    return "Rarity (1 to 20): Shows how scarce copies of this unit are. Higher number means fewer copies exist.";
+  }
+  const rounded = Math.round(num);
+  const entry = RARITY_SCALE.find((r) => rounded >= r.min && rounded <= r.max);
+  const desc = entry ? entry.label : "Scarcity rating";
+  return `Rarity ${num}/20 (${desc}). Higher number means fewer copies exist.`;
+}
+
+export function getLiquidityTooltip(liquidity?: string | null): string {
+  const raw = String(liquidity || "Average").trim();
+  const low = raw.toLowerCase();
+  if (low.includes("high") || low === "hig") {
+    return "High Liquidity: Easy and fast to trade. Lots of traders actively want this unit.";
+  }
+  if (low.includes("low")) {
+    return "Low Liquidity: Slower and harder to trade. Fewer active buyers, so finding a good offer takes patience.";
+  }
+  return "Average Liquidity: Trades at a normal pace when offered at fair value.";
+}
+
+export function getObtainabilityTooltip(obt: "OBT" | "UNOB"): string {
+  return obt === "UNOB"
+    ? "Unobtainable (UNOB): No longer earnable in-game. Can only be obtained through trading."
+    : "Obtainable (OBT): Can still be earned or pulled in-game right now.";
+}
+
+export const LEVEL_TAG_META: Record<
+  "P" | "M" | "R",
+  {
+    short: "P" | "M" | "R";
+    label: string;
+    tip: string;
+    bg: string;
+    text: string;
+    border: string;
+  }
+> = {
+  P: {
+    short: "P",
+    label: "Pure (Lv. 1)",
+    tip: "Pure: Level 1 untouched unit with zero XP.",
+    bg: "#c084fc",
+    text: "#09090b",
+    border: "#e9d5ff",
+  },
+  M: {
+    short: "M",
+    label: "Max Level",
+    tip: "Max: Fully leveled up unit.",
+    bg: "#fbbf24",
+    text: "#09090b",
+    border: "#fde68a",
+  },
+  R: {
+    short: "R",
+    label: "Random Level",
+    tip: "Random: Leveled above 1, not maxed.",
+    bg: "#d4d4d8",
+    text: "#09090b",
+    border: "#f4f4f5",
+  },
+};
+
+export function formatShortSubTier(
+  tierKey: string,
+  subCategory?: string | null
+): string {
+  const cleanSub = (subCategory || "").trim();
+  if (!cleanSub || cleanSub.toLowerCase() === "uncategorized") {
+    return tierKey === "Oddities"
+      ? "ODD"
+      : tierKey === "Untiered"
+        ? "UNT"
+        : tierKey.toUpperCase();
+  }
+  const lower = cleanSub.toLowerCase();
+  if (["S", "A", "B", "C"].includes(tierKey)) {
+    if (lower.includes("top")) return `TOP ${tierKey}`;
+    if (lower.includes("high")) return `HIGH ${tierKey}`;
+    if (lower.includes("mid")) return `MID ${tierKey}`;
+    if (lower.includes("low")) return `LOW ${tierKey}`;
+  }
+  if (tierKey === "New") return "NEW";
+  if (tierKey === "Pure") return "PURE";
+  if (tierKey === "Oddities") {
+    if (lower.includes("egg")) return "EGG";
+    if (lower.includes("box") || lower.includes("crate") || lower.includes("gift"))
+      return "BOX";
+    if (lower.includes("gamepass") || lower.includes("mount")) return "PASS";
+    if (lower.includes("bundle")) return "BUNDLE";
+    return "ODD";
+  }
+  return cleanSub.length <= 10 ? cleanSub.toUpperCase() : tierKey.toUpperCase();
+}
 
 export const MODAL_GIVE_SEED: TradeCard[] = [
   {

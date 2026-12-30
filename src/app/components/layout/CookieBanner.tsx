@@ -4,7 +4,7 @@ import { PRIVACY_POLICY } from "../../../data/legal";
 
 declare global {
   interface Window {
-    gtag?: (...args: any[]) => void;
+    gtag?: (...args: unknown[]) => void;
   }
 }
 

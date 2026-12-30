@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, memo } from "react";
 import { getAvatarStyle, getInitials } from "../TradeAnalyzer/summaryUtils";
 import { getUnitAssetUrl } from "../../../data/helpers";
 
-export function getDiscordDefaultAvatar(discordId?: string | null): string {
+function getDiscordDefaultAvatar(discordId?: string | null): string {
   if (!discordId) return "https://cdn.discordapp.com/embed/avatars/0.png";
   try {
     const idBig = BigInt(discordId);

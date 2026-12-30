@@ -25,6 +25,7 @@ import { useToastStore } from "../../../store/useToastStore";
 import { useShowDelay } from "../../../hooks/useShowDelay";
 import { getProxyImage, handleImageError } from "../../../data";
 import { triggerHaptic } from "../../../data/helpers";
+import { filterAndRankUnits } from "../../../lib/unitSearch";
 import { MOTION_SPRING } from "../../../lib/motionTokens";
 import { InlineHint } from "../ui/InlineHint";
 
@@ -123,13 +124,7 @@ export function SmartParserMenu({
 
   const filteredUnits = useMemo(() => {
     if (!searchQuery.trim()) return ALL_UNITS.slice(0, 50);
-    const q = searchQuery.toLowerCase().trim();
-    return ALL_UNITS.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        (u.subtitle && u.subtitle.toLowerCase().includes(q)) ||
-        (u.aliases && u.aliases.some((a) => a.toLowerCase().includes(q)))
-    ).slice(0, 30);
+    return filterAndRankUnits(ALL_UNITS, searchQuery).slice(0, 30);
   }, [searchQuery, ALL_UNITS]);
 
   const processImport = useCallback(

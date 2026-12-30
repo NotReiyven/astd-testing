@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
+import {
+  clearSupabaseLocalAuthTokens,
+  isSupabaseCircuitOpen,
+  supabase,
+} from "../lib/supabase";
 import { Session, RealtimeChannel } from "@supabase/supabase-js";
 
 import { logger } from "../lib/logger";
@@ -61,19 +65,26 @@ const OFFLINE_QUEUE_KEYS = [
   "astd_offline_ads",
 ];
 
-const clearLocalAuthCache = () => {
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith("sb-")) {
-      localStorage.removeItem(key);
+const clearLocalAuthCache = (options?: { preserveOfflineQueue?: boolean }) => {
+  clearSupabaseLocalAuthTokens();
+  if (!options?.preserveOfflineQueue) {
+    for (const qKey of OFFLINE_QUEUE_KEYS) {
+      void delIdb(qKey).catch(() => {});
     }
-  }
-  for (const qKey of OFFLINE_QUEUE_KEYS) {
-    void delIdb(qKey).catch(() => {});
   }
 };
 
 let activeProfileChannel: RealtimeChannel | null = null;
 let profileChannelToken = 0;
+let isAuthInitialized = false;
+let inFlightAuthProfilePromise: Promise<void> | null = null;
+let inFlightAuthProfileUserId: string | null = null;
+let lastFetchedAuthProfileUserId: string | null = null;
+let lastFetchedAuthProfileAt = 0;
+let authProfileErrorCooldownUntil = 0;
+
+const AUTH_PROFILE_FETCH_TTL_MS = 20_000;
+const AUTH_PROFILE_ERROR_COOLDOWN_MS = 30_000;
 
 // SECURITY FIX: Sanitize OAuth provider tokens from both memory AND localStorage
 // to prevent Discord provider_token / provider_refresh_token leakage via XSS.
@@ -183,6 +194,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await supabase.auth.signOut();
     clearLocalAuthCache();
+    lastFetchedAuthProfileUserId = null;
+    lastFetchedAuthProfileAt = 0;
+    authProfileErrorCooldownUntil = 0;
     const guestWorkspace = clearActiveWorkspaceUser();
     useTradeStore.getState().hydrateAccountData({
       presets: guestWorkspace.presets,
@@ -259,72 +273,106 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   fetchProfile: async (userId: string) => {
-    let { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-
-    const currentSession = get().session;
-    const sessionUser =
-      currentSession?.user && currentSession.user.id === userId
-        ? currentSession.user
-        : null;
-
-    // Auto-heal missing profile row (e.g. trigger failure or first-time login)
-    if (!data && sessionUser) {
-      const extractedDiscordId = extractDiscordId(sessionUser) || "";
-      const extractedName = extractDiscordUsername(sessionUser);
-      const safeUsername = resolveSafeUsername(extractedName, {
-        discordId: extractedDiscordId,
-        userId,
-      });
-      const extractedAvatar = extractDiscordAvatar(sessionUser) || "";
-
-      const defaultRow = {
-        id: userId,
-        discord_id: extractedDiscordId,
-        username: safeUsername,
-        avatar_url: extractedAvatar,
-        role: "user" as const,
-        status: "online" as const,
-        global_rep: 0,
-        bio: "",
-        banner_color: "#121214",
-        roblox_username: "",
-      };
-
-      try {
-        const { data: upserted, error: upsertError } = await supabase
-          .from("profiles")
-          .upsert(defaultRow, { onConflict: "id" })
-          .select("*")
-          .maybeSingle();
-
-        if (!upsertError && upserted) {
-          data = upserted;
-          error = null;
-        } else {
-          // If RLS blocked upsert or select, use safe in-memory profile
-          data = { ...defaultRow, created_at: new Date().toISOString() };
-          error = null;
-        }
-      } catch (upsertErr) {
-        logger.warn("ASTD-AUTH-003", "Auto-provisioning profile upsert failed, using fallback in-memory profile", {
-          scope: "useAuthStore",
-          action: "fetchProfile",
-          metadata: { userId },
-          error: upsertErr,
-        });
-        data = { ...defaultRow, created_at: new Date().toISOString() };
-        error = null;
-      }
-    }
-
-    if (error && !data) {
-      logger.error("ASTD-UI-001", `Error fetching profile for ${userId}: ${error.message}`);
+    if (!userId) return;
+    if (
+      isSupabaseCircuitOpen() ||
+      Date.now() < authProfileErrorCooldownUntil
+    ) {
       return;
     }
+
+    if (
+      lastFetchedAuthProfileUserId === userId &&
+      get().profile?.id === userId &&
+      Date.now() - lastFetchedAuthProfileAt < AUTH_PROFILE_FETCH_TTL_MS
+    ) {
+      return;
+    }
+
+    if (inFlightAuthProfilePromise && inFlightAuthProfileUserId === userId) {
+      return inFlightAuthProfilePromise;
+    }
+
+    inFlightAuthProfileUserId = userId;
+    const task = (async () => {
+      let { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+
+      // If the SELECT itself errored (e.g. 401 expired session, 503 circuit open, network drop),
+      // NEVER run an auto-provisioning UPSERT that could spam PostgREST or overwrite fields.
+      if (error) {
+        authProfileErrorCooldownUntil =
+          Date.now() + AUTH_PROFILE_ERROR_COOLDOWN_MS;
+        logger.error(
+          "ASTD-UI-001",
+          `Error fetching profile for ${userId}: ${error.message}`
+        );
+        return;
+      }
+
+      const currentSession = get().session;
+      const sessionUser =
+        currentSession?.user && currentSession.user.id === userId
+          ? currentSession.user
+          : null;
+
+      // Auto-heal missing profile row ONLY when SELECT succeeded with 0 rows (!error && !data)
+      if (!data && sessionUser) {
+        const extractedDiscordId = extractDiscordId(sessionUser) || "";
+        const extractedName = extractDiscordUsername(sessionUser);
+        const safeUsername = resolveSafeUsername(extractedName, {
+          discordId: extractedDiscordId,
+          userId,
+        });
+        const extractedAvatar = extractDiscordAvatar(sessionUser) || "";
+
+        const defaultRow = {
+          id: userId,
+          discord_id: extractedDiscordId,
+          username: safeUsername,
+          avatar_url: extractedAvatar,
+          role: "user" as const,
+          status: "online" as const,
+          global_rep: 0,
+          bio: "",
+          banner_color: "#121214",
+          roblox_username: "",
+        };
+
+        try {
+          const { data: upserted, error: upsertError } = await supabase
+            .from("profiles")
+            .upsert(defaultRow, { onConflict: "id" })
+            .select("*")
+            .maybeSingle();
+
+          if (!upsertError && upserted) {
+            data = upserted;
+            error = null;
+          } else {
+            authProfileErrorCooldownUntil =
+              Date.now() + AUTH_PROFILE_ERROR_COOLDOWN_MS;
+            return;
+          }
+        } catch (upsertErr) {
+          authProfileErrorCooldownUntil =
+            Date.now() + AUTH_PROFILE_ERROR_COOLDOWN_MS;
+          logger.warn(
+            "ASTD-AUTH-003",
+            "Auto-provisioning profile upsert failed",
+            {
+              scope: "useAuthStore",
+              action: "fetchProfile",
+              metadata: { userId },
+              error: upsertErr,
+            }
+          );
+          return;
+        }
+      }
 
     if (data) {
       // 1. Auto-heal missing or invalid discord_id from current Discord session
@@ -428,6 +476,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         userId: data.id,
       });
 
+      lastFetchedAuthProfileUserId = userId;
+      lastFetchedAuthProfileAt = Date.now();
+      authProfileErrorCooldownUntil = 0;
+
       set({ profile: data as UserProfile });
       useProfileStore.getState().seedProfile(data);
 
@@ -481,15 +533,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               filter: `id=eq.${userId}`,
             },
             async (payload) => {
-              const updatedProfile = payload.new as UserProfile;
+              const updatedProfile = payload.new as UserProfile & {
+                join_number?: number | null;
+              };
               if (updatedProfile.role === "banned") {
-                get().logout();
+                void get().logout();
               } else {
-                updatedProfile.username = resolveSafeUsername(updatedProfile.username, {
-                  joinNumber: (updatedProfile as any).join_number,
-                  discordId: updatedProfile.discord_id,
-                  userId: updatedProfile.id,
-                });
+                updatedProfile.username = resolveSafeUsername(
+                  updatedProfile.username,
+                  {
+                    joinNumber: updatedProfile.join_number,
+                    discordId: updatedProfile.discord_id,
+                    userId: updatedProfile.id,
+                  }
+                );
                 set({ profile: updatedProfile });
                 useProfileStore.getState().seedProfile(payload.new);
               }
@@ -504,7 +561,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           error: err,
         });
       }
-    }
+      }
+    })().finally(() => {
+      if (inFlightAuthProfileUserId === userId) {
+        inFlightAuthProfilePromise = null;
+        inFlightAuthProfileUserId = null;
+      }
+    });
+
+    inFlightAuthProfilePromise = task;
+    return task;
   },
 
   syncDiscordAvatar: async () => {
@@ -643,7 +709,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .addToast("Your account and data have been permanently deleted.", "info");
 
       return { success: true };
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.error("ASTD-AUTH-006", "Account deletion network request failed", {
         scope: "useAuthStore",
         action: "deleteAccount",
@@ -651,17 +717,60 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       return {
         success: false,
-        error: err?.message || "An unexpected network error occurred.",
+        error:
+          err instanceof Error && err.message
+            ? err.message
+            : "An unexpected network error occurred.",
       };
     }
   },
 
   initialize: () => {
+    if (isAuthInitialized) return;
+    isAuthInitialized = true;
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("supabase-session-expired", () => {
+        if (activeProfileChannel) {
+          const prev = activeProfileChannel;
+          activeProfileChannel = null;
+          void supabase.removeChannel(prev);
+        }
+        clearLocalAuthCache({ preserveOfflineQueue: true });
+        lastFetchedAuthProfileUserId = null;
+        lastFetchedAuthProfileAt = 0;
+        clearActiveWorkspaceUser();
+        set({ session: null, profile: null, isLoading: false });
+        useToastStore.getState().addToast(
+          "Your session expired. Sign in with Discord again to sync account changes.",
+          "warning",
+          {
+            id: "supabase-session-expired",
+            dedupeKey: "supabase-session-expired",
+            action: {
+              label: "Sign In",
+              onClick: () => {
+                void get().loginWithDiscord();
+              },
+            },
+          }
+        );
+      });
+
+      window.addEventListener("supabase-project-restricted", () => {
+        if (activeProfileChannel) {
+          const prev = activeProfileChannel;
+          activeProfileChannel = null;
+          void supabase.removeChannel(prev);
+        }
+      });
+    }
+
     supabase.auth
       .getSession()
       .then(async ({ data: { session }, error }) => {
         if (error) {
-          clearLocalAuthCache();
+          clearLocalAuthCache({ preserveOfflineQueue: true });
         }
 
         const safeSession = sanitizeSession(session);
@@ -678,23 +787,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       })
       .catch((err) => {
-        logger.warn("ASTD-AUTH-007", "Initial session retrieval failed, falling back to guest mode", {
-          scope: "useAuthStore",
-          action: "initialize",
-          error: err,
-        });
-        clearLocalAuthCache();
+        logger.warn(
+          "ASTD-AUTH-007",
+          "Initial session retrieval failed, falling back to guest mode",
+          {
+            scope: "useAuthStore",
+            action: "initialize",
+            error: err,
+          }
+        );
+        clearLocalAuthCache({ preserveOfflineQueue: true });
         set({ session: null, profile: null, isLoading: false });
       });
 
     supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === "SIGNED_OUT") {
-        clearLocalAuthCache();
+        clearLocalAuthCache({ preserveOfflineQueue: true });
+        lastFetchedAuthProfileUserId = null;
+        lastFetchedAuthProfileAt = 0;
+      }
+      if (event === "INITIAL_SESSION") {
+        // Handled by initial getSession() above; skip duplicate profile + workspace hydration
+        return;
       }
       const safeSession = sanitizeSession(session);
       queueMicrotask(scrubLocalStorageProviderTokens);
       if (safeSession?.user) {
+        const previousUserId = get().session?.user?.id;
         set({ session: safeSession });
+        if (event === "TOKEN_REFRESHED" && previousUserId === safeSession.user.id && get().profile?.id === safeSession.user.id) {
+          return;
+        }
         try {
           await get().fetchProfile(safeSession.user.id);
         } finally {

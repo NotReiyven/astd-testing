@@ -24,7 +24,8 @@ import { useProfileStore } from "../../store/useProfileStore";
 import { useUnits } from "../../context/UnitContext";
 import { useHistoryModalStore } from "../../store/useHistoryModalStore";
 import { TradeCard, MasterUnit } from "../../types";
-import { getProxyImage, handleImageError } from "../../data";
+import { getProxyImage, handleImageError, LEVEL_TAG_META } from "../../data";
+import { matchesUnitSearch } from "../../lib/unitSearch";
 import { getAvatarStyle, getInitials } from "./TradeAnalyzer/summaryUtils";
 import {
   triggerHaptic,
@@ -253,6 +254,24 @@ const FixedSlotGrid = ({
                   </span>
                 </div>
 
+                {item.levelTag && LEVEL_TAG_META[item.levelTag] && (
+                  <div
+                    data-tooltip={LEVEL_TAG_META[item.levelTag].label}
+                    data-tooltip-sub={LEVEL_TAG_META[item.levelTag].tip}
+                    data-tooltip-side="top"
+                    style={{
+                      backgroundColor: LEVEL_TAG_META[item.levelTag].bg,
+                      color: LEVEL_TAG_META[item.levelTag].text,
+                      borderColor: LEVEL_TAG_META[item.levelTag].border,
+                    }}
+                    className="p-skew absolute top-1 left-1 border text-[8.5px] font-mono font-black px-1.5 py-[1px] z-30 leading-none shadow-sm"
+                  >
+                    <span className="p-unskew block">
+                      {LEVEL_TAG_META[item.levelTag].short}
+                    </span>
+                  </div>
+                )}
+
                 {item.qty > 1 && (
                   <div className="p-skew absolute top-1 right-1 bg-foreground text-background text-[8.5px] font-mono font-black px-1.5 py-[1px] z-30 leading-none tabular-nums">
                     <span className="p-unskew block">×{item.qty}</span>
@@ -477,14 +496,12 @@ const VanguardAdCard = memo(
       triggerHaptic("medium");
       setIsContacting(true);
 
-      const giveNames = ad.give_items
-        .map((i) => `${i.qty > 1 ? `${i.qty}x ` : ""}${i.name}`)
-        .join(", ");
+      const formatAdItem = (i: TradeCard) =>
+        `${i.qty > 1 ? `${i.qty}x ` : ""}${i.levelTag ? `[${i.levelTag}] ` : ""}${i.name}`;
+      const giveNames = ad.give_items.map(formatAdItem).join(", ");
       const getNames =
         ad.get_items.length > 0
-          ? ad.get_items
-              .map((i) => `${i.qty > 1 ? `${i.qty}x ` : ""}${i.name}`)
-              .join(", ")
+          ? ad.get_items.map(formatAdItem).join(", ")
           : "Offers";
 
       let messageStr = "";
@@ -532,7 +549,7 @@ const VanguardAdCard = memo(
 
     return (
       <div
-        className={`relative group/ad flex flex-col h-full bg-card border p-cut-sm p-zine-hover will-change-transform ${tiltClass} ${
+        className={`relative group/ad flex flex-col h-full bg-card border p-cut-sm p-zine-hover [contain:layout_style] ${tiltClass} ${
           isNewAd
             ? "border-foreground p-hard-shadow"
             : "border-border-strong"
@@ -930,14 +947,27 @@ export function TradingAdsChannel() {
   // URL search params are the single source of truth for filters & sorting
   const typeFilter = searchParams.get("type") || "all";
   const sortMode = searchParams.get("sort") || "newest";
+  const searchSide = (searchParams.get("side") || "all") as
+    | "all"
+    | "give"
+    | "get";
 
   // Keep searchFilter input in sync with browser Back/Forward navigation
   useEffect(() => {
     const urlQ = searchParams.get("q") || "";
-    if (urlQ !== searchFilter) {
-      setSearchFilter(urlQ);
-    }
+    setSearchFilter((prev) => (urlQ !== prev ? urlQ : prev));
   }, [searchParams]);
+
+  const handleSearchSideChange = (nextSide: "all" | "give" | "get") => {
+    triggerHaptic("light");
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextSide !== "all") {
+      nextParams.set("side", nextSide);
+    } else {
+      nextParams.delete("side");
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const handleTypeFilterChange = (newType: string) => {
     triggerHaptic("light");
@@ -978,6 +1008,7 @@ export function TradingAdsChannel() {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("q");
     nextParams.delete("type");
+    nextParams.delete("side");
     setSearchParams(nextParams, { replace: true });
   };
 
@@ -1084,14 +1115,38 @@ export function TradingAdsChannel() {
     };
   }, [adPendingDelete, isDeletingAd]);
 
+  const matchingUnitIds = useMemo(() => {
+    const q = searchFilter.trim();
+    if (!q) return null;
+    const ids = new Set<string>();
+    for (const u of ALL_UNITS) {
+      if (matchesUnitSearch(u, q)) ids.add(u.id);
+    }
+    return ids;
+  }, [ALL_UNITS, searchFilter]);
+
   const filteredAndSortedAds = useMemo(() => {
     const list = ads.filter((ad) => {
       const q = searchFilter.toLowerCase().trim();
-      const matchSearch =
-        q === "" ||
-        ad.profiles?.username?.toLowerCase().includes(q) ||
-        ad.give_items.some((i) => i.name.toLowerCase().includes(q)) ||
-        ad.get_items.some((i) => i.name.toLowerCase().includes(q));
+      const itemMatches = (i: TradeCard) =>
+        i.name.toLowerCase().includes(q) ||
+        Boolean(matchingUnitIds && matchingUnitIds.has(i.id));
+
+      let matchSearch = true;
+      if (q !== "") {
+        const giveHit = ad.give_items.some(itemMatches);
+        const getHit = ad.get_items.some(itemMatches);
+        const authorHit = Boolean(
+          ad.profiles?.username?.toLowerCase().includes(q)
+        );
+        if (searchSide === "give") {
+          matchSearch = giveHit;
+        } else if (searchSide === "get") {
+          matchSearch = getHit;
+        } else {
+          matchSearch = authorHit || giveHit || getHit;
+        }
+      }
 
       const isTakingOffers =
         ad.ad_type === "lf_offers" ||
@@ -1132,7 +1187,16 @@ export function TradingAdsChannel() {
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
     });
-  }, [ads, searchFilter, typeFilter, sortMode, ALL_UNITS, profile?.id]);
+  }, [
+    ads,
+    searchFilter,
+    searchSide,
+    matchingUnitIds,
+    typeFilter,
+    sortMode,
+    ALL_UNITS,
+    profile?.id,
+  ]);
 
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
@@ -1275,22 +1339,54 @@ export function TradingAdsChannel() {
   const handleCreateAdClick = () => {
     triggerHaptic("medium");
     setComposerOpen(true, "standard");
-    window.dispatchEvent(new Event("open-analyzer"));
   };
 
   const SearchNode = (
-    <div className="relative w-full">
-      <GiMagnifyingGlass className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-      <input
-        id="trading-ads-board-search"
-        name="trading_ads_search"
-        type="text"
-        value={searchFilter}
-        onChange={(e) => handleSearchChange(e.target.value)}
-        placeholder="Search unit or trader..."
-        aria-label="Search trading board"
-        className="w-full bg-input text-foreground text-[var(--ui-text-sm)] pl-9 pr-4 h-[var(--ui-height-input)] rounded-[2px] outline-none border border-border-strong focus:border-foreground focus:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_14%,transparent)] transition-[border-color,box-shadow]"
-      />
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
+      <div className="relative flex-1 min-w-0">
+        <GiMagnifyingGlass className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          id="trading-ads-board-search"
+          name="trading_ads_search"
+          type="text"
+          value={searchFilter}
+          onChange={(e) => handleSearchChange(e.target.value)}
+          placeholder="Search unit, anime, or trader..."
+          aria-label="Search trading board"
+          className="w-full bg-input text-foreground text-[var(--ui-text-sm)] pl-9 pr-4 h-[var(--ui-height-input)] rounded-[2px] outline-none border border-border-strong focus:border-foreground focus:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_14%,transparent)] transition-[border-color,box-shadow]"
+        />
+      </div>
+      {searchFilter.trim().length > 0 && (
+        <div
+          className="inline-flex items-center border border-border-strong bg-background p-0.5 rounded-[2px] shrink-0 h-[var(--ui-height-input)]"
+          role="group"
+          aria-label="Filter search by ad side"
+        >
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "give", label: "Offering" },
+              { id: "get", label: "Looking For" },
+            ] as const
+          ).map((opt) => {
+            const active = searchSide === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSearchSideChange(opt.id)}
+                className={`px-2.5 h-full text-[10px] font-mono font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                  active
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 

@@ -31,8 +31,8 @@ export interface AnalyzerSettings {
 
 export const DEFAULT_ANALYZER_SETTINGS: AnalyzerSettings = {
   showSummaryMetrics: true,
-  showStFlip: true,
-  showLtHold: true,
+  showStFlip: false,
+  showLtHold: false,
   showRarity: true,
   showLiquidity: true,
   collapseUnitsByDefault: false,
@@ -353,32 +353,45 @@ export const useTradeStore = create<TradeState>()(
     }),
     {
       name: "astd_trade_storage",
-      version: 7,
-      migrate: (persistedState: any, version: number) => {
+      version: 8,
+      migrate: (persistedState: unknown, version: number) => {
+        const state = (
+          persistedState && typeof persistedState === "object"
+            ? persistedState
+            : {}
+        ) as Partial<TradeState> & Record<string, unknown>;
         if (version < 3) {
-          persistedState.giveItems = Array.isArray(persistedState.giveItems) ? persistedState.giveItems : [];
-          persistedState.getItems = Array.isArray(persistedState.getItems) ? persistedState.getItems : [];
-          persistedState.pinnedIds = Array.isArray(persistedState.pinnedIds) ? persistedState.pinnedIds : [];
-          persistedState.isComposerOpen = false;
-          persistedState.composerMode = "standard";
-          persistedState.presets = Array.isArray(persistedState.presets) ? persistedState.presets : [];
+          state.giveItems = Array.isArray(state.giveItems) ? state.giveItems : [];
+          state.getItems = Array.isArray(state.getItems) ? state.getItems : [];
+          state.pinnedIds = Array.isArray(state.pinnedIds) ? state.pinnedIds : [];
+          state.isComposerOpen = false;
+          state.composerMode = "standard";
+          state.presets = Array.isArray(state.presets) ? state.presets : [];
         }
         if (version < 6) {
-          persistedState.tradeJournal = [];
-          persistedState.journalPublic = false;
+          state.tradeJournal = [];
+          state.journalPublic = false;
         }
         if (version < 7) {
-          persistedState.tradeJournal = (persistedState.tradeJournal || []).map((t: any) => ({
-            ...t,
-            notes: t.notes || "",
-            strategy: t.strategy || "",
-          }));
+          state.tradeJournal = (state.tradeJournal || []).map(
+            (t: Partial<TradeJournalEntry>) =>
+              ({
+                ...t,
+                notes: t.notes || "",
+                strategy: t.strategy || "",
+              }) as TradeJournalEntry
+          );
         }
-        persistedState.analyzerSettings = {
+        const mergedSettings: AnalyzerSettings = {
           ...DEFAULT_ANALYZER_SETTINGS,
-          ...(persistedState.analyzerSettings || {}),
+          ...(state.analyzerSettings || {}),
         };
-        return persistedState as TradeState;
+        if (version < 8) {
+          mergedSettings.showStFlip = false;
+          mergedSettings.showLtHold = false;
+        }
+        state.analyzerSettings = mergedSettings;
+        return state as TradeState;
       },
     }
   )

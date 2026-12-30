@@ -22,6 +22,10 @@ import {
   useUnits,
 } from "../../../context/UnitContext";
 import {
+  normalizeSearchText as normalizeSearchValue,
+  scoreUnitSearch,
+} from "../../../lib/unitSearch";
+import {
   getProxyImage,
   getTier,
   GRID_STATUS_CFG,
@@ -177,33 +181,8 @@ function formatUnitValue(unit: MasterUnit): string {
   return "Unlisted";
 }
 
-function normalizeSearchValue(value: string): string {
-  return value
-    .toLocaleLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
 function scoreUnitMatch(unit: MasterUnit, query: string): number {
-  const normalizedQuery = normalizeSearchValue(query);
-  if (!normalizedQuery) return 0;
-
-  const name = normalizeSearchValue(unit.name);
-  const id = normalizeSearchValue(unit.id);
-  const aliases = (unit.aliases || []).map(normalizeSearchValue);
-
-  if (name === normalizedQuery || id === normalizedQuery) return 0;
-  if (aliases.includes(normalizedQuery)) return 1;
-  if (name.startsWith(normalizedQuery)) return 2;
-  if (id.startsWith(normalizedQuery)) return 3;
-  if (aliases.some((alias) => alias.startsWith(normalizedQuery))) return 4;
-  if (name.includes(normalizedQuery)) return 5;
-  if (id.includes(normalizedQuery)) return 6;
-  if (aliases.some((alias) => alias.includes(normalizedQuery))) return 7;
-
-  return Number.POSITIVE_INFINITY;
+  return scoreUnitSearch(unit, query);
 }
 
 function matchesUnitFilter(unit: MasterUnit, filter: UnitSearchFilter): boolean {

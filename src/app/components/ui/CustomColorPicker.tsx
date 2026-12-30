@@ -139,7 +139,14 @@ export function CustomColorPicker({
     if (!hasEyeDropper) return;
     try {
       triggerHaptic("medium");
-      const eyeDropper = new (window as any).EyeDropper();
+      type EyeDropperConstructor = new () => {
+        open: () => Promise<{ sRGBHex?: string }>;
+      };
+      const EyeDropperApi = (
+        window as Window & { EyeDropper?: EyeDropperConstructor }
+      ).EyeDropper;
+      if (!EyeDropperApi) return;
+      const eyeDropper = new EyeDropperApi();
       const result = await eyeDropper.open();
       if (result && result.sRGBHex) {
         onChange(result.sRGBHex.toUpperCase());

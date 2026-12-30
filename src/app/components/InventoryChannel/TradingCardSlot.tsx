@@ -86,23 +86,6 @@ interface TradingCardSlotProps {
   onQuickTransfer?: (unitId: string) => void;
 }
 
-export const getStatColor = (label: string, value: number | string) => {
-  if (label === "R") {
-    const numVal = Number(value) || 0;
-    if (numVal >= 19) return "#4DB6AC";
-    if (numVal >= 9) return "#81C784";
-    if (numVal >= 6) return "#FFB74D";
-    return "var(--destructive)";
-  }
-  if (label === "L") {
-    const stringVal = String(value).toLowerCase();
-    if (stringVal === "high") return "#4DB6AC";
-    if (stringVal === "average") return "var(--muted-foreground)";
-    return "var(--destructive)";
-  }
-  return "var(--foreground)";
-};
-
 export const TradingCardSlot = memo(
   ({
     item,
@@ -183,7 +166,7 @@ export const TradingCardSlot = memo(
         onClick={handleClick}
         draggable={!item.is_pinned && !isSelectMode && !isReadOnly && !isWishlist}
         onDragStart={handleDragStart}
-        className={`group relative flex flex-col h-full bg-card p-cut-sm border-2 p-zine-hover cursor-pointer overflow-hidden will-change-transform ${
+        className={`group relative flex flex-col h-full bg-card p-cut-sm border-2 p-zine-hover cursor-pointer overflow-hidden [contain:layout_style] ${
           isSelected
             ? "border-foreground ring-1 ring-foreground rotate-0 shadow-[4px_4px_0_color-mix(in_srgb,var(--foreground)_32%,transparent)]"
             : isFullyStaged && !isWishlist
@@ -194,7 +177,7 @@ export const TradingCardSlot = memo(
         {/* Slide-out quick qty rail */}
         {!isSelectMode && !isReadOnly && !isWishlist && (
           <div
-            className="absolute top-0 bottom-[38%] left-0 w-8 bg-card/95 border-r border-border-strong flex flex-col justify-center items-center py-2 gap-1.5 [transform:translate3d(-100%,0,0)] group-hover:[transform:translate3d(0,0,0)] opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform z-50"
+            className="absolute top-0 bottom-[38%] left-0 w-8 bg-card/95 border-r border-border-strong flex flex-col justify-center items-center py-2 gap-1.5 [transform:translate3d(-100%,0,0)] group-hover:[transform:translate3d(0,0,0)] opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] z-50"
             onClick={(e) => e.stopPropagation()}
           >
             <button

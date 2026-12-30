@@ -2,9 +2,25 @@
 // FILE: src/hooks/useGlobalEvents.ts
 // ================================================
 
-import { useEffect } from "react";
+import React, { useEffect } from "react";
+import { GuideType } from "./useGuideSystem";
 import { triggerHaptic } from "../data/helpers";
 import { useToastStore } from "../store/useToastStore";
+
+interface UseGlobalEventsProps {
+  setCompletedGuides: React.Dispatch<
+    React.SetStateAction<Record<string, boolean>>
+  >;
+  setActiveChannel: (id: string) => void;
+  setIsRosterOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsAnalyzerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setTutorialTab: React.Dispatch<
+    React.SetStateAction<"sandbox" | "simulator" | "theory" | "dictionary">
+  >;
+  setGuideState: React.Dispatch<
+    React.SetStateAction<{ type: GuideType; step: number }>
+  >;
+}
 
 export function useGlobalEvents({
   setCompletedGuides,
@@ -13,32 +29,38 @@ export function useGlobalEvents({
   setIsAnalyzerOpen,
   setTutorialTab,
   setGuideState,
-}: any) {
+}: UseGlobalEventsProps) {
   useEffect(() => {
     const handleSetTab = (e: Event) =>
-      setTutorialTab((e as CustomEvent).detail);
+      setTutorialTab(
+        (
+          e as CustomEvent<
+            "sandbox" | "simulator" | "theory" | "dictionary"
+          >
+        ).detail
+      );
 
     const handleAcademyEvent = (e: Event) => {
       if (e.type === "academy-used-parser")
-        setCompletedGuides((p: any) => ({ ...p, hasUsedParser: true }));
+        setCompletedGuides((p) => ({ ...p, hasUsedParser: true }));
       if (e.type === "academy-used-filter")
-        setCompletedGuides((p: any) => ({ ...p, hasFiltered: true }));
+        setCompletedGuides((p) => ({ ...p, hasFiltered: true }));
       if (e.type === "academy-passed-sim")
-        setCompletedGuides((p: any) => ({ ...p, hasPassedSim: true }));
+        setCompletedGuides((p) => ({ ...p, hasPassedSim: true }));
       if (e.type === "academy-posted-ad")
-        setCompletedGuides((p: any) => ({ ...p, hasPostedAd: true }));
+        setCompletedGuides((p) => ({ ...p, hasPostedAd: true }));
       if (e.type === "academy-give-get")
-        setCompletedGuides((p: any) => ({ ...p, hasGiveGet: true }));
+        setCompletedGuides((p) => ({ ...p, hasGiveGet: true }));
       if (e.type === "academy-pinned")
-        setCompletedGuides((p: any) => ({ ...p, hasPinned: true }));
+        setCompletedGuides((p) => ({ ...p, hasPinned: true }));
       if (e.type === "academy-saved-preset")
-        setCompletedGuides((p: any) => ({ ...p, hasPresets: true }));
+        setCompletedGuides((p) => ({ ...p, hasPresets: true }));
       if (e.type === "academy-vault")
-        setCompletedGuides((p: any) => ({ ...p, hasVault: true }));
+        setCompletedGuides((p) => ({ ...p, hasVault: true }));
       if (e.type === "academy-wishlist")
-        setCompletedGuides((p: any) => ({ ...p, hasWishlist: true }));
+        setCompletedGuides((p) => ({ ...p, hasWishlist: true }));
       if (e.type === "academy-trade-logged")
-        setCompletedGuides((p: any) => ({ ...p, hasTradeJournal: true }));
+        setCompletedGuides((p) => ({ ...p, hasTradeJournal: true }));
     };
 
     const handleWelcomeClosed = () => {
@@ -52,7 +74,7 @@ export function useGlobalEvents({
       }>;
       if (!customEvent.detail) return;
       triggerHaptic("medium");
-      setCompletedGuides((p: any) =>
+      setCompletedGuides((p) =>
         p.hasGiveGet ? p : { ...p, hasGiveGet: true }
       );
 
@@ -71,7 +93,7 @@ export function useGlobalEvents({
         }
       );
 
-      setGuideState((prev: any) =>
+      setGuideState((prev) =>
         prev.type === "guest_tour" && prev.step === 3
           ? { ...prev, step: 4 }
           : prev
@@ -88,7 +110,7 @@ export function useGlobalEvents({
 
     const handleOpenAnalyzer = () => {
       setIsAnalyzerOpen(true);
-      setGuideState((prev: any) =>
+      setGuideState((prev) =>
         prev.type === "guest_tour" && prev.step === 2
           ? { ...prev, step: 3 }
           : prev
@@ -96,8 +118,8 @@ export function useGlobalEvents({
     };
 
     const handleToggleAnalyzer = () => {
-      setIsAnalyzerOpen((prev: boolean) => !prev);
-      setGuideState((prev: any) =>
+      setIsAnalyzerOpen((prev) => !prev);
+      setGuideState((prev) =>
         prev.type === "guest_tour" && prev.step === 2
           ? { ...prev, step: 3 }
           : prev

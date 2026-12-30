@@ -10,7 +10,7 @@ export interface ViewingUserBarProps {
   onClose: () => void;
 }
 
-export function formatViewingReturnChannel(channel?: string | null): string {
+function formatViewingReturnChannel(channel?: string | null): string {
   if (!channel) return "Trading Ads";
   if (channel === "trading-ads") return "Trading Ads";
   if (channel === "value-list") return "Value List";

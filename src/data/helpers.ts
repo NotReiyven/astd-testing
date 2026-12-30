@@ -49,6 +49,18 @@ const ASSET_CDN_BASE_URL =
 
 export const UNIT_ASSET_VERSION = "20261113b";
 
+const missingLocalUnitSlugs = new Set<string>();
+
+function isExternalAssetUrl(url: string): boolean {
+  if (!/^https?:\/\//i.test(url)) return false;
+  if (typeof window === "undefined") return true;
+  try {
+    return new URL(url, window.location.origin).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 export function getUnitAssetUrl(unitId: string) {
   if (!unitId) return null;
   const resolvedSlug = resolveUnitImageSlug(unitId);
@@ -60,11 +72,17 @@ export function getUnitAssetUrl(unitId: string) {
   ) {
     return `${ASSET_CDN_BASE_URL}/units/${resolvedSlug}.webp?v=${UNIT_ASSET_VERSION}`;
   }
+  if (missingLocalUnitSlugs.has(resolvedSlug)) {
+    return null;
+  }
   return `/units/${resolvedSlug}.webp?v=${UNIT_ASSET_VERSION}`;
 }
 
-export function getProxyImage(unitId: string, _fallbackUrl?: string) {
-  return getUnitAssetUrl(unitId);
+export function getProxyImage(unitId: string, fallbackUrl?: string) {
+  const assetUrl = getUnitAssetUrl(unitId);
+  if (assetUrl) return assetUrl;
+  if (fallbackUrl && isExternalAssetUrl(fallbackUrl)) return fallbackUrl;
+  return null;
 }
 
 /**
@@ -79,25 +97,38 @@ export function handleImageError(
   const target = e.currentTarget;
   const stage = target.getAttribute("data-fallback-stage");
   const currentSrc = target.getAttribute("src") || "";
+  const resolvedSlug = resolveUnitImageSlug(id);
 
+  // Only retry locally when the initial failing source was an external CDN URL.
+  // If a local `/units/...` asset already returned 404, record it so we never spam duplicate 404s.
   if (!stage) {
-    const resolvedSlug = resolveUnitImageSlug(id);
-    const localRetryUrl = resolvedSlug
-      ? `/units/${resolvedSlug}.webp?retry=1&v=${UNIT_ASSET_VERSION}`
-      : null;
-    if (localRetryUrl && !currentSrc.includes("retry=1")) {
-      target.setAttribute("data-fallback-stage", "1");
-      target.style.opacity = "";
-      target.src = localRetryUrl;
-      return true;
+    if (isExternalAssetUrl(currentSrc)) {
+      const localRetryUrl =
+        resolvedSlug && !missingLocalUnitSlugs.has(resolvedSlug)
+          ? `/units/${resolvedSlug}.webp?retry=1&v=${UNIT_ASSET_VERSION}`
+          : null;
+      if (localRetryUrl && !currentSrc.includes("retry=1")) {
+        target.setAttribute("data-fallback-stage", "1");
+        target.style.opacity = "";
+        target.src = localRetryUrl;
+        return true;
+      }
+    } else if (resolvedSlug && currentSrc.includes(`/units/${resolvedSlug}.webp`)) {
+      missingLocalUnitSlugs.add(resolvedSlug);
     }
+  } else if (
+    stage === "1" &&
+    resolvedSlug &&
+    currentSrc.includes(`/units/${resolvedSlug}.webp`)
+  ) {
+    missingLocalUnitSlugs.add(resolvedSlug);
   }
 
   if (
     stage !== "2" &&
     stage !== "3" &&
     fallbackUrl &&
-    /^(https?:\/\/|\/)/.test(fallbackUrl) &&
+    isExternalAssetUrl(fallbackUrl) &&
     fallbackUrl !== currentSrc
   ) {
     target.setAttribute("data-fallback-stage", "2");
@@ -229,17 +260,54 @@ export function resolveSafeUsername(
   return "Trader";
 }
 
+interface DiscordIdentityLike {
+  provider?: string;
+  id?: string;
+  identity_data?: {
+    sub?: unknown;
+    provider_id?: unknown;
+    custom_claims?: { global_name?: unknown };
+    global_name?: unknown;
+    username?: unknown;
+    user_name?: unknown;
+    preferred_username?: unknown;
+    full_name?: unknown;
+    name?: unknown;
+    avatar_url?: unknown;
+  };
+}
+
+export interface DiscordUserLike {
+  email?: string | null;
+  identities?: DiscordIdentityLike[] | null;
+  user_metadata?: {
+    provider_id?: unknown;
+    sub?: unknown;
+    custom_claims?: { global_name?: unknown };
+    global_name?: unknown;
+    username?: unknown;
+    user_name?: unknown;
+    preferred_username?: unknown;
+    full_name?: unknown;
+    name?: unknown;
+    avatar_url?: unknown;
+    picture?: unknown;
+  } | null;
+}
+
 /**
  * Extracts a valid Discord snowflake ID (17-21 digits) from Supabase User or Session claims.
  */
-export function extractDiscordId(user: any): string | null {
+export function extractDiscordId(
+  user: DiscordUserLike | null | undefined
+): string | null {
   if (!user) return null;
 
   const SNOWFLAKE_REGEX = /^\d{17,21}$/;
 
   if (Array.isArray(user.identities)) {
     const discordIdentity = user.identities.find(
-      (i: any) => i?.provider === "discord"
+      (i) => i?.provider === "discord"
     );
     if (discordIdentity) {
       if (typeof discordIdentity.id === "string" && SNOWFLAKE_REGEX.test(discordIdentity.id.trim())) {
@@ -274,11 +342,13 @@ export function extractDiscordId(user: any): string | null {
  * Evaluates global_name first, but strictly falls back to the mandatory unique
  * Discord username if global_name is absent, null, empty, or consists of invisible Unicode filler.
  */
-export function extractDiscordUsername(user: any): string | null {
+export function extractDiscordUsername(
+  user: DiscordUserLike | null | undefined
+): string | null {
   if (!user) return null;
 
   const discordIdentity = Array.isArray(user.identities)
-    ? user.identities.find((i: any) => i?.provider === "discord")
+    ? user.identities.find((i) => i?.provider === "discord")
     : null;
 
   // 1. First, evaluate global_name (optional display name).
@@ -330,11 +400,13 @@ export function extractDiscordUsername(user: any): string | null {
 /**
  * Extracts the best available avatar URL from Discord OAuth metadata.
  */
-export function extractDiscordAvatar(user: any): string | null {
+export function extractDiscordAvatar(
+  user: DiscordUserLike | null | undefined
+): string | null {
   if (!user) return null;
 
   const discordIdentity = Array.isArray(user.identities)
-    ? user.identities.find((i: any) => i?.provider === "discord")
+    ? user.identities.find((i) => i?.provider === "discord")
     : null;
 
   const candidates: unknown[] = [

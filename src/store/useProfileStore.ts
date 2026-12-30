@@ -4,7 +4,7 @@
 
 import React from "react";
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { useToastStore } from "./useToastStore";
 import { resolveSafeUsername } from "../data/helpers";
@@ -188,7 +188,20 @@ const VALID_STANCES: TradingStanceType[] = [
   "afk",
 ];
 
-export function unpackProfileRow(raw: any): UserProfileData {
+interface RawProfileRoleEntry {
+  role_name?: string | null;
+  roles?: {
+    name?: string | null;
+    color?: string | null;
+    rank?: number | null;
+  } | null;
+}
+
+export type RawProfileRow = Partial<UserProfileData> & {
+  user_roles?: Array<RawProfileRoleEntry | string> | null;
+};
+
+export function unpackProfileRow(raw: RawProfileRow | null | undefined): UserProfileData {
   const rawBanner =
     typeof raw?.banner_color === "string" ? raw.banner_color : "#121214";
   const [hexPart, metaPart] = rawBanner.split("|");
@@ -271,17 +284,19 @@ export function unpackProfileRow(raw: any): UserProfileData {
 
   if (Array.isArray(raw?.user_roles)) {
     for (const ur of raw.user_roles) {
+      const urObj = typeof ur === "object" && ur !== null ? ur : null;
       const rName =
-        ur?.roles?.name ||
-        ur?.role_name ||
+        urObj?.roles?.name ||
+        urObj?.role_name ||
         (typeof ur === "string" ? ur : null);
       if (typeof rName === "string" && rName.trim()) {
         const cleanName = rName.trim();
         const roleRank =
-          typeof ur?.roles?.rank === "number"
-            ? ur.roles.rank
+          typeof urObj?.roles?.rank === "number"
+            ? urObj.roles.rank
             : getStandardRoleRank(cleanName);
-        const roleColor = ur?.roles?.color || getStandardRoleColor(cleanName);
+        const roleColor =
+          urObj?.roles?.color || getStandardRoleColor(cleanName);
         roleDetailsMap.set(cleanName.toLowerCase(), {
           id: cleanName.toLowerCase(),
           name: cleanName,
@@ -336,7 +351,7 @@ export function unpackProfileRow(raw: any): UserProfileData {
   });
 
   return {
-    ...raw,
+    ...(raw as unknown as UserProfileData),
     username: resolvedUsername,
     global_rep: resolvedRep,
     banner_color: cleanHex,
@@ -358,8 +373,11 @@ export function unpackProfileRow(raw: any): UserProfileData {
     vault_view_count:
       typeof raw?.vault_view_count === "number" ? raw.vault_view_count : 0,
     vault_view_stats:
-      typeof raw?.vault_view_stats === "object" ? raw.vault_view_stats : {},
-    last_viewed_at: raw?.last_viewed_at || undefined,
+      raw?.vault_view_stats && typeof raw.vault_view_stats === "object"
+        ? (raw.vault_view_stats as Record<string, number>)
+        : {},
+    last_viewed_at:
+      typeof raw?.last_viewed_at === "string" ? raw.last_viewed_at : undefined,
   };
 }
 
@@ -549,7 +567,7 @@ interface ProfileState {
     force?: boolean
   ) => Promise<UserProfileData | null>;
   fetchProfiles: (userIds: string[]) => Promise<UserProfileData[]>;
-  seedProfile: (rawRow: any) => void;
+  seedProfile: (rawRow: RawProfileRow | null | undefined) => void;
   updateLocalProfile: (
     userId: string,
     updates: Partial<UserProfileData>
@@ -557,7 +575,7 @@ interface ProfileState {
   saveProfileUpdates: (
     userId: string,
     updates: Partial<UserProfileData>
-  ) => Promise<{ error: any }>;
+  ) => Promise<{ error: unknown }>;
   recordView: (
     targetUserId: string,
     type: "profile" | "vault",
@@ -567,6 +585,22 @@ interface ProfileState {
 
 const CACHE_TTL = 5 * 60 * 1000;
 const NOT_FOUND_TTL = 60 * 1000;
+const ERROR_COOLDOWN_MS = 30 * 1000;
+let profileErrorCooldownUntil = 0;
+
+function isRelationalJoinError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const errObj = error as { code?: unknown; message?: unknown };
+  const code = String(errObj.code || "");
+  const msg = String(errObj.message || "").toLowerCase();
+  return (
+    code === "PGRST200" ||
+    code === "42P01" ||
+    msg.includes("user_roles") ||
+    msg.includes("relationship")
+  );
+}
+
 const inFlightBatchRequests = new Map<string, Promise<UserProfileData[]>>();
 const inFlightSingleRequests = new Map<
   string,
@@ -676,7 +710,16 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
           .filter((id) => UUID_REGEX.test(id))
       )
     );
-    if (validIds.length === 0) return [];
+    if (
+      validIds.length === 0 ||
+      isSupabaseCircuitOpen() ||
+      Date.now() < profileErrorCooldownUntil
+    ) {
+      const cachedNow = get().cache;
+      return validIds
+        .map((id) => cachedNow[id]?.data)
+        .filter((p): p is UserProfileData => Boolean(p));
+    }
 
     const cacheKey = [...validIds].sort().join(",");
     const existing = inFlightBatchRequests.get(cacheKey);
@@ -695,21 +738,22 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         });
 
         if (missingIds.length > 0) {
-          let data: any[] | null = null;
-          let error: any = null;
+          let data: RawProfileRow[] | null = null;
+          let error: unknown = null;
 
           try {
             const res = await supabase
               .from("profiles")
               .select("*, user_roles(roles(name, color, rank))")
               .in("id", missingIds);
-            data = res.data;
+            data = res.data as RawProfileRow[] | null;
             error = res.error;
           } catch (e) {
             error = e;
           }
 
-          if (error || !data) {
+          // Only attempt simple select fallback when the relational join itself failed
+          if (error && isRelationalJoinError(error)) {
             logger.warn(
               "ASTD-PROF-004",
               "Relational profile query failed, trying simple select fallback",
@@ -724,20 +768,18 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
               .from("profiles")
               .select("*")
               .in("id", missingIds);
-            data = fallbackRes.data;
+            data = fallbackRes.data as RawProfileRow[] | null;
             error = fallbackRes.error;
-            if (error) {
-              logger.error(
-                "ASTD-PROF-005",
-                "Fallback profile query also failed",
-                {
-                  scope: "useProfileStore",
-                  action: "fetchProfilesBatch",
-                  metadata: { count: missingIds.length },
-                  error,
-                }
-              );
-            }
+          }
+
+          if (error) {
+            profileErrorCooldownUntil = Date.now() + ERROR_COOLDOWN_MS;
+            logger.error("ASTD-PROF-005", "Batch profile query failed", {
+              scope: "useProfileStore",
+              action: "fetchProfilesBatch",
+              metadata: { count: missingIds.length },
+              error,
+            });
           }
 
           if (!error && Array.isArray(data)) {
@@ -802,6 +844,13 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       if (existing) return existing;
     }
 
+    if (
+      isSupabaseCircuitOpen() ||
+      (!force && Date.now() < profileErrorCooldownUntil)
+    ) {
+      return cache[cleanId]?.data ?? null;
+    }
+
     const requestPromise = (async () => {
       try {
         let query = supabase
@@ -817,7 +866,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
         let { data, error } = await query.maybeSingle();
 
-        if (error || !data) {
+        if (error && isRelationalJoinError(error)) {
           let fallbackQuery = supabase.from("profiles").select("*");
           if (UUID_REGEX.test(cleanId)) {
             fallbackQuery = fallbackQuery.eq("id", cleanId);
@@ -833,13 +882,16 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
           }
         }
 
-        if (error || !data) {
+        if (error) {
+          profileErrorCooldownUntil = Date.now() + ERROR_COOLDOWN_MS;
           logger.error(
             "ASTD-UI-001",
-            `Failed to fetch profile for ${cleanId}: ${
-              error?.message ?? "unknown"
-            }`
+            `Failed to fetch profile for ${cleanId}: ${error.message}`
           );
+          return null;
+        }
+
+        if (!data) {
           set((state) => ({
             notFoundCache: { ...state.notFoundCache, [cleanId]: now },
           }));
@@ -956,7 +1008,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       master_rep_override: existing?.master_rep_override ?? null,
     };
 
-    const dbPayload: Record<string, any> = {
+    const dbPayload: {
+      banner_color: string;
+      bio?: string;
+      avatar_url?: string;
+      roblox_username?: string;
+    } = {
       banner_color: packBannerConfig(merged),
     };
 

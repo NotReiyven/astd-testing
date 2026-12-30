@@ -70,7 +70,7 @@ export async function verifyLiveClearance(
   const liveRole = (profile.role || "user").toLowerCase();
 
   // 3. Enforce the required clearance
-  if (!allowedRoles.includes(liveRole as any)) {
+  if (!(allowedRoles as readonly string[]).includes(liveRole)) {
     apiLogger.warn({
       route: "verifyLiveClearance",
       code: "ASTD-CLR-002",

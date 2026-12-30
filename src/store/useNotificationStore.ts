@@ -1,8 +1,12 @@
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
-import type { RealtimeChannel } from "@supabase/supabase-js";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
+import type {
+  RealtimeChannel,
+  RealtimePostgresChangesPayload,
+} from "@supabase/supabase-js";
 import { get as getIdb, set as setIdb, del as delIdb } from "idb-keyval";
 import { useToastStore } from "./useToastStore";
+import { useProfileStore } from "./useProfileStore";
 import { resolveSafeUsername } from "../data/helpers";
 import { logger } from "../lib/logger";
 
@@ -30,7 +34,10 @@ interface NotificationState {
   notifications: AppNotification[];
   unreadCount: number;
   isLoading: boolean;
-  fetchNotifications: (userId?: string | null) => Promise<void>;
+  fetchNotifications: (
+    userId?: string | null,
+    options?: { force?: boolean }
+  ) => Promise<void>;
   markAsRead: (notificationId: string) => Promise<void>;
   markAllAsRead: (userId?: string | null) => Promise<void>;
   deleteAllNotifications: (userId?: string | null) => Promise<void>;
@@ -49,13 +56,37 @@ interface NotificationState {
   unsubscribe: () => void;
 }
 
+interface NotificationRow {
+  id: string;
+  user_id: string;
+  actor_id: string;
+  ad_id: string | null;
+  comment_id: string | null;
+  type: AppNotification["type"];
+  is_read: boolean;
+  created_at: string;
+  title?: string | null;
+  message?: string | null;
+  action_url?: string | null;
+  action_label?: string | null;
+}
+
 let activeChannel: RealtimeChannel | null = null;
 let activeUserId: string | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempt = 0;
 let subscriptionToken = 0;
 
-const MAX_RECONNECT_DELAY = 30000;
+let inFlightFetchPromise: Promise<void> | null = null;
+let inFlightFetchUserId: string | null = null;
+let lastFetchedUserId: string | null = null;
+let lastFetchedAt = 0;
+let fetchErrorCooldownUntil = 0;
+
+const NOTIF_FETCH_TTL_MS = 30_000;
+const NOTIF_ERROR_COOLDOWN_MS = 30_000;
+const MAX_RECONNECT_DELAY = 30_000;
+const MAX_RECONNECT_ATTEMPTS = 5;
 const DUPLICATE_WINDOW_MS = 2000;
 const recentNotifications = new Map<string, number>();
 
@@ -90,17 +121,23 @@ const loadFromOfflineCache = async (
   }
 };
 
-const scheduleReconnect = (userId: string, token: number) => {
+const scheduleReconnect = (
+  userId: string,
+  token: number,
+  reconnectFn: () => void
+) => {
   if (
     reconnectTimer ||
     activeUserId !== userId ||
-    subscriptionToken !== token
+    subscriptionToken !== token ||
+    isSupabaseCircuitOpen() ||
+    reconnectAttempt >= MAX_RECONNECT_ATTEMPTS
   ) {
     return;
   }
 
   const delay = Math.min(
-    1000 * 2 ** reconnectAttempt,
+    2000 * 2 ** reconnectAttempt,
     MAX_RECONNECT_DELAY
   );
 
@@ -111,13 +148,13 @@ const scheduleReconnect = (userId: string, token: number) => {
 
     if (
       activeUserId !== userId ||
-      subscriptionToken !== token
+      subscriptionToken !== token ||
+      isSupabaseCircuitOpen()
     ) {
       return;
     }
 
-    const state = useNotificationStore.getState();
-    state.subscribe(userId);
+    reconnectFn();
   }, delay);
 };
 
@@ -137,10 +174,17 @@ const cleanupChannel = () => {
 if (typeof window !== "undefined") {
   window.addEventListener("online", () => {
     const state = useNotificationStore.getState();
-    if (activeUserId) {
-      void state.fetchNotifications(activeUserId);
+    if (activeUserId && !isSupabaseCircuitOpen()) {
+      reconnectAttempt = 0;
+      void state.fetchNotifications(activeUserId, { force: true });
       state.subscribe(activeUserId);
     }
+  });
+  window.addEventListener("supabase-project-restricted", () => {
+    cleanupChannel();
+  });
+  window.addEventListener("supabase-session-expired", () => {
+    useNotificationStore.getState().unsubscribe();
   });
 }
 
@@ -150,8 +194,9 @@ export const useNotificationStore = create<NotificationState>(
     unreadCount: 0,
     isLoading: false,
 
-    fetchNotifications: async (userId) => {
+    fetchNotifications: async (userId, options) => {
       const targetUserId = userId || null;
+      const force = Boolean(options?.force);
 
       // 1. Instant offline cache load
       const cached = await loadFromOfflineCache(targetUserId);
@@ -167,57 +212,87 @@ export const useNotificationStore = create<NotificationState>(
         return;
       }
 
-      set({ isLoading: true });
-
-      // If offline, keep showing cached notifications
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
+      // If offline or circuit breaker / error cooldown active, keep cached notifications
+      if (
+        (typeof navigator !== "undefined" && !navigator.onLine) ||
+        isSupabaseCircuitOpen() ||
+        (!force && Date.now() < fetchErrorCooldownUntil)
+      ) {
         set({ isLoading: false });
         return;
       }
 
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", targetUserId)
-        .order("created_at", {
-          ascending: false,
-        })
-        .limit(50);
-
-      if (activeUserId !== targetUserId) {
+      if (
+        !force &&
+        lastFetchedUserId === targetUserId &&
+        Date.now() - lastFetchedAt < NOTIF_FETCH_TTL_MS
+      ) {
         set({ isLoading: false });
         return;
       }
 
-      if (error) {
-        logger.error("ASTD-NOTIF-001", "Failed to fetch notifications from database", {
-          scope: "useNotificationStore",
-          action: "fetchNotifications",
-          metadata: { targetUserId },
-          error,
-        });
-        set({ isLoading: false });
-        return;
+      if (inFlightFetchPromise && inFlightFetchUserId === targetUserId) {
+        return inFlightFetchPromise;
       }
 
-      const rows = data ?? [];
-      const actorIds = Array.from(
-        new Set(
-          rows
-            .map((n: any) => n.actor_id)
-            .filter((id): id is string => Boolean(id && id !== "system" && id !== targetUserId))
-        )
-      );
+      inFlightFetchUserId = targetUserId;
+      const task = (async () => {
+        set({ isLoading: true });
 
-      const actorMap = new Map<string, { username: string; avatar_url: string; discord_id?: string }>();
-      if (actorIds.length > 0) {
-        const { data: actorProfiles } = await supabase
-          .from("profiles")
-          .select("id, username, avatar_url, discord_id")
-          .in("id", actorIds);
+        const { data, error } = await supabase
+          .from("notifications")
+          .select("*")
+          .eq("user_id", targetUserId)
+          .order("created_at", {
+            ascending: false,
+          })
+          .limit(50);
 
-        if (actorProfiles) {
-          for (const ap of actorProfiles) {
+        if (activeUserId && activeUserId !== targetUserId) {
+          set({ isLoading: false });
+          return;
+        }
+
+        if (error) {
+          fetchErrorCooldownUntil = Date.now() + NOTIF_ERROR_COOLDOWN_MS;
+          logger.error(
+            "ASTD-NOTIF-001",
+            "Failed to fetch notifications from database",
+            {
+              scope: "useNotificationStore",
+              action: "fetchNotifications",
+              metadata: { targetUserId },
+              error,
+            }
+          );
+          set({ isLoading: false });
+          return;
+        }
+
+        lastFetchedUserId = targetUserId;
+        lastFetchedAt = Date.now();
+        fetchErrorCooldownUntil = 0;
+
+        const rows = (data ?? []) as NotificationRow[];
+        const actorIds = Array.from(
+          new Set(
+            rows
+              .map((n) => n.actor_id)
+              .filter((id): id is string =>
+                Boolean(id && id !== "system" && id !== targetUserId)
+              )
+          )
+        );
+
+        const actorMap = new Map<
+          string,
+          { username: string; avatar_url: string; discord_id?: string }
+        >();
+        if (actorIds.length > 0) {
+          const cachedProfiles = await useProfileStore
+            .getState()
+            .fetchProfiles(actorIds);
+          for (const ap of cachedProfiles) {
             actorMap.set(ap.id, {
               username: ap.username,
               avatar_url: ap.avatar_url,
@@ -225,42 +300,57 @@ export const useNotificationStore = create<NotificationState>(
             });
           }
         }
-      }
 
-      const dbNotifications = rows.map((notification: any) => {
-        const rawActor = notification.actor_id ? actorMap.get(notification.actor_id) : null;
-        return {
-          ...notification,
-          actor: rawActor
-            ? {
-                ...rawActor,
-                username: resolveSafeUsername(rawActor.username, {
-                  discordId: rawActor.discord_id,
-                  userId: notification.actor_id,
-                }),
-              }
-            : null,
-        };
-      }) as AppNotification[];
+        const dbNotifications: AppNotification[] = rows.map((notification) => {
+          const rawActor = notification.actor_id
+            ? actorMap.get(notification.actor_id)
+            : null;
+          return {
+            ...notification,
+            actor: rawActor
+              ? {
+                  ...rawActor,
+                  username: resolveSafeUsername(rawActor.username, {
+                    discordId: rawActor.discord_id,
+                    userId: notification.actor_id,
+                  }),
+                }
+              : null,
+          };
+        });
 
-      // Preserve local-only notifications (e.g. value updates) that aren't in Supabase
-      const localOnly = cached.filter((c) => c.id.startsWith("local-"));
-      const combined = [...localOnly, ...dbNotifications.filter((n) => !localOnly.some((l) => l.id === n.id))];
+        // Preserve local-only notifications (e.g. value updates) that aren't in Supabase
+        const localOnly = cached.filter((c) => c.id.startsWith("local-"));
+        const combined = [
+          ...localOnly,
+          ...dbNotifications.filter(
+            (n) => !localOnly.some((l) => l.id === n.id)
+          ),
+        ];
 
-      combined.sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
+        combined.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
 
-      const unread = combined.filter((n) => !n.is_read).length;
+        const unread = combined.filter((n) => !n.is_read).length;
 
-      set({
-        notifications: combined,
-        unreadCount: unread,
-        isLoading: false,
+        set({
+          notifications: combined,
+          unreadCount: unread,
+          isLoading: false,
+        });
+
+        saveToOfflineCache(targetUserId, combined);
+      })().finally(() => {
+        if (inFlightFetchUserId === targetUserId) {
+          inFlightFetchPromise = null;
+          inFlightFetchUserId = null;
+        }
       });
 
-      saveToOfflineCache(targetUserId, combined);
+      inFlightFetchPromise = task;
+      return task;
     },
 
     addLocalNotification: (notification) => {
@@ -388,7 +478,7 @@ export const useNotificationStore = create<NotificationState>(
       }
 
       if (activeUserId && activeUserId === userId) {
-        await get().fetchNotifications(userId);
+        await get().fetchNotifications(userId, { force: true });
       }
     },
 
@@ -632,162 +722,196 @@ export const useNotificationStore = create<NotificationState>(
         return;
       }
 
+      const isNewUser = activeUserId !== targetUserId;
       cleanupChannel();
 
       activeUserId = targetUserId;
-      reconnectAttempt = 0;
+      if (isNewUser) {
+        reconnectAttempt = 0;
+      }
       subscriptionToken += 1;
-
       const token = subscriptionToken;
-      const channelName = `notifications-${targetUserId}-${token}`;
 
       void get().fetchNotifications(targetUserId);
 
-      // Clean up any existing channels with this topic prefix to avoid collision
-      try {
-        const existingChannels = supabase.getChannels();
-        for (const ch of existingChannels) {
-          if (ch.topic.startsWith(`realtime:notifications-${targetUserId}`)) {
-            void supabase.removeChannel(ch);
-          }
-        }
-      } catch (err) {
-        logger.warn("ASTD-NOTIF-019", "Failed to prune previous realtime channels", {
-          scope: "useNotificationStore",
-          action: "subscribe.prune",
-          error: err,
-        });
+      if (isSupabaseCircuitOpen()) {
+        return;
       }
 
-      try {
-        const channel = supabase
-          .channel(channelName)
-          .on(
-            "postgres_changes",
+      const openRealtimeChannel = () => {
+        if (
+          activeUserId !== targetUserId ||
+          subscriptionToken !== token ||
+          isSupabaseCircuitOpen()
+        ) {
+          return;
+        }
+
+        const channelName = `notifications-${targetUserId}-${token}-${reconnectAttempt}`;
+
+        // Clean up any existing channels with this topic prefix to avoid collision
+        try {
+          const existingChannels = supabase.getChannels();
+          for (const ch of existingChannels) {
+            if (ch.topic.startsWith(`realtime:notifications-${targetUserId}`)) {
+              void supabase.removeChannel(ch);
+            }
+          }
+        } catch (err) {
+          logger.warn(
+            "ASTD-NOTIF-019",
+            "Failed to prune previous realtime channels",
             {
-              event: "*",
-              schema: "public",
-              table: "notifications",
-              filter: `user_id=eq.${targetUserId}`,
-            },
-            async (payload: any) => {
-              if (activeUserId === targetUserId && subscriptionToken === token) {
-                void get().fetchNotifications(targetUserId);
+              scope: "useNotificationStore",
+              action: "subscribe.prune",
+              error: err,
+            }
+          );
+        }
 
-                if (payload?.eventType === "INSERT" && payload?.new) {
-                  const newNotif = payload.new;
+        try {
+          const channel = supabase
+            .channel(channelName)
+            .on(
+              "postgres_changes",
+              {
+                event: "*",
+                schema: "public",
+                table: "notifications",
+                filter: `user_id=eq.${targetUserId}`,
+              },
+              async (
+                payload: RealtimePostgresChangesPayload<NotificationRow>
+              ) => {
+                if (
+                  activeUserId === targetUserId &&
+                  subscriptionToken === token
+                ) {
+                  void get().fetchNotifications(targetUserId, { force: true });
+
                   if (
-                    (newNotif.actor_id && newNotif.actor_id !== targetUserId) ||
-                    newNotif.type === "system" ||
-                    newNotif.type === "value_update"
+                    payload.eventType === "INSERT" &&
+                    payload.new &&
+                    "id" in payload.new
                   ) {
-                    let actorName = "A trader";
-                    if (newNotif.actor_id && newNotif.actor_id !== "system") {
-                      const { data: actorProfile } = await supabase
-                        .from("profiles")
-                        .select("username, discord_id")
-                        .eq("id", newNotif.actor_id)
-                        .maybeSingle();
-                      if (actorProfile) {
-                        const cleanActor = resolveSafeUsername(actorProfile.username, {
-                          discordId: actorProfile.discord_id,
-                          userId: newNotif.actor_id,
-                        });
-                        actorName = `@${cleanActor}`;
+                    const newNotif = payload.new;
+                    if (
+                      (newNotif.actor_id &&
+                        newNotif.actor_id !== targetUserId) ||
+                      newNotif.type === "system" ||
+                      newNotif.type === "value_update"
+                    ) {
+                      let actorName = "A trader";
+                      if (newNotif.actor_id && newNotif.actor_id !== "system") {
+                        const actorProfile = await useProfileStore
+                          .getState()
+                          .fetchProfile(newNotif.actor_id);
+                        if (actorProfile) {
+                          const cleanActor = resolveSafeUsername(
+                            actorProfile.username,
+                            {
+                              discordId: actorProfile.discord_id,
+                              userId: newNotif.actor_id,
+                            }
+                          );
+                          actorName = `@${cleanActor}`;
+                        }
                       }
-                    }
 
-                    let toastText = "";
-                    if (newNotif.type === "reply") {
-                      toastText = `${actorName} replied to your trade discussion comment.`;
-                    } else if (newNotif.type === "comment") {
-                      toastText = `${actorName} commented on your trade listing.`;
-                    } else if (newNotif.type === "upvote") {
-                      toastText = `${actorName} upvoted your ${
-                        newNotif.comment_id ? "comment" : "trade listing"
-                      }.`;
-                    } else if (newNotif.type === "warning") {
-                      toastText = `Staff moderation notice: ${
-                        newNotif.message || "A notice was issued regarding your account."
-                      }`;
-                    } else if (newNotif.type === "value_update") {
-                      toastText = "Market values and tiers were updated.";
-                    } else {
-                      toastText = newNotif.message || "New activity on your trade listing.";
-                    }
+                      let toastText = "";
+                      if (newNotif.type === "reply") {
+                        toastText = `${actorName} replied to your trade discussion comment.`;
+                      } else if (newNotif.type === "comment") {
+                        toastText = `${actorName} commented on your trade listing.`;
+                      } else if (newNotif.type === "upvote") {
+                        toastText = `${actorName} upvoted your ${
+                          newNotif.comment_id ? "comment" : "trade listing"
+                        }.`;
+                      } else if (newNotif.type === "warning") {
+                        toastText = `Staff moderation notice: ${
+                          newNotif.message ||
+                          "A notice was issued regarding your account."
+                        }`;
+                      } else if (newNotif.type === "value_update") {
+                        toastText = "Market values and tiers were updated.";
+                      } else {
+                        toastText =
+                          newNotif.message ||
+                          "New activity on your trade listing.";
+                      }
 
-                    useToastStore.getState().addToast(
-                      toastText,
-                      newNotif.type === "warning" ? "error" : "info",
-                      newNotif.ad_id
-                        ? {
-                            action: {
-                              label: "View",
-                              onClick: () => {
-                                window.document.dispatchEvent(
-                                  new CustomEvent("navigate", {
-                                    detail: "notifications",
-                                  })
-                                );
+                      useToastStore.getState().addToast(
+                        toastText,
+                        newNotif.type === "warning" ? "error" : "info",
+                        newNotif.ad_id
+                          ? {
+                              action: {
+                                label: "View",
+                                onClick: () => {
+                                  window.document.dispatchEvent(
+                                    new CustomEvent("navigate", {
+                                      detail: "notifications",
+                                    })
+                                  );
+                                },
                               },
-                            },
-                          }
-                        : undefined
-                    );
+                            }
+                          : undefined
+                      );
+                    }
                   }
                 }
               }
-            }
-          );
-
-        activeChannel = channel;
-
-        channel.subscribe((status) => {
-          if (status === "SUBSCRIBED") {
-            reconnectAttempt = 0;
-            return;
-          }
-
-          // Ignore status events for stale or already replaced subscriptions
-          if (
-            activeChannel !== channel ||
-            subscriptionToken !== token ||
-            activeUserId !== targetUserId
-          ) {
-            return;
-          }
-
-          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            logger.warn(
-              "ASTD-NOTIF-017",
-              `Realtime notification channel failed with status: ${status}`,
-              {
-                scope: "useNotificationStore",
-                action: "channel.subscribe",
-                metadata: { targetUserId, status, reconnectAttempt },
-              }
             );
 
-            // Disconnect activeChannel reference first so any sync callbacks emitted by removeChannel
-            // are immediately ignored and cannot recurse
-            activeChannel = null;
-            void supabase.removeChannel(channel);
+          activeChannel = channel;
 
-            scheduleReconnect(targetUserId, token);
-          }
-        });
-      } catch (subErr) {
-        logger.warn(
-          "ASTD-NOTIF-018",
-          "Failed to establish realtime notification channel",
-          {
-            scope: "useNotificationStore",
-            action: "subscribe",
-            metadata: { targetUserId, token },
-            error: subErr,
-          }
-        );
-      }
+          channel.subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              reconnectAttempt = 0;
+              return;
+            }
+
+            if (
+              activeChannel !== channel ||
+              subscriptionToken !== token ||
+              activeUserId !== targetUserId
+            ) {
+              return;
+            }
+
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              logger.warn(
+                "ASTD-NOTIF-017",
+                `Realtime notification channel failed with status: ${status}`,
+                {
+                  scope: "useNotificationStore",
+                  action: "channel.subscribe",
+                  metadata: { targetUserId, status, reconnectAttempt },
+                }
+              );
+
+              activeChannel = null;
+              void supabase.removeChannel(channel);
+
+              scheduleReconnect(targetUserId, token, openRealtimeChannel);
+            }
+          });
+        } catch (subErr) {
+          logger.warn(
+            "ASTD-NOTIF-018",
+            "Failed to establish realtime notification channel",
+            {
+              scope: "useNotificationStore",
+              action: "subscribe",
+              metadata: { targetUserId, token },
+              error: subErr,
+            }
+          );
+        }
+      };
+
+      openRealtimeChannel();
     },
 
     unsubscribe: () => {

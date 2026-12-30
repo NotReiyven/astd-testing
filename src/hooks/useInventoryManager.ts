@@ -5,6 +5,7 @@ import { useProfileStore } from "../store/useProfileStore";
 import { useTradeStore } from "../store/useTradeStore";
 import { MasterUnit, FilterKey, TradeCard } from "../types";
 import { getTier } from "../data";
+import { matchesUnitSearch, scoreUnitSearch } from "../lib/unitSearch";
 import {
   getUnitConservativeValue,
   TIER_ORDER,
@@ -397,14 +398,7 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
     const q = searchQuery.toLowerCase().trim();
 
     if (q) {
-      filtered = filtered.filter((i) => {
-        const m = i.master;
-        return (
-          m.name.toLowerCase().includes(q) ||
-          (m.subtitle && m.subtitle.toLowerCase().includes(q)) ||
-          (m.aliases && m.aliases.some((a) => a.toLowerCase().includes(q)))
-        );
-      });
+      filtered = filtered.filter((i) => matchesUnitSearch(i.master, q));
     }
 
     if (activeTierFilter === "Pinned") {
@@ -449,29 +443,23 @@ export function useInventoryManager(ALL_UNITS: MasterUnit[]) {
     const q = searchQuery.toLowerCase().trim();
     if (!q || isReadOnly) return [];
     const ownedIds = new Set(activeItems.map((i) => i.unit_id));
-    return ALL_UNITS.filter((u) => {
-      return (
-        u.name.toLowerCase().includes(q) ||
-        (u.subtitle && u.subtitle.toLowerCase().includes(q)) ||
-        (u.aliases && u.aliases.some((a) => a.toLowerCase().includes(q)))
-      );
-    })
+    return ALL_UNITS.map((u) => ({
+      unit: u,
+      score: scoreUnitSearch(u, q),
+    }))
+      .filter((entry) => Number.isFinite(entry.score))
       .sort((a, b) => {
-        const aName = a.name.toLowerCase();
-        const bName = b.name.toLowerCase();
-        const aPrefix = aName.startsWith(q);
-        const bPrefix = bName.startsWith(q);
-        if (aPrefix && !bPrefix) return -1;
-        if (!aPrefix && bPrefix) return 1;
+        if (a.score !== b.score) return a.score - b.score;
 
-        const aOwned = ownedIds.has(a.id);
-        const bOwned = ownedIds.has(b.id);
+        const aOwned = ownedIds.has(a.unit.id);
+        const bOwned = ownedIds.has(b.unit.id);
         if (!aOwned && bOwned) return -1;
         if (aOwned && !bOwned) return 1;
 
-        return aName.localeCompare(bName);
+        return a.unit.name.localeCompare(b.unit.name);
       })
-      .slice(0, 12);
+      .slice(0, 12)
+      .map((entry) => entry.unit);
   }, [searchQuery, activeItems, ALL_UNITS, isReadOnly]);
 
   const handleClearAction = useCallback(async () => {

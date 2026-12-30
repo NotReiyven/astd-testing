@@ -38,9 +38,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    let body: any;
+    let body: { subject?: unknown; message?: unknown } | null = null;
     try {
-      body = await request.json();
+      body = (await request.json()) as { subject?: unknown; message?: unknown };
     } catch {
       return new Response(JSON.stringify({ error: "Invalid JSON body." }), {
         status: 400,
@@ -225,14 +225,15 @@ export async function POST(request: Request) {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     apiLogger.error({
       route: "/api/admin/notifyBreach",
       code: "ASTD-BRC-099",
       message: "Breach notification process failed catastrophically",
       error,
     });
-    return new Response(JSON.stringify({ error: error?.message || "Unknown error" }), {
+    const errMsg = error instanceof Error ? error.message : "Unknown error";
+    return new Response(JSON.stringify({ error: errMsg }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });

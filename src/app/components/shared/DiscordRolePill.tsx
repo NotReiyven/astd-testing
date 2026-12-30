@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { memo } from "react";
 
 export const STANDARD_ROLE_COLORS: Record<string, string> = {

@@ -176,9 +176,15 @@ export function pickDraftRelics(
 // MULTI-TIER WEIGHTED GENERATOR + LOWER-TIER ADDS SOLVER
 // ---------------------------------------------------------------------------
 
-const CLEAN_TAGS = new Set(["stable", "rising", "deflated", "collectible"]);
-const STRONG_TAGS = new Set(["rising", "deflated"]);
-const BAIT_TAGS = new Set(["manipulated", "inflated", "highballed"]);
+const CLEAN_TAGS = new Set([
+  "stable",
+  "rising",
+  "deflated",
+  "collectible",
+  "highballed",
+]);
+const STRONG_TAGS = new Set(["rising", "deflated", "highballed"]);
+const BAIT_TAGS = new Set(["manipulated", "inflated"]);
 const WEAK_TAGS = new Set(["dropping", "unstable", "lowballed", "black-marketed"]);
 const BAD_TAGS = new Set([...BAIT_TAGS, ...WEAK_TAGS]);
 
@@ -709,7 +715,7 @@ export function generateRoundScenario(
             q1,
             (u) =>
               (u.rarity ?? 10) <= g1Rarity - 3 &&
-              (statusOf(u) === "highballed" ||
+              (statusOf(u) === "lowballed" ||
                 statusOf(u) === "unstable" ||
                 statusOf(u) === "varies" ||
                 statusOf(u) === "stable"),

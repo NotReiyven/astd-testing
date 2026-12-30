@@ -48,7 +48,7 @@ export function safeGet<T>(key: string, defaultValue: T): T {
     const raw = backend.getItem(key);
     if (raw === null) return defaultValue;
     return JSON.parse(raw) as T;
-  } catch (e) {
+  } catch (_e) {
     // Corrupted JSON – log and fall back.
     // Import logger lazily to avoid circular deps.
     import('./logger').then(mod => {

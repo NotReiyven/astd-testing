@@ -19,23 +19,6 @@ import {
 import { triggerHaptic } from "../../../data/helpers";
 import { usePrefersReducedMotion } from "../../../lib/motionTokens";
 
-export const getInitials = (name?: string | null) => {
-  if (!name) return "UN";
-  const cleanName = name.trim();
-  if (!cleanName) return "UN";
-
-  const words = cleanName.split(/\s+/);
-  if (words.length > 1) {
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-
-  if (cleanName.length > 4) {
-    return cleanName.substring(0, 3).toUpperCase();
-  }
-
-  return cleanName.substring(0, 2).toUpperCase();
-};
-
 export function JargonWrap({
   title,
   tip,

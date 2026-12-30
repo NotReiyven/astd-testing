@@ -3,7 +3,7 @@
 // ================================================
 
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useToastStore } from "./useToastStore";
 import { useNotificationStore } from "./useNotificationStore";
@@ -46,7 +46,13 @@ interface AdInteractionState {
 
   postComment: (
     adId: string,
-    userProfile: any,
+    userProfile: {
+      id: string;
+      username: string;
+      avatar_url: string;
+      role: string;
+      discord_id?: string;
+    },
     content: string,
     parentId?: string | null,
     adOwnerId?: string | null
@@ -88,8 +94,23 @@ const containsPhishingOrLink = (text: string) => {
 
 let activeInteractionChannel: RealtimeChannel | null = null;
 let interactionToken = 0;
+let realtimeRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 const inFlightAdVotes = new Set<string>();
 const inFlightCommentVotes = new Set<string>();
+
+if (typeof window !== "undefined") {
+  window.addEventListener("supabase-project-restricted", () => {
+    if (realtimeRefreshTimer) {
+      clearTimeout(realtimeRefreshTimer);
+      realtimeRefreshTimer = null;
+    }
+    if (activeInteractionChannel) {
+      const prev = activeInteractionChannel;
+      activeInteractionChannel = null;
+      void supabase.removeChannel(prev);
+    }
+  });
+}
 
 const createWarningNotification = (message: string, userId?: string) => {
   void useNotificationStore.getState().createNotification({
@@ -145,10 +166,16 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
     }
 
     const fetchInteractions = async () => {
-      const { data: commentsData, error: commentsError } = await supabase
-        .from("ad_comments")
-        .select(
-          `
+      if (isSupabaseCircuitOpen()) {
+        set({ isLoading: false });
+        return;
+      }
+
+      const [commentsRes, adVotesRes] = await Promise.all([
+        supabase
+          .from("ad_comments")
+          .select(
+            `
           *,
           profiles!ad_comments_user_id_fkey(
             username,
@@ -157,9 +184,14 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
             discord_id
           )
         `
-        )
-        .eq("ad_id", adId)
-        .order("created_at", { ascending: true });
+          )
+          .eq("ad_id", adId)
+          .order("created_at", { ascending: true }),
+        supabase.from("ad_votes").select("*").eq("ad_id", adId),
+      ]);
+
+      const { data: commentsData, error: commentsError } = commentsRes;
+      const { data: adVotesData } = adVotesRes;
 
       if (commentsError) {
         logger.error("ASTD-ADS-010", "Failed to fetch ad comments", {
@@ -171,11 +203,6 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
       }
 
       const comments = (commentsData as AdComment[]) || [];
-
-      const { data: adVotesData } = await supabase
-        .from("ad_votes")
-        .select("*")
-        .eq("ad_id", adId);
 
       let adUp = 0;
       let adDown = 0;
@@ -246,9 +273,19 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
 
     await fetchInteractions();
 
-    if (currentToken !== interactionToken) {
+    if (currentToken !== interactionToken || isSupabaseCircuitOpen()) {
       return;
     }
+
+    const scheduleFetchInteractions = () => {
+      if (realtimeRefreshTimer) clearTimeout(realtimeRefreshTimer);
+      realtimeRefreshTimer = setTimeout(() => {
+        realtimeRefreshTimer = null;
+        if (currentToken === interactionToken && !isSupabaseCircuitOpen()) {
+          void fetchInteractions();
+        }
+      }, 250);
+    };
 
     try {
       const channelName = `ad-${adId}-interactions-${currentToken}`;
@@ -263,7 +300,7 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
             table: "ad_comments",
             filter: `ad_id=eq.${adId}`,
           },
-          fetchInteractions
+          scheduleFetchInteractions
         )
         .on(
           "postgres_changes",
@@ -273,7 +310,7 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
             table: "ad_votes",
             filter: `ad_id=eq.${adId}`,
           },
-          fetchInteractions
+          scheduleFetchInteractions
         )
         .on(
           "postgres_changes",
@@ -282,7 +319,17 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
             schema: "public",
             table: "comment_votes",
           },
-          fetchInteractions
+          (payload) => {
+            const newRec = payload.new as { comment_id?: string } | undefined;
+            const oldRec = payload.old as { comment_id?: string } | undefined;
+            const changedCommentId = newRec?.comment_id || oldRec?.comment_id;
+            if (
+              !changedCommentId ||
+              get().comments.some((c) => c.id === changedCommentId)
+            ) {
+              scheduleFetchInteractions();
+            }
+          }
         )
         .subscribe();
 
@@ -400,7 +447,7 @@ export const useAdInteractionStore = create<AdInteractionState>((set, get) => ({
         username: userProfile.username,
         avatar_url: userProfile.avatar_url,
         role: userProfile.role,
-        discord_id: userProfile.discord_id,
+        discord_id: userProfile.discord_id || "",
       },
     };
 

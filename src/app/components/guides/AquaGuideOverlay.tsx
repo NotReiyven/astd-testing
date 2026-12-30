@@ -1,160 +1,224 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, ChevronLeft, ArrowUpRight, Minus } from "lucide-react";
 import { GuideType } from "../../../hooks/useGuideSystem";
-import { triggerHaptic } from "../../../data/helpers";
+import { triggerHaptic, getUnitAssetUrl } from "../../../data/helpers";
 import { BRANDING } from "../../../data/constants";
-import { usePrefersReducedMotion } from "../../../lib/motionTokens";
+import { BrandLogo } from "../shared/BrandLogo";
+import {
+  usePrefersReducedMotion,
+  MOTION_EASING_ARRAY,
+} from "../../../lib/motionTokens";
 
 export type { GuideType };
 
-const AQUA_AVATAR_URL = BRANDING.GUIDE_AVATAR;
+type SpeakerId =
+  | "aqua"
+  | "wiz"
+  | "frieren"
+  | "revy"
+  | "ryuk"
+  | "goblin"
+  | "firezio";
 
-const IconClose = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    className={className}
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M4 4L12 12M12 4L4 12" />
-  </svg>
-);
+interface SpeakerMeta {
+  name: string;
+  tag: string;
+  avatar: string;
+  initials: string;
+  accent: string;
+}
 
-const IconChevronLeft = ({
-  className = "w-3.5 h-3.5",
-}: {
-  className?: string;
-}) => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    className={className}
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M10 12L6 8L10 4" />
-  </svg>
-);
-
-const IconChevronRight = ({
-  className = "w-3.5 h-3.5",
-}: {
-  className?: string;
-}) => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    className={className}
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M6 12L10 8L6 4" />
-  </svg>
-);
-
-const IconArrowUpRight = ({
-  className = "w-3.5 h-3.5",
-}: {
-  className?: string;
-}) => (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    className={className}
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M5 11L11 5M6 5H11V10" />
-  </svg>
-);
+const SPEAKERS: Record<SpeakerId, SpeakerMeta> = {
+  aqua: {
+    name: "Aqua",
+    tag: "Axis Guide",
+    avatar: BRANDING.GUIDE_AVATAR,
+    initials: "AQ",
+    accent: "#38bdf8",
+  },
+  wiz: {
+    name: "Wiz",
+    tag: "Shopkeeper",
+    avatar: getUnitAssetUrl("ice-witch") || "/units/ice-witch.webp",
+    initials: "WZ",
+    accent: "#c084fc",
+  },
+  frieren: {
+    name: "Frieren",
+    tag: "Time Mage",
+    avatar: getUnitAssetUrl("slayer-mage") || "/units/slayer-mage.webp",
+    initials: "FR",
+    accent: "#e2e8f0",
+  },
+  revy: {
+    name: "Revy",
+    tag: "Trade Board",
+    avatar: getUnitAssetUrl("two-hands") || "/units/two-hands.webp",
+    initials: "RV",
+    accent: "#f87171",
+  },
+  ryuk: {
+    name: "Ryuk",
+    tag: "Observer",
+    avatar: getUnitAssetUrl("death") || "/units/death.webp",
+    initials: "RK",
+    accent: "#fbbf24",
+  },
+  goblin: {
+    name: "Goblin Slayer",
+    tag: "Tag Check",
+    avatar: getUnitAssetUrl("beardcutter") || "/units/beardcutter.webp",
+    initials: "GS",
+    accent: "#a1a1aa",
+  },
+  firezio: {
+    name: "Fire Zio",
+    tag: "Site Dev",
+    avatar: BRANDING.MASCOT_AVATAR,
+    initials: "FZ",
+    accent: "#fb923c",
+  },
+};
 
 interface BanterOption {
   label: string;
+  speaker: SpeakerId;
   reply: string;
 }
 
 interface GuideStep {
+  speaker: SpeakerId;
   title: string;
   body: string;
   actionLabel?: string;
   actionChannel?: string;
   actionEvent?: string;
-  banter?: BanterOption[];
+  banter: BanterOption[];
 }
+
+// Distinct comic polygon clip-paths (true non-rectangular Persona shapes)
+const BUBBLE_POLY = "polygon(1.5% 5%, 99% 0%, 98% 93%, 2.5% 100%)";
+const BUST_POLY = "polygon(10% 0%, 100% 5%, 89% 100%, 0% 93%)";
+const SHARD_POLYS = [
+  "polygon(14px 0%, 100% 2%, calc(100% - 10px) 100%, 0% 94%)",
+  "polygon(10px 4%, 100% 0%, calc(100% - 14px) 96%, 0% 100%)",
+  "polygon(16px 0%, calc(100% - 4px) 6%, calc(100% - 12px) 100%, 2px 95%)",
+];
+const SHARD_TILTS = [
+  "-rotate-[1.6deg] mr-0",
+  "rotate-[1.1deg] mr-3",
+  "-rotate-[1.2deg] mr-1",
+];
+const NEXT_ARROW_POLY =
+  "polygon(0% 0%, 84% 0%, 100% 50%, 84% 100%, 0% 100%, 10% 50%)";
 
 const GUEST_STEPS: GuideStep[] = [
   {
-    title: "Market Tags & Traps",
-    body: "Listen up, you shut-in NEET! Don't just stare at big numbers like Kazuma staring at a tavern menu! Look at the status tags first. A 100k unit marked !!Dropping!! or !!Inflated!! is a total trap. Check the tag before you trade!",
-    actionLabel: "View Value List",
+    speaker: "aqua",
+    title: "Watch the Tags First!",
+    body: "Listen up, Kazuma! Okay, fine, whoever you are! Don't stare at a big value number and hit Accept right away. Always check the tag, Rarity, and Liquidity first. A pricey unit marked !!Dropping!! or !!Inflated!! is a total trap!",
+    actionLabel: "Value List",
     actionChannel: "value-list",
     banter: [
       {
-        label: '"What does Inflated mean?"',
+        label: "What's Liquidity?",
+        speaker: "wiz",
         reply:
-          "Aha! Glad you asked! !!Inflated!! means greedy hoarders pumped the price way past what normal players want to pay. When they dump their stock, that price crashes hard!",
+          "Oh, I know this! ^^High Liquidity^^ sells fast like... well, unlike my magic shop! Low Liquidity waits around for one very patient buyer.",
       },
       {
-        label: '"Didn\'t you get scammed buying a pebble?"',
+        label: "Axel rock scam?",
+        speaker: "aqua",
         reply:
-          "!!WAAAAAH!! That merchant in Axel swore it was a holy relic! How was I supposed to know it had zero demand?! That is WHY I am teaching you to check tags first!",
+          "!!WAAAAAH!! That merchant swore it was a blessed dragon stone! Zero demand, totally !!Inflated!! That's why I check tags now, okay?!",
+      },
+      {
+        label: "OBT vs UNOB?",
+        speaker: "goblin",
+        reply:
+          "^^OBT^^ means still obtainable. !!UNOB!! means gone. Trading only. Always check.",
       },
     ],
   },
   {
-    title: "The Magical Translator",
-    body: "Don't search for every single unit by hand like a peasant! Open the Calculator and click the ^^Wand^^ button (or press ^^Ctrl+V^^ anywhere) to paste messy Discord trade text. It builds the whole offer for you automatically!",
-    actionLabel: "Open Calculator",
+    speaker: "aqua",
+    title: "Let the Analyzer Count",
+    body: "Tap any unit card to toss it into **You Give** or **You Get**. The verdict bar at the top tells you right away if it's fair, a win, or an overpay. Way better than counting Eris coins on your fingers!",
+    actionLabel: "Open Analyzer",
     actionEvent: "open-analyzer",
     banter: [
       {
-        label: '"Wait, did you code that yourself?"',
+        label: "Smart Parser?",
+        speaker: "firezio",
         reply:
-          "Well, I blessed the servers with Sacred Create Water! Okay fine, Fire Zio fixed the math after my water shorted out the rack, but the divine inspiration was all mine!",
+          "She splashed water on my keyboard. Hit the ^^Wand^^ button inside the Analyzer and paste messy Discord text. It fills both sides for you.",
       },
       {
-        label: '"What if they offer 8 tiny units?"',
+        label: "ST Flip / LT Hold?",
+        speaker: "aqua",
         reply:
-          "Hmph! That is called downgrading into trash! Never trade one S-Tier god unit for eight benchwarmers nobody wants unless they give you a big ^^Overpay^^!",
-      },
-    ],
-  },
-  {
-    title: "Short-Term vs. Long-Term",
-    body: "Inside the Calculator, check the ^^Short-Term^^ and ^^Long-Term^^ scores. Short-Term tells you if you can flip it fast today. Long-Term tells you if it will age like my favorite expensive bubbly wine! Watch out for !!Low Liquidity!! traps!",
-    actionLabel: "Open Calculator",
-    actionEvent: "open-analyzer",
-    banter: [
-      {
-        label: '"Eris said her calculator is better."',
-        reply:
-          "!!WHAT?!!! Do not listen to that chest-padding impostor goddess! Eris pads her trade numbers just like she pads her armor! Stick with Lady Aqua!",
+          "Tucked away so things stay clean! Unlike Eris, we don't pad numbers! Toggle them back on inside Analyzer Display Settings anytime.",
       },
       {
-        label: '"Why are Capsules rated so high?"',
+        label: "8 smalls for 1 big?",
+        speaker: "ryuk",
         reply:
-          "Because everyone takes ^^Capsules^^ like cold hard Eris coins! You can trade them away in five minutes instead of waiting three weeks for a collector!",
+          "Heh, humans love shiny piles. Without a juicy ^^overpay^^, trading one S-tier unit for eight slow benchwarmers is swapping an apple for crumbs.",
       },
     ],
   },
   {
-    title: "Academy & Mock Trades",
-    body: "Want to test your trade instincts without risking your actual inventory? Head over to the ^^Academy^^ to play Mock Trades and earn your certification! And don't come crying to me for a Resurrection spell if you skip training!",
-    actionLabel: "Go to Academy",
-    actionChannel: "tutorial",
+    speaker: "frieren",
+    title: "Read History First",
+    body: "Open any unit card and tap **History**. The ^^Quick Read^^ bar sums up whether it rose, dipped, or held flat, plus its Peak and Low. Even ten years in a market means nothing if you skip the chart.",
+    actionLabel: "Value List",
+    actionChannel: "value-list",
     banter: [
       {
-        label: '"Thanks Lady Aqua, you actually helped!"',
+        label: "Owner's Choice?",
+        speaker: "aqua",
         reply:
-          "Hehehe, say it louder so Kazuma can hear! As reward for your devotion, I officially bless your future trades with ^^massive overpays^^! Go make the Axis Order proud!",
+          "Too few copies exist for one fixed price! ^^O/C^^ means the holder picks the price. Basically me refusing to trade my vintage bubbly!",
+      },
+      {
+        label: "Rarity scale?",
+        speaker: "goblin",
+        reply:
+          "0 to 20. Higher means fewer copies exist. 18 to 20 is genuinely scarce.",
+      },
+      {
+        label: "Hold rising units?",
+        speaker: "frieren",
+        reply:
+          "Not forever. Hype fades quickly. Check if it looks ^^steady^^ or spiked overnight, and tap **Find Ads** for real offers.",
+      },
+    ],
+  },
+  {
+    speaker: "revy",
+    title: "Trading Ads & Tags",
+    body: "Ready to deal? Hit the Trading Board. Build ads straight inside **Post Ad**, slap ^^P^^, ^^M^^, or ^^R^^ on copies so nobody gets burned, and filter by **Offering** or **Looking For**.",
+    actionLabel: "Trading Ads",
+    actionChannel: "trading-ads",
+    banter: [
+      {
+        label: "P / M / R tags?",
+        speaker: "revy",
+        reply:
+          "^^P^^ is Pure Lv. 1. ^^M^^ is Max level. ^^R^^ is Random mid-level. Tag it right so nobody wastes time canceling in trade window.",
+      },
+      {
+        label: "Search by anime?",
+        speaker: "aqua",
+        reply:
+          "Yep! Even if you butcher the spelling like Kazuma reading a quest board, anime names and nicknames work on both lists!",
+      },
+      {
+        label: "Need an account?",
+        speaker: "wiz",
+        reply:
+          "Nope! Browse values and use the Analyzer as a guest. Discord sign-in unlocks ads, your Vault, Wishlist, and Trade Journal.",
       },
     ],
   },
@@ -162,29 +226,73 @@ const GUEST_STEPS: GuideStep[] = [
 
 const AUTH_STEPS: GuideStep[] = [
   {
-    title: "Your Vault & Wishlist",
-    body: "Ooh, look who logged in! Head over to ^^My Inventory^^ to track your units and net worth. You can also pin high-value units in the calculator so you never clear them by mistake!",
-    actionLabel: "Open My Inventory",
+    speaker: "aqua",
+    title: "Vault & Trade Finder",
+    body: "Ooh, look who signed in! Track your units in **My Vault**, then pop open ^^Trade Finder^^ whenever you want realistic upgrade, even swap, or split ideas built from your unlocked stock.",
+    actionLabel: "My Vault",
     actionChannel: "inventory",
     banter: [
       {
-        label: '"Can people steal my units here?"',
+        label: "Why lock units?",
+        speaker: "goblin",
         reply:
-          "Of course not, silly! This tracks your portfolio and wishlist so other traders can see what you own and what adds you want!",
+          "Keeps them safe. Locked units are skipped by clears, Showcases, and Trade Finder.",
+      },
+      {
+        label: "Wishlist perks?",
+        speaker: "wiz",
+        reply:
+          "Star units you want! Trade Finder prioritizes them, and the Recap flags whenever their price or tag changes.",
+      },
+      {
+        label: "Safe from theft?",
+        speaker: "aqua",
+        reply:
+          "!!NO!! It only tracks what you list, not your Roblox account! I lost Kazuma's money once, okay twice, but your units are safe!",
       },
     ],
   },
   {
-    title: "Post Live Trading Ads",
-    body: "Hit ^^Create Ad^^ on the Trading Board to post your offer to the live feed! Your past ads are saved in your Profile where you can keep them public, make them private, or delete them anytime.",
-    actionLabel: "Go to Trading Board",
+    speaker: "revy",
+    title: "Post Clean Ads",
+    body: "Click **Post Ad** to pick units directly or pull from your Vault. Add ^^P / M / R^^ level tags, and clear old listings once they close so your slots stay free.",
+    actionLabel: "Trading Ads",
     actionChannel: "trading-ads",
+    banter: [
+      {
+        label: "Ad limit?",
+        speaker: "revy",
+        reply:
+          "3 live ads at a time for regular accounts. Clear the dead ones and you're good.",
+      },
+      {
+        label: "Best format?",
+        speaker: "firezio",
+        reply:
+          "**Specific Trade** when you know what you want, **Taking Offers** when flexible, and **Vault Showcase** for your top 10 unlocked units.",
+      },
+    ],
   },
   {
-    title: "Trader Profile & Rep",
-    body: "Your profile tracks your public reputation and wishlist. Trade fairly so people vouch for you. If you act like a scammer, I will personally exile you! ^^Praise Aqua!^^",
-    actionLabel: "View My Profile",
+    speaker: "frieren",
+    title: "Log Every Flip",
+    body: "Hit the scroll button in the Analyzer to save trades into your **Profile Journal**. Mark outcomes Win, Fair, or Loss and keep short notes. Memory fades faster than people think.",
+    actionLabel: "My Profile",
     actionChannel: "profile",
+    banter: [
+      {
+        label: "Is it private?",
+        speaker: "aqua",
+        reply:
+          "Starts private! Flip it public inside your Profile when you want to flex your best flips!",
+      },
+      {
+        label: "Syncs on phone?",
+        speaker: "firezio",
+        reply:
+          "Yes. Vault, Wishlist, loadouts, slang notes, and Journal follow your Discord account on every device.",
+      },
+    ],
   },
 ];
 
@@ -204,39 +312,41 @@ export function AquaGuideOverlay({
   const [displayedText, setDisplayedText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [boxShake, setBoxShake] = useState(false);
   const [activeBanterIdx, setActiveBanterIdx] = useState<number | null>(null);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   const reducedMotion = usePrefersReducedMotion();
 
   const fullTextRef = useRef("");
   const typingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const startTypewriter = (text: string) => {
-    fullTextRef.current = text;
-    if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
+  const startTypewriter = useCallback(
+    (text: string) => {
+      fullTextRef.current = text;
+      if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
 
-    if (reducedMotion) {
-      setDisplayedText(text);
-      setIsTyping(false);
-      setBoxShake(false);
-      return;
-    }
-
-    setDisplayedText("");
-    setIsTyping(true);
-    setBoxShake(true);
-    setTimeout(() => setBoxShake(false), 380);
-
-    let i = 0;
-    typingIntervalRef.current = setInterval(() => {
-      setDisplayedText(text.substring(0, i + 1));
-      i++;
-      if (i >= text.length) {
-        if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
+      if (reducedMotion) {
+        setDisplayedText(text);
         setIsTyping(false);
+        return;
       }
-    }, 18);
-  };
+
+      setDisplayedText("");
+      setIsTyping(true);
+
+      let i = 0;
+      typingIntervalRef.current = setInterval(() => {
+        i += 2;
+        if (i >= text.length) {
+          setDisplayedText(text);
+          if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
+          setIsTyping(false);
+        } else {
+          setDisplayedText(text.substring(0, i));
+        }
+      }, 15);
+    },
+    [reducedMotion]
+  );
 
   useEffect(() => {
     setIsMinimized(false);
@@ -258,7 +368,7 @@ export function AquaGuideOverlay({
     return () => {
       if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
     };
-  }, [guideState.type, guideState.step, activeBanterIdx]);
+  }, [guideState.type, guideState.step, activeBanterIdx, startTypewriter]);
 
   useEffect(() => {
     if (!guideState.type || guideState.step === 0) return;
@@ -283,8 +393,14 @@ export function AquaGuideOverlay({
   const totalSteps = steps.length;
   const isLastStep = guideState.step >= totalSteps;
 
-  const handleSkipTyping = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const activeSpeakerId: SpeakerId =
+    activeBanterIdx !== null && currentStepData.banter?.[activeBanterIdx]
+      ? currentStepData.banter[activeBanterIdx].speaker
+      : currentStepData.speaker;
+  const speaker = SPEAKERS[activeSpeakerId];
+  const isCameo = activeSpeakerId !== "aqua";
+
+  const handleSkipTyping = () => {
     if (isTyping) {
       if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
       setDisplayedText(fullTextRef.current);
@@ -323,289 +439,412 @@ export function AquaGuideOverlay({
   };
 
   const renderDialogue = (text?: string) => {
-    const parts = (text || "").split(
-      /(!!.*?!!|\^\^.*?\^\^|\*\*.*?\*\*|\*.*?\*)/g
-    );
+    const parts = (text || "").split(/(!!.*?!!|\^\^.*?\^\^|\*\*.*?\*\*)/g);
     return parts.map((part, idx) => {
       if (part.startsWith("!!") && part.endsWith("!!")) {
         return (
-          <strong
-            key={idx}
-            className={`text-destructive font-semibold tracking-wide ${
-              reducedMotion ? "" : "animate-text-shake"
-            }`}
-          >
+          <strong key={idx} className="text-destructive font-black italic">
             {part.slice(2, -2)}
           </strong>
         );
       }
       if (part.startsWith("^^") && part.endsWith("^^")) {
         return (
-          <strong key={idx} className="text-warning font-semibold tracking-wide">
+          <strong key={idx} className="text-[#fbbf24] font-black">
             {part.slice(2, -2)}
           </strong>
         );
       }
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
-          <strong
-            key={idx}
-            className="text-foreground font-black tracking-wide"
-          >
+          <strong key={idx} className="text-foreground font-black">
             {part.slice(2, -2)}
           </strong>
-        );
-      }
-      if (part.startsWith("*") && part.endsWith("*")) {
-        return (
-          <em key={idx} className="text-foreground/80 font-bold not-italic">
-            {part.slice(1, -1)}
-          </em>
         );
       }
       return <span key={idx}>{part}</span>;
     });
   };
 
-  const mobilePosClass = isAnalyzerOpen ? "bottom-[100px]" : "bottom-[90px]";
+  const renderPortrait = (id: SpeakerId, className: string) => {
+    const meta = SPEAKERS[id];
+    if (failedAvatars[id]) {
+      return (
+        <span className="w-full h-full flex items-center justify-center font-mono text-xs font-black text-foreground">
+          {meta.initials}
+        </span>
+      );
+    }
+    return (
+      <img
+        src={meta.avatar}
+        alt={meta.name}
+        onError={() => setFailedAvatars((prev) => ({ ...prev, [id]: true }))}
+        className={className}
+      />
+    );
+  };
+
+  const mobilePosClass = isAnalyzerOpen ? "bottom-[96px]" : "bottom-[86px]";
 
   return (
-    <>
-      <style>{`
-        @keyframes textShake {
-          0%, 100% { transform: translateX(0); }
-          25% { transform: translateX(-1px) translateY(-1px); }
-          50% { transform: translateX(1px) translateY(1px); }
-          75% { transform: translateX(-1px) translateY(1px); }
-        }
-        .animate-text-shake { display: inline-block; animation: textShake 0.15s infinite; }
-
-        @keyframes boxShake {
-          0%, 100% { transform: translateX(0); }
-          20% { transform: translateX(-4px); }
-          40% { transform: translateX(4px); }
-          60% { transform: translateX(-4px); }
-          80% { transform: translateX(4px); }
-        }
-        .animate-box-shake { animation: boxShake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
-      `}</style>
-
-      <aside
-        aria-label="Aqua Companion Guide"
-        className={`fixed ${mobilePosClass} md:bottom-6 right-3 md:right-6 xl:right-[var(--aqua-right-xl,24px)] z-[100010] max-w-[420px] w-[calc(100vw-24px)] md:w-[420px] transition-[right,transform,opacity] duration-200 ease-out animate-slide-up pointer-events-auto font-sans`}
-        style={
-          isAnalyzerOpen
-            ? ({
-                "--aqua-right-xl": "calc(var(--analyzer-width, 360px) + 24px)",
-              } as React.CSSProperties)
-            : undefined
-        }
-      >
+    <aside
+      aria-label="Character Quick Tour"
+      className={`fixed ${mobilePosClass} md:bottom-6 right-3 md:right-6 xl:right-[var(--aqua-right-xl,24px)] z-[100010] w-[calc(100vw-24px)] sm:w-[465px] max-w-[465px] transition-[right] duration-200 pointer-events-none font-sans`}
+      style={
+        isAnalyzerOpen
+          ? ({
+              "--aqua-right-xl": "calc(var(--analyzer-width, 360px) + 24px)",
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <AnimatePresence mode="wait">
         {isMinimized ? (
-          <div className="bg-card border border-border-strong p-3 rounded-[10px] flex items-center justify-between shadow-2xl">
-            <div className="flex items-center gap-3">
-              <div className="relative w-9 h-9 rounded-full border border-border overflow-hidden bg-popover shadow-sm shrink-0">
-                <img
-                  src={AQUA_AVATAR_URL}
-                  alt="Aqua"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[12px] font-bold text-foreground leading-none">
-                  Goddess Aqua
-                </span>
-                <span className="text-[10px] text-muted-foreground mt-0.5">
-                  Step {guideState.step} of {totalSteps}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setIsMinimized(false)}
-                className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-bold rounded-[4px] transition-colors cursor-pointer"
-              >
-                Expand
-              </button>
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-[4px] transition-colors cursor-pointer"
-                title="Close Tour"
-              >
-                <IconClose className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div
-            className={`bg-card border border-border-strong rounded-[12px] shadow-2xl flex flex-col relative overflow-hidden ${
-              boxShake && !reducedMotion ? "animate-box-shake ring-1 ring-primary" : ""
-            }`}
-            onClick={handleSkipTyping}
+          <motion.div
+            key="guide-minimized"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={{ duration: 0.14 }}
+            className="pointer-events-auto flex items-center justify-end gap-3"
           >
-            {/* Header */}
-            <div className="px-4 py-3 bg-popover border-b border-border flex items-center justify-between relative z-20">
-              <div className="flex items-center gap-3">
-                <div className="relative w-10 h-10 rounded-full border border-border overflow-hidden bg-popover shadow-sm shrink-0">
-                  <img
-                    src={AQUA_AVATAR_URL}
-                    alt="Aqua"
-                    className="w-full h-full object-cover object-top"
-                  />
-                  <span className="w-2.5 h-2.5 bg-success border border-popover rounded-full absolute bottom-0 right-0 z-10" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[13px] font-black text-foreground leading-tight">
-                    Goddess Aqua
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">
-                    Step {guideState.step} of {totalSteps}
-                  </span>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setIsMinimized(false);
+              }}
+              className="relative flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 bg-foreground text-background cursor-pointer hover:-translate-y-0.5 transition-transform shadow-[4px_4px_0_rgba(0,0,0,0.85)]"
+              style={{
+                clipPath:
+                  "polygon(10px 0%, 100% 3%, calc(100% - 10px) 100%, 0% 96%)",
+              }}
+            >
+              <span
+                className="relative w-8 h-8 bg-muted overflow-hidden shrink-0"
+                style={{ clipPath: BUST_POLY }}
+              >
+                {renderPortrait(
+                  activeSpeakerId,
+                  "w-full h-full object-cover object-top"
+                )}
+              </span>
+              <span className="flex flex-col text-left leading-none">
+                <span className="text-[11.5px] font-black italic uppercase tracking-tight">
+                  {speaker.name}
+                </span>
+                <span className="font-mono text-[9px] opacity-75 mt-0.5">
+                  {guideState.step}/{totalSteps} · Resume
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="End Tour"
+              className="game-diamond w-7 h-7 bg-[#b91c1c] hover:bg-[#dc2626] border border-[#fca5a5]/70 text-white flex items-center justify-center shrink-0 cursor-pointer shadow-lg"
+            >
+              <X className="w-3.5 h-3.5 game-undiamond" />
+            </button>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="guide-expanded"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            transition={{
+              duration: reducedMotion ? 0.01 : 0.18,
+              ease: MOTION_EASING_ARRAY.easeOut,
+            }}
+            className="flex flex-col gap-2 pointer-events-none"
+          >
+            {/* 1. DEDICATED TOP ROW: Cut-out Portrait + Name Ribbon + Spaced Controls (ZERO text overlap!) */}
+            <div className="flex items-end justify-between gap-2 px-1 pointer-events-auto">
+              <div className="flex items-end gap-2 min-w-0">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeSpeakerId}
+                    initial={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: 8, rotate: -10, scale: 0.9 }
+                    }
+                    animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }}
+                    exit={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: 4, rotate: 5, scale: 0.92 }
+                    }
+                    transition={{
+                      duration: 0.18,
+                      ease: MOTION_EASING_ARRAY.easeOut,
+                    }}
+                    className="relative shrink-0 drop-shadow-[4px_5px_0_rgba(0,0,0,0.88)]"
+                  >
+                    {/* Speaker-colored comic cutout frame */}
+                    <div
+                      className="p-[4px]"
+                      style={{
+                        backgroundColor: speaker.accent,
+                        clipPath: BUST_POLY,
+                      }}
+                    >
+                      <div
+                        className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] bg-card overflow-hidden"
+                        style={{ clipPath: BUST_POLY }}
+                      >
+                        {renderPortrait(
+                          activeSpeakerId,
+                          "w-full h-full object-cover object-top"
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="flex flex-col items-start gap-1.5 pb-1 min-w-0">
+                  {/* Skewed Nameplate */}
+                  <motion.div
+                    key={`name-${activeSpeakerId}`}
+                    initial={reducedMotion ? false : { x: -6, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ duration: 0.14 }}
+                    className="bg-foreground text-background px-4 py-1.5 shadow-[4px_4px_0_rgba(0,0,0,0.9)]"
+                    style={{
+                      clipPath:
+                        "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
+                    }}
+                  >
+                    <div className="flex items-center gap-2 leading-none whitespace-nowrap">
+                      <span
+                        className="w-2.5 h-2.5 rotate-45 shrink-0"
+                        style={{ backgroundColor: speaker.accent }}
+                      />
+                      <span className="text-[15px] sm:text-[16px] font-black italic uppercase tracking-tight">
+                        {speaker.name}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-wider opacity-75">
+                        {isCameo ? `Cameo` : speaker.tag}
+                      </span>
+                    </div>
+                  </motion.div>
+
+                  {/* Step Diamonds */}
+                  <div
+                    className="flex items-center gap-2 pl-2"
+                    aria-label={`Step ${guideState.step} of ${totalSteps}`}
+                  >
+                    {Array.from({ length: totalSteps }).map((_, i) => (
+                      <span
+                        key={i}
+                        className={`w-2.5 h-2.5 rotate-45 border-2 transition-colors ${
+                          i + 1 === guideState.step
+                            ? "bg-foreground border-foreground"
+                            : i + 1 < guideState.step
+                            ? "bg-foreground/50 border-foreground/50"
+                            : "bg-black/70 border-foreground/45"
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
+              {/* Generously Spaced Controls */}
+              <div className="flex items-center gap-3.5 pb-2 pr-1 shrink-0">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    triggerHaptic("light");
                     setIsMinimized(true);
                   }}
-                  className="px-2 py-1 text-[11px] font-mono text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-muted transition-colors cursor-pointer"
+                  title="Minimize"
+                  aria-label="Minimize tour"
+                  className="p-skew w-8 h-8 bg-card hover:bg-foreground hover:text-background border-2 border-foreground/80 hover:border-foreground text-foreground flex items-center justify-center cursor-pointer transition-colors shadow-[3px_3px_0_rgba(0,0,0,0.85)]"
                 >
-                  Hide
+                  <Minus className="w-4 h-4 p-unskew" />
                 </button>
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-[4px] transition-colors cursor-pointer"
                   title="End Tour"
+                  aria-label="End Tour"
+                  className="game-diamond w-8 h-8 bg-[#b91c1c] hover:bg-[#dc2626] border-2 border-[#fca5a5]/85 text-white flex items-center justify-center cursor-pointer shadow-[3px_3px_0_rgba(0,0,0,0.85)] active:scale-90 transition-transform"
                 >
-                  <IconClose className="w-4 h-4" />
+                  <X className="w-4 h-4 game-undiamond" />
                 </button>
               </div>
             </div>
 
-            {/* Step Progress Line */}
-            <div className="h-[2px] w-full bg-muted relative z-20">
+            {/* 2. NON-RECTANGULAR TRAPEZOID SPEECH BUBBLE with Comic Tail */}
+            <div className="relative pointer-events-auto">
+              {/* Comic pointer tail connecting straight up to the portrait */}
               <div
-                className="h-full bg-foreground transition-[width] duration-300 ease-out"
+                aria-hidden="true"
+                className="absolute -top-3.5 left-9 w-8 h-5 z-20 pointer-events-none"
                 style={{
-                  width: `${totalSteps > 0 ? Math.min(100, (guideState.step / totalSteps) * 100) : 0}%`,
+                  backgroundColor: speaker.accent,
+                  clipPath: "polygon(25% 0%, 100% 100%, 0% 100%)",
                 }}
               />
+              <div
+                aria-hidden="true"
+                className="absolute -top-[7px] left-[40px] w-5 h-3.5 z-30 bg-[#0b0b0d] pointer-events-none"
+                style={{
+                  clipPath: "polygon(25% 0%, 100% 100%, 0% 100%)",
+                }}
+              />
+
+              {/* Outer Comic Shadow + Thick Bordered Polygon */}
+              <div className="drop-shadow-[6px_7px_0_rgba(0,0,0,0.95)]">
+                <div
+                  className="p-[4px] transition-colors duration-200"
+                  style={{
+                    backgroundColor: speaker.accent,
+                    clipPath: BUBBLE_POLY,
+                  }}
+                  onClick={handleSkipTyping}
+                >
+                  <div
+                    className="relative bg-[#0b0b0d] px-7 sm:px-8 pt-6 pb-6 overflow-hidden"
+                    style={{ clipPath: BUBBLE_POLY }}
+                  >
+                    <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-36 h-36 text-white/[0.05] -rotate-[18deg]" />
+
+                    <div className="relative z-10 flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-[16px] sm:text-[17px] font-black italic uppercase tracking-tight text-white leading-tight">
+                          {currentStepData.title}
+                        </h4>
+                        {activeBanterIdx !== null && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              triggerHaptic("light");
+                              setActiveBanterIdx(null);
+                            }}
+                            className="font-mono text-[10.5px] font-black uppercase tracking-wider text-white/85 hover:text-white underline underline-offset-2 shrink-0 cursor-pointer"
+                          >
+                            Back
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="text-[14px] sm:text-[14.5px] text-white/95 leading-[1.6] min-h-[64px]">
+                        {renderDialogue(displayedText)}
+                        {isTyping && (
+                          <span
+                            className="inline-block w-2 h-4 ml-1 align-middle"
+                            style={{ backgroundColor: speaker.accent }}
+                          />
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Content Body */}
-            <div className="p-4 md:p-5 flex flex-col gap-3 bg-card relative z-10">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[14px] font-black text-foreground tracking-tight">
-                    {currentStepData.title}
-                  </h4>
-                  {activeBanterIdx !== null && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveBanterIdx(null);
+            {/* 3. FREE-FLOATING JAGGED COMIC CHOICE SHARDS (OUTSIDE the bubble!) */}
+            <div className="flex flex-col items-end gap-2 px-1 pt-1 pointer-events-auto">
+              {currentStepData.banter.map((b, idx) => {
+                const isSelected = activeBanterIdx === idx;
+                const cameoMeta = SPEAKERS[b.speaker];
+                const poly = SHARD_POLYS[idx % SHARD_POLYS.length];
+                const tilt = SHARD_TILTS[idx % SHARD_TILTS.length];
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic("light");
+                      setActiveBanterIdx(isSelected ? null : idx);
+                    }}
+                    className={`group w-fit max-w-[96%] transition-transform duration-150 hover:scale-[1.03] hover:rotate-0 active:scale-95 cursor-pointer drop-shadow-[4px_4px_0_rgba(0,0,0,0.95)] ${tilt}`}
+                  >
+                    <div
+                      className="p-[2.5px]"
+                      style={{
+                        backgroundColor: isSelected
+                          ? "#ffffff"
+                          : cameoMeta.accent,
+                        clipPath: poly,
                       }}
-                      className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
                     >
-                      Back to tip
-                    </button>
-                  )}
-                </div>
-                <p className="text-[13px] text-muted-foreground leading-relaxed font-medium pt-0.5 min-h-[60px]">
-                  {renderDialogue(displayedText)}
-                  {isTyping && (
-                    <span className="inline-block w-1.5 h-3.5 bg-foreground ml-1 align-middle" />
-                  )}
-                </p>
-              </div>
-
-              {/* Interactive Banter Replies */}
-              {!isTyping &&
-                currentStepData.banter &&
-                currentStepData.banter.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {currentStepData.banter.map((b, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          triggerHaptic("light");
-                          setActiveBanterIdx(
-                            activeBanterIdx === idx ? null : idx
-                          );
-                        }}
-                        className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold border transition-colors cursor-pointer ${
-                          activeBanterIdx === idx
-                            ? "bg-primary/15 border-primary text-foreground"
-                            : "bg-muted border-border text-muted-foreground hover:text-foreground hover:bg-popover"
+                      <div
+                        className={`px-5 py-2 flex items-center gap-2.5 transition-colors ${
+                          isSelected
+                            ? "bg-white text-black"
+                            : "bg-[#111114] text-white group-hover:bg-white group-hover:text-black"
                         }`}
+                        style={{ clipPath: poly }}
                       >
-                        {b.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-              {/* Quick Action Button */}
-              <div className="w-full mt-0.5">
-                {currentStepData.actionLabel && !isTyping && (
-                  <button
-                    type="button"
-                    onClick={handleAction}
-                    className="w-full py-2.5 px-3 rounded-[6px] bg-muted hover:bg-popover border border-border text-foreground text-[11px] font-bold uppercase tracking-wider flex items-center justify-between transition-colors cursor-pointer shadow-sm"
-                  >
-                    <span>{currentStepData.actionLabel}</span>
-                    <IconArrowUpRight className="w-3.5 h-3.5 text-primary" />
+                        <span
+                          className="relative w-6 h-6 rounded-full overflow-hidden shrink-0 border border-white/25 bg-muted"
+                          aria-hidden="true"
+                        >
+                          {renderPortrait(
+                            b.speaker,
+                            "w-full h-full object-cover object-top"
+                          )}
+                        </span>
+                        <span className="text-[12.5px] sm:text-[13px] font-black italic tracking-tight whitespace-nowrap">
+                          {b.label}
+                        </span>
+                        <span className="font-mono text-[11px] font-black opacity-75">
+                          {isSelected ? "×" : "▸"}
+                        </span>
+                      </div>
+                    </div>
                   </button>
-                )}
-                {isTyping && (
-                  <span className="text-[11px] font-mono text-muted-foreground flex items-center cursor-pointer h-[34px]">
-                    Click card to finish text
-                  </span>
-                )}
-              </div>
+                );
+              })}
+            </div>
 
-              {/* Navigation Controls */}
-              <div className="flex items-center justify-between pt-3 border-t border-border mt-1">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    disabled={guideState.step <= 1}
-                    className="px-2.5 py-1.5 rounded-[5px] text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer flex items-center gap-1"
-                  >
-                    <IconChevronLeft className="w-3.5 h-3.5" /> Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDismiss}
-                    className="px-2 py-1.5 rounded-[5px] text-[11px] font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    Skip tour
-                  </button>
-                </div>
+            {/* 4. FLOATING NAVIGATION & CHEVRON BLADE */}
+            <div className="flex items-center justify-end gap-2.5 px-1 pt-1 pointer-events-auto">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={guideState.step <= 1}
+                aria-label="Previous step"
+                className="p-skew w-9 h-9 bg-[#111114] border-2 border-foreground/80 text-white hover:bg-white hover:text-black disabled:opacity-25 cursor-pointer shadow-[3px_3px_0_rgba(0,0,0,0.9)] flex items-center justify-center"
+              >
+                <span className="p-unskew flex items-center">
+                  <ChevronLeft className="w-4 h-4" />
+                </span>
+              </button>
 
+              {currentStepData.actionLabel && (
                 <button
                   type="button"
-                  onClick={handleNext}
-                  className="px-4 py-1.5 rounded-[5px] bg-primary text-primary-foreground hover:brightness-110 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer active:scale-95"
+                  onClick={handleAction}
+                  className="p-skew px-4 py-2 bg-[#111114] hover:bg-white hover:text-black border-2 border-foreground/80 text-white text-[11.5px] font-black italic uppercase tracking-wider cursor-pointer transition-colors shadow-[3px_3px_0_rgba(0,0,0,0.9)]"
                 >
-                  <span>{isLastStep ? "Finish" : "Next"}</span>
-                  <IconChevronRight className="w-3.5 h-3.5" />
+                  <span className="p-unskew flex items-center gap-1.5 whitespace-nowrap">
+                    <span>{currentStepData.actionLabel}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
                 </button>
-              </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleNext}
+                className="pl-6 pr-8 py-2 bg-white hover:bg-[#fbbf24] text-black text-[12.5px] font-black italic uppercase tracking-wider cursor-pointer transition-colors drop-shadow-[4px_4px_0_rgba(0,0,0,0.95)] active:scale-95"
+                style={{ clipPath: NEXT_ARROW_POLY }}
+              >
+                {isLastStep ? "Finish" : "Next"}
+              </button>
             </div>
-          </div>
+          </motion.div>
         )}
-      </aside>
-    </>
+      </AnimatePresence>
+    </aside>
   );
 }

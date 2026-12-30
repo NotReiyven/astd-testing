@@ -50,7 +50,10 @@ export function useAdCooldown() {
 
     const refresh = async () => {
       try {
-        const queue: any[] = (await getIdb("astd_offline_ads")) || [];
+        const queue =
+          ((await getIdb("astd_offline_ads")) as Array<{
+            user_id?: string;
+          }> | null) || [];
         if (cancelled) return;
         const count = Array.isArray(queue)
           ? queue.filter(

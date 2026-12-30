@@ -22,6 +22,7 @@ import { TopBar } from "./components/layout/TopBar";
 import { SyncBanner } from "./components/layout/SyncBanner";
 import { SecurityBanner } from "./components/layout/SecurityBanner";
 import { WelcomeModal } from "./components/WelcomeModal";
+import { MarketUpdateRecapModal } from "./components/MarketUpdateRecapModal";
 import { ExternalLinkModal } from "./components/layout/ExternalLinkModal";
 import { SplashScreen } from "./components/layout/SplashScreen";
 import { AdComposerModal } from "./components/layout/AdComposerModal";
@@ -290,7 +291,7 @@ export default function App() {
       if (location.pathname === "/" || location.pathname === "") {
         const target =
           bootChannel === "last-used"
-            ? localStorage.getItem("astd_last_route") || "/home"
+            ? localStorage.getItem("astd_last_route") || "/value-list"
             : `/${bootChannel}`;
         navigate(target, { replace: true });
       }
@@ -399,13 +400,15 @@ export default function App() {
   const [banReason, setBanReason] = useState<string>(
     "Violation of Terms of Service."
   );
+  const profileId = profile?.id ?? null;
+  const profileRole = profile?.role ?? null;
   useEffect(() => {
-    if (profile?.role === "banned") {
+    if (profileId && profileRole === "banned") {
       const getBanReason = async () => {
         const { data } = await supabase
           .from("moderation_logs")
           .select("reason")
-          .eq("target_user_id", profile.id)
+          .eq("target_user_id", profileId)
           .order("created_at", { ascending: false })
           .limit(1);
 
@@ -413,9 +416,9 @@ export default function App() {
           setBanReason(data[0].reason);
         }
       };
-      getBanReason();
+      void getBanReason();
     }
-  }, [profile]);
+  }, [profileId, profileRole]);
 
   useGlobalEvents({
     setCompletedGuides,
@@ -618,6 +621,7 @@ export default function App() {
         <GlobalToastContainer isAnalyzerOpen={isAnalyzerOpen} />
         <GlobalTooltip />
         <WelcomeModal />
+        <MarketUpdateRecapModal />
         <HistoryModal />
         <ExternalLinkModal />
         <AdComposerModal />

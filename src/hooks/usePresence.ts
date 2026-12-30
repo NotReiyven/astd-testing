@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { RealtimeChannel } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
 import { useAuthStore } from "../store/useAuthStore";
 import {
   useProfileStore,
@@ -113,7 +113,21 @@ let activePresenceChannel: RealtimeChannel | null = null;
 let activePresenceKey: string | null = null;
 let subscriberCount = 0;
 
+if (typeof window !== "undefined") {
+  window.addEventListener("supabase-project-restricted", () => {
+    if (activePresenceChannel) {
+      const prevChannel = activePresenceChannel;
+      activePresenceChannel = null;
+      activePresenceKey = null;
+      void supabase.removeChannel(prevChannel);
+    }
+  });
+}
+
 function ensurePresenceChannel(presenceKey: string, userId: string | null) {
+  if (isSupabaseCircuitOpen()) {
+    return;
+  }
   if (activePresenceChannel && activePresenceKey === presenceKey) {
     return;
   }

@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { isSupabaseCircuitOpen, supabase } from "./supabase";
 import { logger } from "./logger";
 import type { TradeJournalEntry, TradePreset } from "../store/useTradeStore";
 
@@ -22,6 +22,13 @@ let activeUserId: string | null = null;
 let tableUnavailable = false;
 let syncTimer: number | null = null;
 let pendingPatch: Partial<UserWorkspacePayload> = {};
+let lastHydratedUserId: string | null = null;
+let lastHydratedAt = 0;
+let inFlightHydration: Promise<UserWorkspacePayload> | null = null;
+let workspaceErrorCooldownUntil = 0;
+
+const WORKSPACE_HYDRATE_TTL_MS = 60_000;
+const WORKSPACE_ERROR_COOLDOWN_MS = 30_000;
 
 function scopedKey(base: string, userId: string | null): string {
   return userId ? `${base}:${userId}` : base;
@@ -46,9 +53,13 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-function isMissingTableError(error: any): boolean {
-  const code = String(error?.code || "");
-  const msg = String(error?.message || "").toLowerCase();
+function isMissingTableError(error: unknown): boolean {
+  const errObj =
+    error && typeof error === "object"
+      ? (error as { code?: unknown; message?: unknown })
+      : null;
+  const code = String(errObj?.code || "");
+  const msg = String(errObj?.message || "").toLowerCase();
   return (
     code === "42P01" ||
     code === "PGRST205" ||
@@ -66,7 +77,13 @@ export function setActiveWorkspaceUserId(userId: string | null): void {
 }
 
 export function readLocalWorkspace(userId: string | null): UserWorkspacePayload {
-  const tradeFallbackRaw = readJson<any>("astd_trade_storage", null);
+  const tradeFallbackRaw = readJson<{
+    state?: {
+      presets?: TradePreset[];
+      tradeJournal?: TradeJournalEntry[];
+      journalPublic?: boolean;
+    };
+  } | null>("astd_trade_storage", null);
   const guestPresets: TradePreset[] = Array.isArray(tradeFallbackRaw?.state?.presets)
     ? tradeFallbackRaw.state.presets
     : [];
@@ -188,7 +205,14 @@ function mergeWorkspace(
 
 export async function flushWorkspaceSync(userId?: string | null): Promise<void> {
   const targetUserId = userId ?? activeUserId;
-  if (!targetUserId || tableUnavailable) return;
+  if (
+    !targetUserId ||
+    tableUnavailable ||
+    isSupabaseCircuitOpen() ||
+    Date.now() < workspaceErrorCooldownUntil
+  ) {
+    return;
+  }
 
   const patch = { ...pendingPatch };
   pendingPatch = {};
@@ -209,6 +233,7 @@ export async function flushWorkspaceSync(userId?: string | null): Promise<void> 
         tableUnavailable = true;
         return;
       }
+      workspaceErrorCooldownUntil = Date.now() + WORKSPACE_ERROR_COOLDOWN_MS;
       logger.warn("ASTD-SYNC-001", "Failed to sync user workspace data", {
         scope: "userWorkspaceSync",
         action: "flushWorkspaceSync",
@@ -217,6 +242,7 @@ export async function flushWorkspaceSync(userId?: string | null): Promise<void> 
       });
     }
   } catch (err) {
+    workspaceErrorCooldownUntil = Date.now() + WORKSPACE_ERROR_COOLDOWN_MS;
     logger.warn("ASTD-SYNC-002", "Exception syncing user workspace data", {
       scope: "userWorkspaceSync",
       action: "flushWorkspaceSync",
@@ -253,80 +279,129 @@ export async function hydrateUserWorkspace(
 ): Promise<UserWorkspacePayload> {
   activeUserId = userId;
   const scopedLocal = readLocalWorkspace(userId);
-  const guestLocal = readLocalWorkspace(null);
 
-  const hasScopedLocal =
-    Object.keys(scopedLocal.completed_guides).length > 0 ||
-    scopedLocal.presets.length > 0 ||
-    Object.keys(scopedLocal.slang_cache).length > 0 ||
-    scopedLocal.trade_journal.length > 0;
-
-  // One-time seamless migration of guest/legacy data into the user's account
-  const baseLocal = hasScopedLocal
-    ? scopedLocal
-    : mergeWorkspace(scopedLocal, guestLocal);
-
-  let remote: Partial<UserWorkspacePayload> | null = null;
-  if (!tableUnavailable) {
-    try {
-      const { data, error } = await supabase
-        .from("user_workspace_data")
-        .select(
-          "completed_guides, presets, slang_cache, trade_journal, journal_public"
-        )
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (error) {
-        if (isMissingTableError(error)) {
-          tableUnavailable = true;
-        } else {
-          logger.warn("ASTD-SYNC-003", "Failed to fetch user workspace data", {
-            scope: "userWorkspaceSync",
-            action: "hydrateUserWorkspace",
-            metadata: { userId },
-            error,
-          });
-        }
-      } else if (data) {
-        remote = data as Partial<UserWorkspacePayload>;
-      }
-    } catch (err) {
-      logger.warn("ASTD-SYNC-004", "Exception fetching user workspace data", {
-        scope: "userWorkspaceSync",
-        action: "hydrateUserWorkspace",
-        error: err,
-      });
-    }
+  if (
+    lastHydratedUserId === userId &&
+    Date.now() - lastHydratedAt < WORKSPACE_HYDRATE_TTL_MS
+  ) {
+    return scopedLocal;
   }
 
-  const merged = mergeWorkspace(remote, baseLocal);
-  writeLocalWorkspace(userId, merged);
+  if (inFlightHydration && activeUserId === userId) {
+    return inFlightHydration;
+  }
 
-  if (!tableUnavailable && !remote) {
-    pendingPatch = { ...merged };
-    void flushWorkspaceSync(userId);
-  } else if (!tableUnavailable && remote) {
-    const needsPush =
-      Object.keys(merged.completed_guides).length !==
-        Object.keys(remote.completed_guides || {}).length ||
-      merged.presets.length !== (remote.presets?.length || 0) ||
-      Object.keys(merged.slang_cache).length !==
-        Object.keys(remote.slang_cache || {}).length ||
-      merged.trade_journal.length !== (remote.trade_journal?.length || 0);
-    if (needsPush) {
+  const task = (async () => {
+    const guestLocal = readLocalWorkspace(null);
+
+    const hasScopedLocal =
+      Object.keys(scopedLocal.completed_guides).length > 0 ||
+      scopedLocal.presets.length > 0 ||
+      Object.keys(scopedLocal.slang_cache).length > 0 ||
+      scopedLocal.trade_journal.length > 0;
+
+    // One-time seamless migration of guest/legacy data into the user's account
+    const baseLocal = hasScopedLocal
+      ? scopedLocal
+      : mergeWorkspace(scopedLocal, guestLocal);
+
+    let remote: Partial<UserWorkspacePayload> | null = null;
+    let remoteFetchFailed = false;
+
+    if (
+      !tableUnavailable &&
+      !isSupabaseCircuitOpen() &&
+      Date.now() >= workspaceErrorCooldownUntil
+    ) {
+      try {
+        const { data, error } = await supabase
+          .from("user_workspace_data")
+          .select(
+            "completed_guides, presets, slang_cache, trade_journal, journal_public"
+          )
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (error) {
+          remoteFetchFailed = true;
+          if (isMissingTableError(error)) {
+            tableUnavailable = true;
+          } else {
+            workspaceErrorCooldownUntil =
+              Date.now() + WORKSPACE_ERROR_COOLDOWN_MS;
+            logger.warn(
+              "ASTD-SYNC-003",
+              "Failed to fetch user workspace data",
+              {
+                scope: "userWorkspaceSync",
+                action: "hydrateUserWorkspace",
+                metadata: { userId },
+                error,
+              }
+            );
+          }
+        } else if (data) {
+          remote = data as Partial<UserWorkspacePayload>;
+        }
+      } catch (err) {
+        remoteFetchFailed = true;
+        workspaceErrorCooldownUntil = Date.now() + WORKSPACE_ERROR_COOLDOWN_MS;
+        logger.warn("ASTD-SYNC-004", "Exception fetching user workspace data", {
+          scope: "userWorkspaceSync",
+          action: "hydrateUserWorkspace",
+          error: err,
+        });
+      }
+    } else {
+      remoteFetchFailed = true;
+    }
+
+    const merged = mergeWorkspace(remote, baseLocal);
+    writeLocalWorkspace(userId, merged);
+
+    if (!remoteFetchFailed) {
+      lastHydratedUserId = userId;
+      lastHydratedAt = Date.now();
+    }
+
+    // Only push merged state back to Supabase when SELECT actually succeeded
+    if (!tableUnavailable && !remoteFetchFailed && !remote) {
       pendingPatch = { ...merged };
       void flushWorkspaceSync(userId);
+    } else if (!tableUnavailable && !remoteFetchFailed && remote) {
+      const needsPush =
+        Object.keys(merged.completed_guides).length !==
+          Object.keys(remote.completed_guides || {}).length ||
+        merged.presets.length !== (remote.presets?.length || 0) ||
+        Object.keys(merged.slang_cache).length !==
+          Object.keys(remote.slang_cache || {}).length ||
+        merged.trade_journal.length !== (remote.trade_journal?.length || 0);
+      if (needsPush) {
+        pendingPatch = { ...merged };
+        void flushWorkspaceSync(userId);
+      }
     }
-  }
 
-  return merged;
+    return merged;
+  })().finally(() => {
+    inFlightHydration = null;
+  });
+
+  inFlightHydration = task;
+  return task;
 }
 
 export async function fetchPublicUserJournal(
   userId: string
 ): Promise<{ entries: TradeJournalEntry[]; isPublic: boolean } | null> {
-  if (!userId || tableUnavailable) return null;
+  if (
+    !userId ||
+    tableUnavailable ||
+    isSupabaseCircuitOpen() ||
+    Date.now() < workspaceErrorCooldownUntil
+  ) {
+    return null;
+  }
   try {
     const { data, error } = await supabase
       .from("user_workspace_data")
@@ -354,5 +429,7 @@ export function clearActiveWorkspaceUser(): UserWorkspacePayload {
   }
   pendingPatch = {};
   activeUserId = null;
+  lastHydratedUserId = null;
+  lastHydratedAt = 0;
   return readLocalWorkspace(null);
 }

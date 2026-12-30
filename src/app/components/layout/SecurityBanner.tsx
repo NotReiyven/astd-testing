@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertOctagon, Info } from "lucide-react";
-import { supabase } from "../../../lib/supabase";
+import { isSupabaseCircuitOpen, supabase } from "../../../lib/supabase";
 import { safeOpenExternal } from "../../../store/useExternalLinkStore";
 
 interface SecurityAlert {
@@ -21,6 +21,7 @@ export const SecurityBanner = () => {
 
   useEffect(() => {
     const fetchAlert = async () => {
+      if (isSupabaseCircuitOpen()) return;
       const { data, error } = await supabase
         .from("global_alerts")
         .select("*")
@@ -34,10 +35,22 @@ export const SecurityBanner = () => {
       }
     };
 
-    fetchAlert();
+    void fetchAlert();
 
     const channelToken = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const handleProjectRestricted = () => {
+      if (channel) {
+        const toClean = channel;
+        channel = null;
+        void supabase.removeChannel(toClean);
+      }
+    };
+    window.addEventListener(
+      "supabase-project-restricted",
+      handleProjectRestricted
+    );
 
     try {
       for (const ch of supabase.getChannels()) {
@@ -77,6 +90,10 @@ export const SecurityBanner = () => {
     }
 
     return () => {
+      window.removeEventListener(
+        "supabase-project-restricted",
+        handleProjectRestricted
+      );
       if (channel) {
         void supabase.removeChannel(channel);
       }

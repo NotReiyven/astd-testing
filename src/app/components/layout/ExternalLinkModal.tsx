@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowUpRight,
@@ -29,13 +29,13 @@ export function ExternalLinkModal() {
   const modalRef = useRef<HTMLDivElement>(null);
   const copyTimerRef = useRef<number | null>(null);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     triggerHaptic("light");
     closeModal();
     setTrustDomain(false);
     setExpanded(false);
     setCopied(false);
-  };
+  }, [closeModal]);
 
   useEffect(() => {
     if (isOpen) {
@@ -91,7 +91,7 @@ export function ExternalLinkModal() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, closeModal]);
+  }, [isOpen, handleClose]);
 
   const parsedUrl = useMemo(() => {
     if (!isOpen || !targetUrl) {

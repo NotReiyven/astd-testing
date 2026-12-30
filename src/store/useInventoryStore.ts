@@ -3,7 +3,7 @@
 // ================================================
 
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
 import { useToastStore } from "./useToastStore";
 import { logger } from "../lib/logger";
 import { enqueueSigned } from "../lib/offlineQueue";
@@ -38,8 +38,16 @@ interface InventoryState {
     username?: string | null,
     returnChannel?: string | null
   ) => void;
-  fetchInventory: (userId: string, isViewing?: boolean) => Promise<void>;
-  fetchWishlist: (userId: string, isViewing?: boolean) => Promise<void>;
+  fetchInventory: (
+    userId: string,
+    isViewing?: boolean,
+    options?: { force?: boolean }
+  ) => Promise<void>;
+  fetchWishlist: (
+    userId: string,
+    isViewing?: boolean,
+    options?: { force?: boolean }
+  ) => Promise<void>;
   addOrUpdateUnit: (
     userId: string,
     unitId: string,
@@ -67,6 +75,15 @@ let activeInvFetchId = 0;
 let activeViewInvFetchId = 0;
 let activeWishlistFetchId = 0;
 let activeViewWishlistFetchId = 0;
+
+const INV_CACHE_TTL_MS = 60_000;
+const INV_ERROR_COOLDOWN_MS = 30_000;
+const lastInvFetchedAt = new Map<string, number>();
+const lastWishlistFetchedAt = new Map<string, number>();
+const inFlightInvFetches = new Map<string, Promise<void>>();
+const inFlightWishlistFetches = new Map<string, Promise<void>>();
+let invErrorCooldownUntil = 0;
+let wishlistErrorCooldownUntil = 0;
 
 export const useInventoryStore = create<InventoryState>((set, get) => ({
   items: [],
@@ -107,77 +124,135 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     }
   },
 
-  fetchInventory: async (userId: string, isViewing = false) => {
+  fetchInventory: async (userId: string, isViewing = false, options) => {
     if (!userId) return;
+    const force = Boolean(options?.force);
+    const cacheKey = `${isViewing ? "view" : "own"}:${userId}`;
 
-    const currentRequestId = isViewing
-      ? ++activeViewInvFetchId
-      : ++activeInvFetchId;
+    if (
+      isSupabaseCircuitOpen() ||
+      (!force && Date.now() < invErrorCooldownUntil)
+    ) {
+      return;
+    }
 
-    set({ isLoading: true });
-    const { data, error } = await supabase
-      .from("user_inventory")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+    if (
+      !force &&
+      Date.now() - (lastInvFetchedAt.get(cacheKey) ?? 0) < INV_CACHE_TTL_MS
+    ) {
+      return;
+    }
 
-    if (isViewing && currentRequestId !== activeViewInvFetchId) return;
-    if (!isViewing && currentRequestId !== activeInvFetchId) return;
+    const existing = inFlightInvFetches.get(cacheKey);
+    if (!force && existing) return existing;
 
-    if (!error && data) {
-      if (isViewing) {
-        set({ viewedItems: data, isLoading: false });
+    const task = (async () => {
+      const currentRequestId = isViewing
+        ? ++activeViewInvFetchId
+        : ++activeInvFetchId;
+
+      set({ isLoading: true });
+      const { data, error } = await supabase
+        .from("user_inventory")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (isViewing && currentRequestId !== activeViewInvFetchId) return;
+      if (!isViewing && currentRequestId !== activeInvFetchId) return;
+
+      if (!error && data) {
+        lastInvFetchedAt.set(cacheKey, Date.now());
+        invErrorCooldownUntil = 0;
+        if (isViewing) {
+          set({ viewedItems: data, isLoading: false });
+        } else {
+          set({ items: data, isLoading: false });
+          if (data.length > 0 && typeof window !== "undefined") {
+            window.dispatchEvent(new Event("academy-vault"));
+          }
+        }
       } else {
-        set({ items: data, isLoading: false });
-        if (data.length > 0 && typeof window !== "undefined") {
-          window.dispatchEvent(new Event("academy-vault"));
+        set({ isLoading: false });
+        if (error) {
+          invErrorCooldownUntil = Date.now() + INV_ERROR_COOLDOWN_MS;
+          logger.error("ASTD-INV-001", "Failed to fetch user inventory", {
+            scope: "useInventoryStore",
+            action: "fetchInventory",
+            metadata: { userId, isViewing },
+            error,
+          });
         }
       }
-    } else {
-      set({ isLoading: false });
-      if (error) {
-        logger.error("ASTD-INV-001", "Failed to fetch user inventory", {
+    })().finally(() => {
+      inFlightInvFetches.delete(cacheKey);
+    });
+
+    inFlightInvFetches.set(cacheKey, task);
+    return task;
+  },
+
+  fetchWishlist: async (userId: string, isViewing = false, options) => {
+    if (!userId) return;
+    const force = Boolean(options?.force);
+    const cacheKey = `${isViewing ? "view" : "own"}:${userId}`;
+
+    if (
+      isSupabaseCircuitOpen() ||
+      (!force && Date.now() < wishlistErrorCooldownUntil)
+    ) {
+      return;
+    }
+
+    if (
+      !force &&
+      Date.now() - (lastWishlistFetchedAt.get(cacheKey) ?? 0) < INV_CACHE_TTL_MS
+    ) {
+      return;
+    }
+
+    const existing = inFlightWishlistFetches.get(cacheKey);
+    if (!force && existing) return existing;
+
+    const task = (async () => {
+      const currentRequestId = isViewing
+        ? ++activeViewWishlistFetchId
+        : ++activeWishlistFetchId;
+
+      const { data, error } = await supabase
+        .from("user_wishlist")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (isViewing && currentRequestId !== activeViewWishlistFetchId) return;
+      if (!isViewing && currentRequestId !== activeWishlistFetchId) return;
+
+      if (!error && data) {
+        lastWishlistFetchedAt.set(cacheKey, Date.now());
+        wishlistErrorCooldownUntil = 0;
+        if (isViewing) set({ viewedWishlist: data });
+        else {
+          set({ wishlistItems: data });
+          if (data.length > 0 && typeof window !== "undefined") {
+            window.dispatchEvent(new Event("academy-wishlist"));
+          }
+        }
+      } else if (error) {
+        wishlistErrorCooldownUntil = Date.now() + INV_ERROR_COOLDOWN_MS;
+        logger.error("ASTD-INV-002", "Failed to fetch user wishlist", {
           scope: "useInventoryStore",
-          action: "fetchInventory",
+          action: "fetchWishlist",
           metadata: { userId, isViewing },
           error,
         });
       }
-    }
-  },
+    })().finally(() => {
+      inFlightWishlistFetches.delete(cacheKey);
+    });
 
-  fetchWishlist: async (userId: string, isViewing = false) => {
-    if (!userId) return;
-
-    const currentRequestId = isViewing
-      ? ++activeViewWishlistFetchId
-      : ++activeWishlistFetchId;
-
-    const { data, error } = await supabase
-      .from("user_wishlist")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
-
-    if (isViewing && currentRequestId !== activeViewWishlistFetchId) return;
-    if (!isViewing && currentRequestId !== activeWishlistFetchId) return;
-
-    if (!error && data) {
-      if (isViewing) set({ viewedWishlist: data });
-      else {
-        set({ wishlistItems: data });
-        if (data.length > 0 && typeof window !== "undefined") {
-          window.dispatchEvent(new Event("academy-wishlist"));
-        }
-      }
-    } else if (error) {
-      logger.error("ASTD-INV-002", "Failed to fetch user wishlist", {
-        scope: "useInventoryStore",
-        action: "fetchWishlist",
-        metadata: { userId, isViewing },
-        error,
-      });
-    }
+    inFlightWishlistFetches.set(cacheKey, task);
+    return task;
   },
 
   addOrUpdateUnit: async (
@@ -327,7 +402,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     set({ items: [item, ...previousItems] });
 
     try {
-      const { id, ...itemForDb } = item;
+      const { id: _id, ...itemForDb } = item;
 
       if (!navigator.onLine) {
         const ok = await enqueueSigned(

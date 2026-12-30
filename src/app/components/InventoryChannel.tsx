@@ -9,6 +9,7 @@ import {
   GiFairyWand,
   GiEyeTarget,
   GiHourglass,
+  GiUpgrade,
 } from "react-icons/gi";
 import {
   usePrefersReducedMotion,
@@ -187,10 +188,12 @@ import {
 } from "./InventoryChannel/inventoryUtils";
 import { TradingCardSlot } from "./InventoryChannel/TradingCardSlot";
 import { ValueBreakdownModal } from "./InventoryChannel/ValueBreakdownModal";
+import { VaultTradeFinderModal } from "./InventoryChannel/VaultTradeFinderModal";
 import { useInventoryManager } from "../../hooks/useInventoryManager";
 import { useTradeStore } from "../../store/useTradeStore";
 import { useInventoryStore } from "../../store/useInventoryStore";
 import { useAuthStore } from "../../store/useAuthStore";
+import type { UserProfileData } from "../../store/useProfileStore";
 import { InventoryVaultSkeleton } from "./InventoryChannel/InventoryVaultSkeleton";
 
 const VAULT_ROW_CHAOS = [
@@ -279,6 +282,8 @@ export function InventoryChannel() {
   const [omniboxIndex, setOmniboxIndex] = useState(-1);
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [breakdownModalOpen, setBreakdownModalOpen] = useState(false);
+  const [tradeFinderOpen, setTradeFinderOpen] = useState(false);
+  const [tradeFinderSeedIds, setTradeFinderSeedIds] = useState<string[]>([]);
   const [crownTab, setCrownTab] = useState<"top" | "movers">("top");
 
   const vaultInsights = useMemo(() => {
@@ -350,7 +355,8 @@ export function InventoryChannel() {
     };
   }, [displayInventory, metrics.estimatedValue, metrics.totalQuantity]);
 
-  const [viewedProfileData, setViewedProfileData] = useState<any>(null);
+  const [viewedProfileData, setViewedProfileData] =
+    useState<UserProfileData | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const omniboxRef = useRef<HTMLDivElement>(null);
@@ -597,6 +603,37 @@ export function InventoryChannel() {
 
         {/* Right Quick Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 px-1">
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new Event("open-market-recap"));
+              }}
+              className="p-skew p-hard-press flex items-center justify-center px-2.5 h-[30px] text-[10.5px] font-black italic uppercase tracking-wider shrink-0 focus-visible:outline-none border bg-card text-foreground border-border-strong hover:border-foreground cursor-pointer"
+              title="See value and status changes affecting your Vault and Wishlist"
+            >
+              <span className="p-unskew leading-none">Recap</span>
+            </button>
+          )}
+
+          {!isReadOnly && vaultView !== "wishlist" && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("medium");
+                setTradeFinderSeedIds(Array.from(selectedUnits));
+                setTradeFinderOpen(true);
+              }}
+              className="p-skew p-hard-press p-hard-shadow-sm flex items-center justify-center px-3 h-[30px] text-[10.5px] font-black italic uppercase tracking-wider shrink-0 focus-visible:outline-none border bg-foreground text-background border-foreground cursor-pointer"
+              title="Find realistic upgrades, swaps, and splits using your Vault units"
+            >
+              <span className="p-unskew flex items-center gap-1.5">
+                <GiUpgrade className="w-3.5 h-3.5" />
+                <span className="leading-none">Trade Finder</span>
+              </span>
+            </button>
+          )}
+
           {!isReadOnly && vaultView !== "wishlist" && (
             <button
               type="button"
@@ -1159,7 +1196,9 @@ export function InventoryChannel() {
           ) : (
             <>
               {/* Vault Insights Dashboard */}
-              {!isReadOnly && viewedProfileData?.vault_view_count > 0 && (
+              {!isReadOnly &&
+                viewedProfileData &&
+                (viewedProfileData.vault_view_count ?? 0) > 0 && (
                 <div className="relative bg-card border border-border-strong p-cut-sm p-4 sm:p-5 flex flex-col gap-3 mb-8 p-zine-hover md:-rotate-[0.25deg] overflow-hidden">
                   <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-[160px] h-[160px] text-foreground/[0.035] -rotate-[12deg]" />
                   <div className="relative z-10 flex items-center gap-2 border-b border-border-strong pb-2.5">
@@ -1174,7 +1213,9 @@ export function InventoryChannel() {
                       <p className="text-[13px] text-foreground">
                         Your Vault was inspected{" "}
                         <strong className="font-mono font-black tabular-nums">
-                          {viewedProfileData.vault_view_count.toLocaleString()}
+                          {(
+                            viewedProfileData.vault_view_count ?? 0
+                          ).toLocaleString()}
                         </strong>{" "}
                         times this week.
                       </p>
@@ -1191,10 +1232,14 @@ export function InventoryChannel() {
                           <span className="text-[9.5px] font-mono font-black text-muted-foreground uppercase tracking-[0.16em] mb-1">
                             Most Inspected
                           </span>
-                          {Object.entries(viewedProfileData.vault_view_stats)
-                            .sort(([, a]: any, [, b]: any) => b - a)
+                          {(
+                            Object.entries(
+                              viewedProfileData.vault_view_stats
+                            ) as [string, number][]
+                          )
+                            .sort(([, a], [, b]) => b - a)
                             .slice(0, 3)
-                            .map(([unitId, count]: any) => {
+                            .map(([unitId, count]) => {
                               const master = ALL_UNITS.find(
                                 (u) => u.id === unitId
                               );
@@ -1898,7 +1943,7 @@ export function InventoryChannel() {
                     return (
                       <div key={tier} className="flex flex-col relative">
                         {/* Sticky Editorial Tier Header */}
-                        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-3.5 pb-2.5 -mx-3 px-3 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 border-b border-border-strong p-halftone">
+                        <div className="sticky top-0 z-20 bg-background pt-3.5 pb-2.5 -mx-3 px-3 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 border-b border-border-strong p-halftone">
                           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
                             <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5 select-none">
                               {String(tierIdx + 1).padStart(2, "0")}
@@ -2481,6 +2526,25 @@ export function InventoryChannel() {
                         </button>
                       </div>
 
+                      {!isReadOnly && vaultView !== "wishlist" && !inspectTarget.item.is_pinned && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("medium");
+                            const targetId = inspectTarget.master.id;
+                            setInspectTarget(null);
+                            setTradeFinderSeedIds([targetId]);
+                            setTradeFinderOpen(true);
+                          }}
+                          className="p-skew p-hard-press w-full flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-foreground bg-background hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground focus-visible:outline-none cursor-pointer"
+                        >
+                          <span className="p-unskew flex items-center gap-1.5">
+                            <GiUpgrade className="w-3.5 h-3.5" /> Find Upgrades &
+                            Splits
+                          </span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => {
@@ -2610,6 +2674,14 @@ export function InventoryChannel() {
         onInspectItem={(item) =>
           setInspectTarget({ item, master: item.master })
         }
+      />
+
+      <VaultTradeFinderModal
+        isOpen={tradeFinderOpen}
+        onClose={() => setTradeFinderOpen(false)}
+        vaultItems={displayInventory}
+        allUnits={ALL_UNITS}
+        seedUnitIds={tradeFinderSeedIds}
       />
     </div>
   );

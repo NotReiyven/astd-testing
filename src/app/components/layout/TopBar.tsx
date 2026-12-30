@@ -27,7 +27,10 @@ import {
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useLayoutStore } from "../../../store/useLayoutStore";
 import { Link } from "react-router-dom";
-import { useNotificationStore } from "../../../store/useNotificationStore";
+import {
+  useNotificationStore,
+  type AppNotification,
+} from "../../../store/useNotificationStore";
 import { useAdInteractionStore } from "../../../store/useAdInteractionStore";
 import { CommandPalette } from "./CommandPalette";
 import { triggerHaptic } from "../../../data/helpers";
@@ -46,7 +49,7 @@ interface TopBarProps {
   isRosterOpen: boolean;
   setIsRosterOpen: (val: boolean) => void;
   currentChannelInfo: { title: string; subtitle: string };
-  startGuide: (type: any) => void;
+  startGuide: (type: "guest_tour" | "auth_tour") => void;
   handleToggleAnalyzer: () => void;
   isAnalyzerOpen: boolean;
   isMainStep3: boolean;
@@ -255,7 +258,7 @@ export function TopBar({
     };
   }, [isProfileMenuOpen, isNotifMenuOpen, mobileSearchOpen]);
 
-  const handleNotificationClick = (notif: any) => {
+  const handleNotificationClick = (notif: AppNotification) => {
     if (!notif.is_read) void markAsRead(notif.id);
     setIsNotifMenuOpen(false);
 
@@ -311,7 +314,7 @@ export function TopBar({
   return (
     <header className="flex flex-col w-full relative z-40">
       <div
-        className={`flex-shrink-0 flex items-center justify-between px-3 md:px-4 h-[var(--ui-height-nav)] relative border-b border-border-strong bg-background/95 p-halftone backdrop-blur-md overflow-visible ${calcHeaderZ}`}
+        className={`flex-shrink-0 flex items-center justify-between px-3 md:px-4 h-[var(--ui-height-nav)] relative border-b border-border-strong bg-background p-halftone overflow-visible ${calcHeaderZ}`}
       >
         {mobileSearchOpen && (
           <div className="absolute inset-0 z-[100] bg-background p-halftone px-3 flex items-center gap-2 border-b border-border-strong">
@@ -327,7 +330,7 @@ export function TopBar({
               value={globalSearchQuery}
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
               placeholder="Filter units..."
-              className="flex-1 bg-transparent outline-none text-foreground text-base px-2 h-full font-medium placeholder:text-muted-foreground"
+              className="flex-1 bg-transparent outline-none focus-visible:outline-none text-foreground text-base px-2 h-full font-medium placeholder:text-muted-foreground"
             />
             <button
               type="button"
@@ -415,7 +418,7 @@ export function TopBar({
           {/* Unified Search / Command Palette trigger */}
           {isValueList ? (
             <div
-              className="hidden lg:flex items-center bg-card/90 rounded-[2px] px-2.5 h-8 w-[210px] xl:w-[260px] shrink-0 border border-border-strong cursor-text focus-within:border-foreground transition-colors gap-2"
+              className="hidden lg:flex items-center bg-card/90 rounded-[2px] px-2.5 h-8 w-[210px] xl:w-[260px] shrink-0 border border-border-strong cursor-text focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground/25 transition-[border-color,box-shadow] gap-2"
               onClick={() => desktopSearchRef.current?.focus()}
             >
               <Search
@@ -431,7 +434,7 @@ export function TopBar({
                 aria-label="Filter units"
                 value={globalSearchQuery}
                 onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                className="bg-transparent text-[12px] font-medium text-foreground w-full h-full outline-none placeholder:text-muted-foreground min-w-0"
+                className="bg-transparent text-[12px] font-medium text-foreground w-full h-full outline-none focus-visible:outline-none placeholder:text-muted-foreground min-w-0"
               />
               {globalSearchQuery ? (
                 <button

@@ -1042,7 +1042,17 @@ export function HistoryModal() {
                           {currentUnit.obtainability && (
                             <>
                               <span className="opacity-45">/</span>
-                              <span>{currentUnit.obtainability}</span>
+                              <span
+                                data-tooltip={
+                                  currentUnit.obtainability === "UNOB"
+                                    ? "Unobtainable (UNOB): No longer earnable in-game. Trading only."
+                                    : "Obtainable (OBT): Can still be earned or pulled in-game."
+                                }
+                                data-tooltip-side="bottom"
+                                className="cursor-help underline decoration-dotted underline-offset-2"
+                              >
+                                {currentUnit.obtainability}
+                              </span>
                             </>
                           )}
                         </div>
@@ -1056,7 +1066,10 @@ export function HistoryModal() {
                           </h2>
                           {statusCfg && (
                             <span
-                              className="game-skew game-sheen text-[10px] font-bold font-mono tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] border inline-flex items-center leading-none select-none shrink-0"
+                              data-tooltip={statusCfg.label}
+                              data-tooltip-sub={statusCfg.tip}
+                              data-tooltip-side="bottom"
+                              className="game-skew game-sheen text-[10px] font-bold font-mono tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] border inline-flex items-center leading-none select-none shrink-0 cursor-help"
                               style={{
                                 backgroundColor: statusCfg.bg,
                                 color: "#ffffff",
@@ -1162,6 +1175,25 @@ export function HistoryModal() {
                         <span>{isWishlisted ? "Saved" : "Wishlist"}</span>
                       </span>
                     </AsyncButton>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetName = currentUnit.name;
+                        handleModalClose();
+                        window.document.dispatchEvent(
+                          new CustomEvent("navigate", {
+                            detail: `trading-ads?q=${encodeURIComponent(targetName)}`,
+                          })
+                        );
+                      }}
+                      className="p-skew p-hard-press px-3 py-2 border border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
+                      title={`Find trade ads for ${currentUnit.name}`}
+                    >
+                      <span className="p-unskew flex items-center gap-1.5 leading-none">
+                        <span>Find Ads</span>
+                      </span>
+                    </button>
 
                     <button
                       type="button"

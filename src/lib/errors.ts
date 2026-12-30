@@ -96,9 +96,17 @@ export function normalizeError(err: unknown, fallbackCode: string): AppError {
 
   // Supabase/PostgREST error shape (PostgrestError from '@supabase/supabase-js')
   // { status: number, message: string, details?: string, hint?: string }
-  const maybePostgrest = err as any;
+  const maybePostgrest =
+    err && typeof err === 'object'
+      ? (err as {
+          status?: unknown;
+          message?: string;
+          details?: string;
+          hint?: string;
+        })
+      : null;
   if (maybePostgrest && typeof maybePostgrest.status === 'number') {
-    const status = maybePostgrest.status as number;
+    const status = maybePostgrest.status;
     // Map known status codes to domains.
     let domain: Domain = 'NET';
     if (status >= 400 && status < 500) domain = 'API';

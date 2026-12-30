@@ -177,6 +177,7 @@ export const MainCanvas = memo(function MainCanvas({
   }, []);
 
   const [headerHeight, setHeaderHeight] = useState(80);
+  const [containerWidth, setContainerWidth] = useState(1000);
   const [cols, setCols] = useState(1);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
 
@@ -192,7 +193,8 @@ export const MainCanvas = memo(function MainCanvas({
       const styles = window.getComputedStyle(container);
       padding =
         parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
-      w = w - padding;
+      w = Math.max(0, w - padding);
+      setContainerWidth(w);
 
       const isMobileViewport = window.innerWidth < 768;
       const minCardWidth = isMobileViewport ? 150 : 200;
@@ -377,13 +379,18 @@ export const MainCanvas = memo(function MainCanvas({
         case "search-stats": return 48;
         case "no-results": return 250;
         case "sub-header": return 60;
-        case "grid-row": return 300;
-        case "list-row": return viewMode === "compact" ? 40 : 70;
+        case "grid-row": {
+          const gap = 16;
+          const approxCardW =
+            cols > 0 ? Math.max(150, (containerWidth - gap * (cols - 1)) / cols) : 200;
+          return Math.round(approxCardW + (isMobile ? 140 : 155));
+        }
+        case "list-row": return viewMode === "compact" ? 42 : 70;
         case "space-bottom": return 120;
         default: return 50;
       }
     },
-    overscan: 2,
+    overscan: viewMode === "compact" ? 6 : 4,
   });
 
   useEffect(() => {
@@ -419,11 +426,13 @@ export const MainCanvas = memo(function MainCanvas({
 
       <div
         ref={headerRef}
-        className="flex flex-col absolute top-0 left-0 right-0 w-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] z-30 translate-y-0 bg-card/95 backdrop-blur-sm"
+        className="flex flex-col absolute top-0 left-0 right-0 w-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] z-30 translate-y-0 bg-card border-b border-border-strong/50"
       >
         <CanvasControls
           activeTierFilter={activeTierFilter}
           setActiveTierFilter={setActiveTierFilter}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
           deferredSearchQuery={deferredSearchQuery}
           hasFiltersApplied={hasFiltersApplied}
           handleResetFilters={handleResetFilters}
@@ -464,7 +473,10 @@ export const MainCanvas = memo(function MainCanvas({
           paddingTop: isMobile && !isHeaderVisible ? 16 : headerHeight + 16,
           overflowAnchor: "none",
           touchAction: "pan-y",
-          transition: "padding-top 300ms cubic-bezier(0.16,1,0.3,1)",
+          WebkitOverflowScrolling: "touch",
+          transition: isMobile
+            ? "padding-top 260ms cubic-bezier(0.16,1,0.3,1)"
+            : undefined,
         }}
       >
         {showSkeleton ? (
@@ -485,8 +497,8 @@ export const MainCanvas = memo(function MainCanvas({
                   key={virtualRow.key}
                   ref={virtualizer.measureElement}
                   data-index={virtualRow.index}
-                  className="absolute top-0 left-0 w-full"
-                  style={{ transform: `translateY(${virtualRow.start}px)` }}
+                  className="absolute top-0 left-0 w-full [contain:layout_style]"
+                  style={{ transform: `translate3d(0,${virtualRow.start}px,0)` }}
                 >
                   {item.type === "space-top" && (
                     <div className="pt-2">
@@ -549,7 +561,7 @@ export const MainCanvas = memo(function MainCanvas({
                   )}
 
                   {item.type === "sub-header" && (
-                    <div className="pt-2 pb-1.5 sticky top-0 bg-background/95 backdrop-blur-sm z-10 border-b border-border-strong/70 -mx-[var(--page-p)] px-[var(--page-p)]">
+                    <div className="pt-2 pb-1.5 sticky top-0 bg-background z-10 border-b border-border-strong/70 -mx-[var(--page-p)] px-[var(--page-p)]">
                       <TierSubHeader
                         label={item.label}
                         valueRange={item.range}

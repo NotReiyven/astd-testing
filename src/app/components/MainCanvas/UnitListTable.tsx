@@ -10,9 +10,17 @@ import {
   ArrowUp,
   Loader2,
   Package,
+  Megaphone,
 } from "lucide-react";
 import { PopupUnit, MasterUnit } from "../../../types";
-import { GRID_STATUS_CFG, getTier, TIER_CONFIG } from "../../../data";
+import {
+  GRID_STATUS_CFG,
+  getTier,
+  TIER_CONFIG,
+  formatShortSubTier,
+  getRarityTooltip,
+  getLiquidityTooltip,
+} from "../../../data";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useHistoryModalStore } from "../../../store/useHistoryModalStore";
 import { triggerHaptic } from "../../../data/helpers";
@@ -27,12 +35,12 @@ import {
   MOTION_EASING_ARRAY,
 } from "../../../lib/motionTokens";
 
-export const LIST_GRID_REGULAR =
+const LIST_GRID_REGULAR =
   "md:grid md:grid-cols-[44px_minmax(180px,1fr)_116px_54px_68px_minmax(130px,220px)] lg:grid-cols-[44px_minmax(220px,1fr)_128px_58px_74px_minmax(180px,260px)] md:gap-3 lg:gap-4";
-export const LIST_GRID_COMPACT =
+const LIST_GRID_COMPACT =
   "md:grid md:grid-cols-[minmax(180px,1fr)_116px_54px_68px_minmax(130px,220px)] lg:grid-cols-[minmax(220px,1fr)_128px_58px_74px_minmax(180px,260px)] md:gap-3 lg:gap-4";
 
-export const getStatColor = (label: string, value: number | string) => {
+const getStatColor = (label: string, value: number | string) => {
   if (label === "R") {
     const numVal = Number(value) || 0;
     if (numVal >= 19) return "#4DB6AC";
@@ -147,6 +155,9 @@ export const ListHeaderRow = memo(function ListHeaderRow({
           <button
             type="button"
             onClick={() => handleSort("rarity")}
+            data-tooltip="Rarity (0 to 20)"
+            data-tooltip-sub="Higher number means fewer copies exist in ASTD. Click to sort."
+            data-tooltip-side="top"
             className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none ${
               isRaritySorted
                 ? "p-skew bg-foreground text-background"
@@ -170,6 +181,9 @@ export const ListHeaderRow = memo(function ListHeaderRow({
           <button
             type="button"
             onClick={() => handleSort("liquidity")}
+            data-tooltip="Liquidity (Trade Speed)"
+            data-tooltip-sub="How quickly and easily this unit trades for fair value. Click to sort."
+            data-tooltip-side="top"
             className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none ${
               isLiqSorted
                 ? "p-skew bg-foreground text-background"
@@ -226,6 +240,13 @@ export const UnitListRow = memo(function UnitListRow({
     : null;
   const tierKey = getTier(unit);
   const tierColor = TIER_CONFIG[tierKey]?.badgeColor || "#71717a";
+  const shortSubTier = formatShortSubTier(tierKey, unit.subCategory);
+  const subTierTooltipTitle = unit.subCategory || `${tierKey} Tier`;
+  const subTierTooltipSub = unit.subCategoryRange
+    ? `Tier placement: ${unit.subCategoryRange}`
+    : `${TIER_CONFIG[tierKey]?.label || tierKey} placement on the Value List.`;
+  const rarityTip = getRarityTooltip(unit.rarity);
+  const liquidityTip = getLiquidityTooltip(unit.liquidity);
   const liqShort = formatLiquidityShort(unit.liquidity);
 
   useEffect(() => {
@@ -339,7 +360,7 @@ export const UnitListRow = memo(function UnitListRow({
             setMenuOpen(true);
           }
         }}
-        className={`group relative w-full overflow-hidden border-x border-border-strong transition-[background-color,border-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground ${
+        className={`group relative w-full overflow-hidden border-x border-border-strong transition-[background-color,border-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground [contain:layout_style] ${
           index % 2 === 0 ? "bg-card" : "bg-card/85"
         } hover:bg-popover ${
           isLast ? "border-b-2 border-b-foreground/50" : "border-b border-b-border"
@@ -389,22 +410,26 @@ export const UnitListRow = memo(function UnitListRow({
 
           <div className="flex flex-col min-w-0 justify-center gap-0.5 transition-transform duration-150 group-hover:translate-x-[2px]">
             <div className="flex items-center gap-2 min-w-0">
-              {isCompact && (
-                <span
-                  className="p-skew px-1.5 py-[1px] font-mono text-[8.5px] font-black uppercase text-white shrink-0"
-                  style={{ backgroundColor: tierColor }}
-                >
-                  <span className="p-unskew block game-text-outline leading-none">
-                    {tierKey}
-                  </span>
+              <span
+                data-tooltip={subTierTooltipTitle}
+                data-tooltip-sub={subTierTooltipSub}
+                data-tooltip-side="top"
+                className="p-skew px-1.5 py-[1px] font-mono text-[8.5px] font-black uppercase text-white shrink-0"
+                style={{ backgroundColor: tierColor }}
+              >
+                <span className="p-unskew block game-text-outline leading-none">
+                  {shortSubTier}
                 </span>
-              )}
-              <span className="text-[13.5px] font-black italic uppercase tracking-tight text-foreground truncate">
+              </span>
+              <span className="text-[14.5px] md:text-[15px] font-black italic uppercase tracking-tight text-foreground truncate">
                 <HighlightText text={unit.name} query={searchQuery} />
               </span>
               {statusCfg && (
                 <span
-                  className="game-skew game-sheen inline-flex items-center px-1.5 py-[1px] rounded-[2px] font-mono font-bold tracking-wider uppercase text-[8.5px] select-none shrink-0"
+                  data-tooltip={statusCfg.label}
+                  data-tooltip-sub={statusCfg.tip}
+                  data-tooltip-side="top"
+                  className="game-skew game-sheen inline-flex items-center px-1.5 py-[1px] rounded-[2px] font-mono font-bold tracking-wider uppercase text-[8.5px] select-none shrink-0 cursor-help"
                   style={{
                     background: statusCfg.bg,
                     border: `1px solid ${statusCfg.border}`,
@@ -443,6 +468,8 @@ export const UnitListRow = memo(function UnitListRow({
           </div>
 
           <div
+            data-tooltip={rarityTip}
+            data-tooltip-side="top"
             className="flex justify-center cursor-pointer hover:opacity-80 transition-opacity"
             onClick={(e) => {
               e.stopPropagation();
@@ -458,6 +485,8 @@ export const UnitListRow = memo(function UnitListRow({
           </div>
 
           <div
+            data-tooltip={liquidityTip}
+            data-tooltip-side="top"
             className="flex justify-center cursor-pointer hover:opacity-80 transition-opacity"
             onClick={(e) => {
               e.stopPropagation();
@@ -501,14 +530,17 @@ export const UnitListRow = memo(function UnitListRow({
               <div className="flex flex-col min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span
+                    data-tooltip={subTierTooltipTitle}
+                    data-tooltip-sub={subTierTooltipSub}
+                    data-tooltip-side="top"
                     className="p-skew px-1.5 py-[1px] font-mono text-[8px] font-black uppercase text-white shrink-0"
                     style={{ backgroundColor: tierColor }}
                   >
                     <span className="p-unskew block game-text-outline leading-none">
-                      {tierKey}
+                      {shortSubTier}
                     </span>
                   </span>
-                  <span className="text-[13.5px] font-black italic uppercase tracking-tight text-foreground truncate">
+                  <span className="text-[14.5px] font-black italic uppercase tracking-tight text-foreground truncate">
                     <HighlightText text={unit.name} query={searchQuery} />
                   </span>
                 </div>
@@ -536,6 +568,9 @@ export const UnitListRow = memo(function UnitListRow({
           <div className="flex items-center gap-2 text-[10.5px] font-mono border-t border-border pt-2 flex-wrap">
             {statusCfg && (
               <span
+                data-tooltip={statusCfg.label}
+                data-tooltip-sub={statusCfg.tip}
+                data-tooltip-side="top"
                 className="game-skew inline-flex items-center px-1.5 py-[1px] rounded-[2px] font-mono font-bold tracking-wider uppercase text-[8.5px]"
                 style={{
                   background: statusCfg.bg,
@@ -548,7 +583,11 @@ export const UnitListRow = memo(function UnitListRow({
                 </span>
               </span>
             )}
-            <span className="px-1.5 py-0.5 bg-background border border-border-strong text-muted-foreground">
+            <span
+              data-tooltip={rarityTip}
+              data-tooltip-side="top"
+              className="px-1.5 py-0.5 bg-background border border-border-strong text-muted-foreground"
+            >
               R{" "}
               <span
                 className="font-black"
@@ -557,7 +596,11 @@ export const UnitListRow = memo(function UnitListRow({
                 {unit.rarity}
               </span>
             </span>
-            <span className="px-1.5 py-0.5 bg-background border border-border-strong text-muted-foreground">
+            <span
+              data-tooltip={liquidityTip}
+              data-tooltip-side="top"
+              className="px-1.5 py-0.5 bg-background border border-border-strong text-muted-foreground"
+            >
               LIQ{" "}
               <span
                 className="font-black"
@@ -634,7 +677,7 @@ export const UnitListRow = memo(function UnitListRow({
                             className="w-1.5 h-1.5 rotate-45 inline-block"
                             style={{ backgroundColor: tierColor }}
                           />
-                          <span>Tier {tierKey}</span>
+                          <span>{unit.subCategory || `Tier ${tierKey}`}</span>
                         </div>
                         <span className="text-[15.5px] font-black italic uppercase text-foreground tracking-tight truncate">
                           {unit.name}
@@ -695,19 +738,39 @@ export const UnitListRow = memo(function UnitListRow({
                       </span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        openModal(unit.id);
-                      }}
-                      className="p-skew p-hard-press w-full flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[11px] font-black italic uppercase tracking-wider h-[40px] mt-0.5 focus-visible:outline-none cursor-pointer"
-                    >
-                      <span className="p-unskew flex items-center gap-2">
-                        <History className="w-3.5 h-3.5" />
-                        View Market History
-                      </span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-2 mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          openModal(unit.id);
+                        }}
+                        className="p-skew p-hard-press w-full flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[10.5px] font-black italic uppercase tracking-wider h-[40px] focus-visible:outline-none cursor-pointer"
+                      >
+                        <span className="p-unskew flex items-center gap-1.5">
+                          <History className="w-3.5 h-3.5" />
+                          History
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          window.document.dispatchEvent(
+                            new CustomEvent("navigate", {
+                              detail: `trading-ads?q=${encodeURIComponent(unit.name)}`,
+                            })
+                          );
+                        }}
+                        className="p-skew p-hard-press w-full flex items-center justify-center bg-background hover:bg-popover text-muted-foreground hover:text-foreground border border-border hover:border-border-strong text-[10.5px] font-black italic uppercase tracking-wider h-[40px] focus-visible:outline-none cursor-pointer"
+                      >
+                        <span className="p-unskew flex items-center gap-1.5">
+                          <Megaphone className="w-3.5 h-3.5" />
+                          Find Ads
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </motion.div>

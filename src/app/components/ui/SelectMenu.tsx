@@ -1,4 +1,12 @@
-import React, { useState, useRef, useEffect, useId, KeyboardEvent } from "react";
+/* eslint-disable react-refresh/only-export-components */
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useId,
+  useCallback,
+  KeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { triggerHaptic } from "../../../data/helpers";
@@ -72,11 +80,12 @@ export function SelectMenu({
 
   useClickOutside(ref, portalRef, () => setIsOpen(false));
 
-  const computePosition = () => {
+  const optionCount = optionKeys.length;
+  const computePosition = useCallback(() => {
     if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const width = Math.max(rect.width, menuMinWidth);
-    const estimatedHeight = Math.min(optionKeys.length * 34 + 14, 300);
+    const estimatedHeight = Math.min(optionCount * 34 + 14, 300);
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const placeAbove =
       spaceBelow < estimatedHeight && rect.top > estimatedHeight;
@@ -86,7 +95,7 @@ export function SelectMenu({
     );
     const top = placeAbove ? rect.top - 6 : rect.bottom + 6;
     setCoords({ top, left: clampedLeft, width, placeAbove });
-  };
+  }, [menuMinWidth, optionCount]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -97,7 +106,7 @@ export function SelectMenu({
       window.removeEventListener("resize", handleReposition);
       window.removeEventListener("scroll", handleReposition, true);
     };
-  }, [isOpen]);
+  }, [isOpen, computePosition]);
 
   const handleToggle = () => {
     triggerHaptic("light");

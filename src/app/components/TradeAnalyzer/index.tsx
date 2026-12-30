@@ -202,6 +202,7 @@ export function TradeAnalyzerPanel({
     isOpen,
     onClose,
     smartMenuOpen,
+    setSmartMenuOpen,
     isPresetsOpen,
     isSettingsOpen,
     renamingPresetId,
@@ -972,8 +973,8 @@ export function TradeAnalyzerPanel({
                     ◆ Summary Metrics
                   </span>
                   {renderToggleRow(
-                    "Forecast & Metrics Row",
-                    "Show ST Flip, LT Hold, Rarity, and Liquidity below totals",
+                    "Trade Stats Row",
+                    "Show Rarity and Liquidity below totals (plus optional ST Flip and LT Hold)",
                     settings.showSummaryMetrics,
                     () =>
                       updateAnalyzerSettings({

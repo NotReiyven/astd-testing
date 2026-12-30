@@ -38,10 +38,22 @@ body {
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
-  *:focus-visible {
-    outline: 2px solid var(--ring) !important;
-    outline-offset: 2px !important;
-    border-radius: 4px;
+  :focus-visible {
+    outline: 1.5px solid color-mix(in srgb, var(--foreground) 55%, transparent);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: 0px;
+  }
+
+  /* Respect inputs that delegate focus highlighting to their parent wrapper */
+  input.outline-none:focus-visible,
+  textarea.outline-none:focus-visible,
+  select.outline-none:focus-visible {
+    outline: none;
   }
 }
 
@@ -208,22 +220,9 @@ body {
   }
 
   .game-text-outline {
-    -webkit-text-stroke: 2px rgba(0, 0, 0, 0.95);
+    -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.92);
     paint-order: stroke fill;
-    text-shadow:
-      0 2px 0 rgba(0, 0, 0, 0.98),
-      -1.5px -1.5px 0 rgba(0, 0, 0, 0.9),
-      1.5px -1.5px 0 rgba(0, 0, 0, 0.9),
-      -1.5px 1.5px 0 rgba(0, 0, 0, 0.9),
-      1.5px 1.5px 0 rgba(0, 0, 0, 0.9);
-  }
-
-  .game-text-outline svg {
-    filter:
-      drop-shadow(1.5px 0 0 rgba(0, 0, 0, 0.95))
-      drop-shadow(-1.5px 0 0 rgba(0, 0, 0, 0.95))
-      drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.95))
-      drop-shadow(0 -1.5px 0 rgba(0, 0, 0, 0.95));
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.92);
   }
 
   .game-skew {

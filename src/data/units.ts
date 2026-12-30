@@ -1,5 +1,6 @@
 import { MasterUnit, UnitStatus } from "../types";
 import { getUnitAssetUrl } from "./helpers";
+import { getEnrichedUnitAliases } from "./unitKeywords";
 
 export interface UnitMeta {
   name?: string;
@@ -707,26 +708,35 @@ export const UNIT_METADATA: Record<string, UnitMeta> = {
   "50-gems-bundle": { name: "50 Gems Bundle", subtitle: "Bundle", aliases: ["50 gems"], obtainability: "UNOB" },
 };
 
-export const ALL_UNITS: MasterUnit[] = Object.entries(UNIT_METADATA).map(([id, meta]) => ({
-  id,
-  name: meta.name || id.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
-  subtitle: meta.subtitle || "",
-  value: meta.value ?? 0,
-  valueMin: meta.valueMin,
-  valueDisplay: meta.valueDisplay,
-  rarity: meta.rarity ?? 0,
-  liquidity: meta.liquidity || "Average",
-  tier: meta.tier,
-  subCategory: meta.subCategory,
-  subCategoryRange: meta.subCategoryRange,
-  supply: 0,
-  demand: 0,
-  aliases: meta.aliases || [],
-  notice: meta.notice || "",
-  status: meta.status || "stable",
-  obtainability: meta.obtainability || "UNOB",
-  imageUrl: getUnitAssetUrl(id) || undefined
-}));
+export const ALL_UNITS: MasterUnit[] = Object.entries(UNIT_METADATA).map(([id, meta]) => {
+  const name = meta.name || id.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+  const subtitle = meta.subtitle || "";
+  return {
+    id,
+    name,
+    subtitle,
+    value: meta.value ?? 0,
+    valueMin: meta.valueMin,
+    valueDisplay: meta.valueDisplay,
+    rarity: meta.rarity ?? 0,
+    liquidity: meta.liquidity || "Average",
+    tier: meta.tier,
+    subCategory: meta.subCategory,
+    subCategoryRange: meta.subCategoryRange,
+    supply: 0,
+    demand: 0,
+    aliases: getEnrichedUnitAliases({
+      id,
+      name,
+      subtitle,
+      aliases: meta.aliases || [],
+    }),
+    notice: meta.notice || "",
+    status: meta.status || "stable",
+    obtainability: meta.obtainability || "UNOB",
+    imageUrl: getUnitAssetUrl(id) || undefined,
+  };
+});
 
 export const ROSTER = ALL_UNITS;
 

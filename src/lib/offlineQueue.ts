@@ -92,6 +92,17 @@ async function verifyPayload(
 // Enqueueing (Write path)
 // ----------------------------------------------------------------------------
 
+type StoredQueueItem = Record<string, unknown> & {
+  _owner?: string;
+  _sig?: string;
+  _queuedAt?: number;
+  _syncId?: string;
+  _attempts?: number;
+  retryCount?: number;
+  userId?: unknown;
+  user_id?: unknown;
+};
+
 export async function enqueueSigned(
   key: QueueKey,
   itemPayload: Record<string, unknown>,
@@ -102,7 +113,9 @@ export async function enqueueSigned(
     if (!signature) return false;
 
     const existingQueue = (await getIdb(key)) || [];
-    const queue: any[] = Array.isArray(existingQueue) ? existingQueue : [];
+    const queue: StoredQueueItem[] = Array.isArray(existingQueue)
+      ? (existingQueue as StoredQueueItem[])
+      : [];
     const signedItem = {
       ...itemPayload,
       _owner: userId,
@@ -146,14 +159,14 @@ export async function migrateLegacyQueue(
   currentUserId: string
 ): Promise<LegacyMigrationResult> {
   try {
-    const rawQueue: any[] = (await getIdb(key)) || [];
+    const rawQueue = ((await getIdb(key)) as StoredQueueItem[] | undefined) || [];
     if (!Array.isArray(rawQueue) || rawQueue.length === 0) {
       return { migrated: 0, skipped: 0 };
     }
 
     let migrated = 0;
     let skipped = 0;
-    const updated: any[] = [];
+    const updated: StoredQueueItem[] = [];
 
     for (const item of rawQueue) {
       if (!item || typeof item !== "object") {
@@ -237,8 +250,13 @@ export async function migrateLegacyQueue(
 // Verification (Read path)
 // ----------------------------------------------------------------------------
 
+export type VerifiedQueueItem = StoredQueueItem & {
+  _syncId: string;
+  _attempts: number;
+};
+
 export interface VerifiedQueueResult {
-  items: any[];
+  items: VerifiedQueueItem[];
   droppedForOwnerMismatch: number;
   droppedForSignatureMismatch: number;
 }
@@ -248,13 +266,13 @@ export async function getVerifiedQueue(
   currentUserId: string
 ): Promise<VerifiedQueueResult> {
   try {
-    const rawQueue: any[] = (await getIdb(key)) || [];
+    const rawQueue = ((await getIdb(key)) as StoredQueueItem[] | undefined) || [];
     if (!Array.isArray(rawQueue)) {
       return { items: [], droppedForOwnerMismatch: 0, droppedForSignatureMismatch: 0 };
     }
 
-    const verified: any[] = [];
-    const retained: any[] = [];
+    const verified: VerifiedQueueItem[] = [];
+    const retained: VerifiedQueueItem[] = [];
     const seenSyncIds = new Set<string>();
     let droppedForOwnerMismatch = 0;
     let droppedForSignatureMismatch = 0;
@@ -285,7 +303,7 @@ export async function getVerifiedQueue(
         ...payload
       } = item;
 
-      const isValid = await verifyPayload(payload, _sig, currentUserId);
+      const isValid = await verifyPayload(payload, _sig || "", currentUserId);
 
       if (!isValid) {
         droppedForSignatureMismatch++;
@@ -316,7 +334,7 @@ export async function getVerifiedQueue(
           ? retryCount
           : 0;
 
-      const normalizedItem: Record<string, any> = {
+      const normalizedItem: VerifiedQueueItem = {
         ...item,
         _syncId: syncId,
         _attempts: attempts,
@@ -366,9 +384,11 @@ export async function removeVerifiedItems(
   processedIds: string[]
 ): Promise<void> {
   try {
-    const queue: any[] = (await getIdb(key)) || [];
+    const queue = ((await getIdb(key)) as StoredQueueItem[] | undefined) || [];
     const idSet = new Set(processedIds);
-    const filtered = queue.filter((item) => !idSet.has(item._syncId));
+    const filtered = queue.filter(
+      (item) => typeof item._syncId !== "string" || !idSet.has(item._syncId)
+    );
     await setIdb(key, filtered);
   } catch (err) {
     logger.error("ASTD-OFF-005", "Failed to remove processed items from queue", {

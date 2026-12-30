@@ -4,20 +4,23 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ExternalLink, Check, Copy, Search } from "lucide-react";
+import { ExternalLink, Check, Copy, Search, ChevronDown } from "lucide-react";
 import { useUnits, useUnitSync, DEFAULT_CREDITS } from "../../context/UnitContext";
 import { safeOpenExternal } from "../../store/useExternalLinkStore";
 import { useLayoutStore } from "../../store/useLayoutStore";
 import { useToastStore } from "../../store/useToastStore";
+import { useHistoryModalStore } from "../../store/useHistoryModalStore";
 import { useShowDelay } from "../../hooks/useShowDelay";
 import {
   getUnitAssetUrl,
   copyTextWithFallback,
   triggerHaptic,
 } from "../../data/helpers";
+import { parseChangelogBlocks } from "../../lib/changelogParser";
 import { StatusPill } from "./ui/StatusPill";
 import { EmptyState } from "./ui/EmptyState";
 import { BrandLogo } from "./shared/BrandLogo";
+import { PatchNoteEntryRow } from "./shared/PatchNoteEntryRow";
 
 const FIRE_ZIO_AVATAR = getUnitAssetUrl("firezio") || "";
 
@@ -192,7 +195,9 @@ export function HomeChannel({
   guideState?: { type: string | null; step: number };
 }) {
   const [activeSection, setActiveSection] = useState<string>("info");
-  const { changelog, credits } = useUnits();
+  const { units, changelog, credits } = useUnits();
+  const openHistoryModal = useHistoryModalStore((s) => s.openModal);
+  const [expandedPatchIds, setExpandedPatchIds] = useState<Record<number, boolean>>({});
   const { isLoading, isSyncing, isError, lastUpdatedAt, refetch } =
     useUnitSync();
   const showChangelogSkeleton = useShowDelay(isLoading);
@@ -255,25 +260,8 @@ export function HomeChannel({
   };
 
   const parsedChangelog = useMemo(() => {
-    if (!changelog || changelog.length === 0) return [];
-    const blocks: { title: string; lines: string[] }[] = [];
-    let currentBlock = { title: "Recent Changes", lines: [] as string[] };
-
-    for (let i = 0; i < changelog.length; i++) {
-      const clean = changelog[i].trim();
-      if (!clean || clean.match(/^[-_]{3,}$/)) continue;
-      const isHeader =
-        i + 1 < changelog.length && changelog[i + 1].trim().match(/^[-_]{3,}$/);
-      if (isHeader) {
-        if (currentBlock.lines.length > 0) blocks.push({ ...currentBlock });
-        currentBlock = { title: clean, lines: [] };
-      } else {
-        currentBlock.lines.push(clean);
-      }
-    }
-    if (currentBlock.lines.length > 0) blocks.push(currentBlock);
-    return blocks;
-  }, [changelog]);
+    return parseChangelogBlocks(changelog || [], units);
+  }, [changelog, units]);
 
   const foundedBy = useMemo(() => {
     return credits?.foundedBy?.length
@@ -507,7 +495,16 @@ export function HomeChannel({
                   </h1>
                 </div>
 
-                <div className="relative z-10 shrink-0 self-start sm:self-center">
+                <div className="relative z-10 flex items-center gap-2 shrink-0 self-start sm:self-center flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => scrollTo("updates")}
+                    className="p-skew p-hard-press p-hard-shadow-sm px-3 py-1.5 bg-foreground text-background border border-foreground text-[10.5px] font-black italic uppercase tracking-wider cursor-pointer"
+                  >
+                    <span className="p-unskew block leading-none">
+                      What Changed
+                    </span>
+                  </button>
                   <StatusPill
                     state={syncState}
                     lastUpdatedAt={lastUpdatedAt}
@@ -736,16 +733,31 @@ export function HomeChannel({
               <div className="flex flex-col gap-4 px-0.5">
                 {parsedChangelog.map((block, idx) => {
                   const isLatest = idx === 0;
+                  const isExpanded = isLatest
+                    ? expandedPatchIds[idx] !== false
+                    : Boolean(expandedPatchIds[idx]);
                   const tilt = PATCH_CHAOS[idx % PATCH_CHAOS.length];
+                  const unitCount = block.entries.filter((e) => e.matchedUnit).length;
 
                   return (
                     <div
-                      key={idx}
+                      key={`${block.title}-${idx}`}
                       className={`relative bg-card border overflow-hidden p-cut-sm p-hard-shadow-sm transition-[transform,border-color] duration-150 hover:rotate-0 hover:border-foreground ${tilt} ${
                         isLatest ? "border-foreground/75" : "border-border-strong"
                       }`}
                     >
-                      <div className="relative bg-background p-halftone px-4 sm:px-5 py-3 border-b border-border-strong flex items-center justify-between gap-3 overflow-hidden">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setExpandedPatchIds((prev) => ({
+                            ...prev,
+                            [idx]: !isExpanded,
+                          }));
+                        }}
+                        className="relative w-full text-left bg-background p-halftone px-4 sm:px-5 py-3 border-b border-border-strong flex items-center justify-between gap-3 overflow-hidden cursor-pointer"
+                      >
                         <span
                           aria-hidden="true"
                           className="pointer-events-none select-none absolute right-2 -bottom-4 font-mono text-[46px] font-black italic leading-none p-ghost-num opacity-30"
@@ -764,37 +776,48 @@ export function HomeChannel({
                               {String(idx + 1).padStart(2, "0")}
                             </span>
                           </span>
-                          <h3 className="font-black italic uppercase tracking-tight text-foreground text-[14px] sm:text-[15px] truncate">
-                            {block.title}
-                          </h3>
-                        </div>
-                        {isLatest && (
-                          <span className="relative z-10 p-skew px-2 py-0.5 bg-card border border-border-strong font-mono text-[9px] font-black uppercase tracking-widest text-foreground shrink-0">
-                            <span className="p-unskew block leading-none">
-                              Latest
-                            </span>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-4 sm:p-5">
-                        <ul className="flex flex-col gap-2">
-                          {block.lines.map((line, lIdx) => (
-                            <li
-                              key={lIdx}
-                              className="flex gap-3 items-start text-[13px]"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="w-1.5 h-1.5 rotate-45 bg-foreground/75 mt-[7px] shrink-0"
-                              />
-                              <span className="text-foreground/85 leading-relaxed font-medium">
-                                {line.replace(/^-*\s*/, "")}
+                          <div className="min-w-0">
+                            <h3 className="font-black italic uppercase tracking-tight text-foreground text-[14px] sm:text-[15px] truncate">
+                              {block.title}
+                            </h3>
+                            <div className="flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground mt-0.5">
+                              {block.dateLabel && <span>{block.dateLabel}</span>}
+                              {block.dateLabel && <span>·</span>}
+                              <span>
+                                {unitCount > 0
+                                  ? `${unitCount} unit${unitCount === 1 ? "" : "s"}`
+                                  : `${block.entries.length} note${block.entries.length === 1 ? "" : "s"}`}
                               </span>
-                            </li>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="relative z-10 flex items-center gap-2 shrink-0">
+                          {isLatest && (
+                            <span className="p-skew px-2 py-0.5 bg-card border border-border-strong font-mono text-[9px] font-black uppercase tracking-widest text-foreground">
+                              <span className="p-unskew block leading-none">
+                                Latest
+                              </span>
+                            </span>
+                          )}
+                          <ChevronDown
+                            className={`w-4 h-4 text-muted-foreground transition-transform duration-150 ${
+                              isExpanded ? "rotate-180" : ""
+                            }`}
+                          />
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="p-3.5 sm:p-4 flex flex-col gap-2">
+                          {block.entries.map((entry, eIdx) => (
+                            <PatchNoteEntryRow
+                              key={`${entry.heading}-${eIdx}`}
+                              entry={entry}
+                              onInspectUnit={(id) => openHistoryModal(id, "value")}
+                            />
                           ))}
-                        </ul>
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

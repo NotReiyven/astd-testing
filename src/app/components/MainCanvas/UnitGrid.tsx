@@ -2,7 +2,14 @@ import { memo } from "react";
 import { MasterUnit } from "../../../types";
 import { TierGridCard } from "./UnitCard/TierGridCard";
 
-export * from "../shared/Formatters";
+export {
+  JargonWrap,
+  HighlightText,
+  StatusIcon,
+  NoticeTooltip,
+  HoldToConfirmButton,
+  RollingNumber,
+} from "../shared/Formatters";
 export { TierGridCard };
 
 export const UnitGrid = memo(function UnitGrid({

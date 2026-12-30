@@ -71,10 +71,13 @@ export interface TierConfig {
   subtitle: string;
 }
 
+export type UnitLevelTag = "P" | "M" | "R";
+
 export interface TradeCard {
   id: string;
   name: string;
   subtitle: string;
   value: number;
   qty: number;
+  levelTag?: UnitLevelTag;
 }

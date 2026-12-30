@@ -45,10 +45,10 @@ export const isTradeCardArray = (value: unknown): value is TradeCard[] =>
   Array.isArray(value) &&
   value.every(
     (item) =>
-      item &&
+      Boolean(item) &&
       typeof item === "object" &&
-      typeof (item as any).id === "string" &&
-      typeof (item as any).qty === "number"
+      typeof (item as { id?: unknown }).id === "string" &&
+      typeof (item as { qty?: unknown }).qty === "number"
   );
 
 export const isBoolean = (value: unknown): value is boolean =>

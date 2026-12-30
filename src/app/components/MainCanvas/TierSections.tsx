@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { MasterUnit } from "../../../types";
 
 export function getSortValue(u: MasterUnit): number {

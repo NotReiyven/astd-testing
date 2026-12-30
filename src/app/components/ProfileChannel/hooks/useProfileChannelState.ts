@@ -176,12 +176,14 @@ export function useProfileChannelState(): ProfileChannelState {
         return useProfileStore.getState().cache[targetId].data;
       }
       if (isOwner && currentUser) {
+        const ext = currentUser as typeof currentUser &
+          Partial<UserProfileData>;
         return {
           ...currentUser,
-          global_rep: (currentUser as any).global_rep ?? 0,
-          bio: (currentUser as any).bio ?? "",
-          banner_color: (currentUser as any).banner_color ?? "#121214",
-          roblox_username: (currentUser as any).roblox_username ?? "",
+          global_rep: ext.global_rep ?? 0,
+          bio: ext.bio ?? "",
+          banner_color: ext.banner_color ?? "#121214",
+          roblox_username: ext.roblox_username ?? "",
         };
       }
       return null;
@@ -243,11 +245,14 @@ export function useProfileChannelState(): ProfileChannelState {
         }
         return;
       }
-      if (!profileData && !useProfileStore.getState().cache[targetId]?.data) {
-        setIsLoading(true);
+      const hasCached = Boolean(
+        useProfileStore.getState().cache[targetId]?.data
+      );
+      if (!hasCached) {
+        setIsLoading((prev) => prev || true);
       }
 
-      const data = await fetchProfile(targetId, true);
+      const data = await fetchProfile(targetId);
       if (mounted && data) {
         setProfileData(data);
 

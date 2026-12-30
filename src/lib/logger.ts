@@ -208,7 +208,7 @@ if (typeof window !== 'undefined') {
         ? (code: string) => {
             throw new AppError({
               code,
-              domain: (code.split('-')[1] as any) || 'UI',
+              domain: (code.split('-')[1] as AppError['domain']) || 'UI',
               userMessage: `Simulated error for ${code}`,
               severity: 'error',
               retryable: false,

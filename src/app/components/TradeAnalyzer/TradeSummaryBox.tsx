@@ -141,6 +141,44 @@ export function TradeSummaryBox({
   };
 
   const valDiff = getTotal - giveTotal;
+  const pctDiff =
+    giveTotal > 0 ? ((getTotal - giveTotal) / giveTotal) * 100 : 0;
+
+  const tradeVerdict = useMemo(() => {
+    if (giveItems.length === 0 || getItems.length === 0) return null;
+    if (isOcPresent) {
+      return {
+        label: "Owner's Choice",
+        detail: "Includes an O/C unit. Price depends on the owner.",
+        tone: "neutral" as const,
+      };
+    }
+    if (giveTotal <= 0 && getTotal <= 0) return null;
+    const absPct = Math.abs(pctDiff);
+    const formattedPct = `${pctDiff > 0 ? "+" : ""}${pctDiff.toFixed(1)}%`;
+    if (absPct <= 4) {
+      return {
+        label: "Fair Trade",
+        detail:
+          valDiff === 0
+            ? "Even value on both sides"
+            : `Within ${absPct.toFixed(1)}% (${valDiff > 0 ? "+" : ""}${valDiff.toLocaleString()})`,
+        tone: "neutral" as const,
+      };
+    }
+    if (valDiff > 0) {
+      return {
+        label: absPct >= 15 ? "Big Win" : "Win for You",
+        detail: `You gain +${valDiff.toLocaleString()} (${formattedPct})`,
+        tone: "win" as const,
+      };
+    }
+    return {
+      label: absPct >= 15 ? "Heavy Overpay" : "You Overpay",
+      detail: `Paying ${Math.abs(valDiff).toLocaleString()} extra (${formattedPct})`,
+      tone: "loss" as const,
+    };
+  }, [giveItems.length, getItems.length, isOcPresent, giveTotal, getTotal, pctDiff, valDiff]);
 
   if (isCompact) {
     return (
@@ -325,6 +363,33 @@ export function TradeSummaryBox({
         )}
       </div>
 
+      {tradeVerdict && (
+        <div
+          className={`flex items-center justify-between gap-2 px-2.5 py-1.5 border text-[11px] min-w-0 ${
+            tradeVerdict.tone === "win"
+              ? "bg-success/10 border-success/45 text-foreground"
+              : tradeVerdict.tone === "loss"
+              ? "bg-destructive/10 border-destructive/45 text-foreground"
+              : "bg-card border-border-strong text-foreground"
+          }`}
+        >
+          <span
+            className={`p-skew px-1.5 py-[1px] font-mono text-[9.5px] font-black uppercase tracking-wider shrink-0 ${
+              tradeVerdict.tone === "win"
+                ? "bg-success text-black"
+                : tradeVerdict.tone === "loss"
+                ? "bg-destructive text-white"
+                : "bg-foreground text-background"
+            }`}
+          >
+            <span className="p-unskew block">{tradeVerdict.label}</span>
+          </span>
+          <span className="font-mono text-[10.5px] font-bold text-muted-foreground truncate text-right">
+            {tradeVerdict.detail}
+          </span>
+        </div>
+      )}
+
       {visibleMetricCount > 0 && (
         <>
           <button
@@ -429,8 +494,8 @@ export function TradeSummaryBox({
 
               {settings.showRarity && (
                 <div
-                  data-tooltip="Rarity (0 to 20)"
-                  data-tooltip-sub="Higher means rarer and harder to find."
+                  data-tooltip="Average Rarity (Give -> Get)"
+                  data-tooltip-sub="Compares average rarity (0 to 20) from what you give to what you receive. Higher means rarer."
                   data-tooltip-side="top"
                   className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[2px] bg-card border border-border-strong hover:border-foreground hover:-translate-y-0.5 transition-[transform,border-color] cursor-help"
                 >
@@ -454,8 +519,8 @@ export function TradeSummaryBox({
 
               {settings.showLiquidity && (
                 <div
-                  data-tooltip="Liquidity"
-                  data-tooltip-sub="Higher means easier to trade away quickly."
+                  data-tooltip="Trade Speed / Liquidity (Give -> Get)"
+                  data-tooltip-sub="Compares how easy each side is to trade away. High trades fast; Low takes patience."
                   data-tooltip-side="top"
                   className="flex flex-col items-center justify-center min-w-0 p-2 rounded-[2px] bg-card border border-border-strong hover:border-foreground hover:-translate-y-0.5 transition-[transform,border-color] cursor-help"
                 >

@@ -9,6 +9,8 @@ import {
   Filter,
   AlignJustify,
   CheckSquare,
+  Search,
+  X,
 } from "lucide-react";
 import { GiCrossMark } from "react-icons/gi";
 import { FilterKey } from "../../../types";
@@ -58,6 +60,8 @@ const TIER_TAB_CHAOS = [
 interface CanvasControlsProps {
   activeTierFilter: FilterKey;
   setActiveTierFilter: (f: FilterKey) => void;
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
   deferredSearchQuery: string;
   hasFiltersApplied: boolean;
   handleResetFilters: () => void;
@@ -74,6 +78,8 @@ interface CanvasControlsProps {
 export function CanvasControls({
   activeTierFilter,
   setActiveTierFilter,
+  searchQuery,
+  setSearchQuery,
   deferredSearchQuery,
   hasFiltersApplied,
   handleResetFilters,
@@ -218,6 +224,37 @@ export function CanvasControls({
 
   return (
     <div className="flex flex-col w-full bg-card border-b border-border-strong">
+      {/* Mobile & Tablet Inline Search Bar (< lg) so phone/tablet users never miss unit search */}
+      <div className="lg:hidden px-[var(--panel-p)] pt-2.5 pb-2 bg-background/95 p-halftone border-b border-border-strong">
+        <div className="flex items-center bg-card rounded-[2px] px-3 h-9 w-full border border-border-strong focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground/25 transition-[border-color,box-shadow] gap-2">
+          <Search
+            className="w-4 h-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search unit or anime name..."
+            aria-label="Search units"
+            className="bg-transparent text-[13px] font-medium text-foreground w-full h-full outline-none focus-visible:outline-none placeholder:text-muted-foreground min-w-0"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                triggerHaptic("light");
+                setSearchQuery("");
+              }}
+              className="p-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Row 1: Coordinated-Chaos Tier Filter Strip + Units Counter */}
       <div className="flex w-full overflow-x-auto hide-scrollbar px-[var(--panel-p)] py-2 items-center justify-between gap-3 bg-background/95 p-halftone border-b border-border-strong">
         <div className="flex gap-1.5 overflow-x-auto hide-scrollbar shrink-0 h-[var(--ui-height-input)] items-center px-1.5">
@@ -235,6 +272,9 @@ export function CanvasControls({
                 type="button"
                 onClick={() => {
                   triggerHaptic("light");
+                  if (searchQuery) {
+                    setSearchQuery("");
+                  }
                   setActiveTierFilter(f);
                   if (f !== "All")
                     window.dispatchEvent(new Event("academy-used-filter"));

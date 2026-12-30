@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { GiOpenBook } from "react-icons/gi";
 import { useUnits } from "../../../context/UnitContext";
+import { filterAndRankUnits } from "../../../lib/unitSearch";
 import {
   getSlangCache,
   learnSlang,
@@ -103,13 +104,7 @@ export function DictionaryTab() {
 
   const filteredUnits = useMemo(() => {
     if (!searchQuery.trim()) return ALL_UNITS.slice(0, 50);
-    const q = searchQuery.toLowerCase().trim();
-    return ALL_UNITS.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        (u.subtitle && u.subtitle.toLowerCase().includes(q)) ||
-        (u.aliases && u.aliases.some((a) => a.toLowerCase().includes(q)))
-    ).slice(0, 50);
+    return filterAndRankUnits(ALL_UNITS, searchQuery).slice(0, 50);
   }, [searchQuery, ALL_UNITS]);
 
   const handleAddSlang = () => {

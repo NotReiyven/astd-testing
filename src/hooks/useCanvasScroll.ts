@@ -18,7 +18,10 @@ export function useCanvasScroll(isMobile: boolean) {
     const el = scrollRef.current;
     if (!el) return;
 
-    const handleNativeScroll = () => {
+    let rafId: number | null = null;
+
+    const runScrollUpdate = () => {
+      rafId = null;
       const currentScroll = el.scrollTop;
 
       // Top Button Logic
@@ -102,8 +105,16 @@ export function useCanvasScroll(isMobile: boolean) {
       }
     };
 
+    const handleNativeScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(runScrollUpdate);
+    };
+
     el.addEventListener("scroll", handleNativeScroll, { passive: true });
-    return () => el.removeEventListener("scroll", handleNativeScroll);
+    return () => {
+      el.removeEventListener("scroll", handleNativeScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, [isMobile]);
 
   const scrollToTop = () => {

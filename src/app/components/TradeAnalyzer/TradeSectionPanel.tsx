@@ -7,6 +7,7 @@ import { motion, useMotionValue, useTransform, useReducedMotion } from "framer-m
 import { GiMagnifyingGlass } from "react-icons/gi";
 import { TradeCard } from "../../../types";
 import { useUnits } from "../../../context/UnitContext";
+import { filterAndRankUnits } from "../../../lib/unitSearch";
 import { ActiveCardRow } from "./ActiveCardRow";
 import { logger } from "../../../lib/logger";
 
@@ -53,7 +54,7 @@ function MagneticCTA({ children, onClick, ariaLabel }: { children: React.ReactNo
       className="game-sheen text-[10px] font-mono font-black uppercase tracking-wider px-3 py-1 bg-background border border-border-strong hover:bg-destructive hover:text-destructive-foreground hover:border-destructive hover:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_20%,transparent)] text-muted-foreground cursor-pointer focus-visible:outline-none transition-[background-color,border-color,color,box-shadow]"
       onClick={onClick}
       aria-label={ariaLabel}
-      onMouseMove={handleMouseMove as any}
+      onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ x, y, skewX: -10 }}
       whileTap={!prefersReducedMotion ? { scale: 0.96 } : undefined}
@@ -231,14 +232,9 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
   };
 
   const results = useMemo(() => {
-    const q = query.toLowerCase().trim();
-    return ALL_UNITS.filter(
-      (u) =>
-        q === "" ||
-        (u.name?.toLowerCase() || "").includes(q) ||
-        (u.subtitle?.toLowerCase() || "").includes(q) ||
-        u.aliases?.some((a) => a.toLowerCase().includes(q))
-    ).slice(0, 6);
+    const q = query.trim();
+    if (!q) return ALL_UNITS.slice(0, 6);
+    return filterAndRankUnits(ALL_UNITS, q).slice(0, 6);
   }, [query, ALL_UNITS]);
 
   const handleAdd = (u: (typeof ALL_UNITS)[0]) => {

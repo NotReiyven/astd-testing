@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MasterUnit } from "../types";
@@ -5,6 +6,7 @@ import {
   ALL_UNITS as LOCAL_FALLBACK_UNITS,
   UNIT_METADATA,
 } from "../data/units";
+import { getEnrichedUnitAliases } from "../data/unitKeywords";
 import { getObtainability, getUnitAssetUrl } from "../data/helpers";
 
 export interface DynamicMarketTag {
@@ -117,6 +119,45 @@ export type UnitSyncContextType = {
 };
 
 const DEFAULT_LAST_UPDATED = new Date().toISOString();
+const SHEET_CACHE_KEY = "astd_cached_sheet_v1";
+
+interface CachedSheetPayload {
+  units: MasterUnit[];
+  changelog: string[];
+  notices: { title: string; date: string | null; content: string }[];
+  tags: DynamicMarketTag[];
+  credits: ParsedCredits;
+  sheetTitle: string;
+  lastUpdated: string;
+  cachedAt: number;
+}
+
+function readCachedSheet(): CachedSheetPayload | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem(SHEET_CACHE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as CachedSheetPayload;
+    if (!parsed || !Array.isArray(parsed.units) || parsed.units.length === 0) {
+      return undefined;
+    }
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCachedSheet(payload: Omit<CachedSheetPayload, "cachedAt">) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      SHEET_CACHE_KEY,
+      JSON.stringify({ ...payload, cachedAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const UnitContext = createContext<UnitContextType>({
   units: LOCAL_FALLBACK_UNITS,
@@ -141,6 +182,8 @@ const UnitSyncContext = createContext<UnitSyncContextType>({
 });
 
 export const UnitProvider = ({ children }: { children: React.ReactNode }) => {
+  const initialCached = useMemo(() => readCachedSheet(), []);
+
   const {
     data,
     isLoading,
@@ -150,6 +193,18 @@ export const UnitProvider = ({ children }: { children: React.ReactNode }) => {
     refetch: queryRefetch,
   } = useQuery({
     queryKey: ["sheetData"],
+    initialData: initialCached
+      ? {
+          units: initialCached.units,
+          changelog: initialCached.changelog,
+          notices: initialCached.notices,
+          tags: initialCached.tags,
+          credits: initialCached.credits,
+          sheetTitle: initialCached.sheetTitle,
+          lastUpdated: initialCached.lastUpdated,
+        }
+      : undefined,
+    initialDataUpdatedAt: initialCached?.cachedAt,
     queryFn: async () => {
       const res = await fetch("/api/syncSheet");
       if (!res.ok) throw new Error("API Response not OK");
@@ -179,11 +234,17 @@ export const UnitProvider = ({ children }: { children: React.ReactNode }) => {
           resolvedObt = getObtainability({ ...apiUnit, notice: rawNotice });
         }
 
+        const resolvedSubtitle = apiUnit.subtitle || meta.subtitle || "";
         return {
           ...apiUnit,
-          subtitle: apiUnit.subtitle || meta.subtitle || "",
+          subtitle: resolvedSubtitle,
           notice: rawNotice,
-          aliases: meta.aliases || apiUnit.aliases || [],
+          aliases: getEnrichedUnitAliases({
+            id: apiUnit.id,
+            name: apiUnit.name,
+            subtitle: resolvedSubtitle,
+            aliases: [...(meta.aliases || []), ...(apiUnit.aliases || [])],
+          }),
           obtainability: resolvedObt,
           imageUrl: getUnitAssetUrl(apiUnit.id) || undefined,
         };
@@ -192,7 +253,7 @@ export const UnitProvider = ({ children }: { children: React.ReactNode }) => {
       const uniqueUnitsMap = new Map<string, MasterUnit>();
       mergedUnits.forEach((u: MasterUnit) => uniqueUnitsMap.set(u.id, u));
 
-      return {
+      const resultPayload = {
         units: Array.from(uniqueUnitsMap.values()),
         changelog: json.changelog || [],
         notices: json.notices || [],
@@ -201,6 +262,8 @@ export const UnitProvider = ({ children }: { children: React.ReactNode }) => {
         sheetTitle: json.sheetTitle || "ASTD Official Value List",
         lastUpdated: json.lastUpdated || new Date().toISOString(),
       };
+      writeCachedSheet(resultPayload);
+      return resultPayload;
     },
     staleTime: 1000 * 60 * 15, // 15 minutes before background refetch
     refetchOnWindowFocus: false, // Prevent aggressive function invocations when testers switch tabs

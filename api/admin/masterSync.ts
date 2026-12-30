@@ -6,7 +6,7 @@ export const config = {
   maxDuration: 30,
 };
 
-function jsonResponse(status: number, body: Record<string, any>) {
+function jsonResponse(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -32,11 +32,47 @@ function sanitizeUsername(raw: unknown): string | null {
 
 const SNOWFLAKE_REGEX = /^\d{17,21}$/;
 
-function extractDiscordId(user: any): string | null {
+interface AuthIdentityLike {
+  provider?: string;
+  id?: string;
+  identity_data?: {
+    sub?: unknown;
+    provider_id?: unknown;
+    custom_claims?: { global_name?: unknown };
+    global_name?: unknown;
+    username?: unknown;
+    user_name?: unknown;
+    preferred_username?: unknown;
+    full_name?: unknown;
+    name?: unknown;
+    avatar_url?: unknown;
+  };
+}
+
+interface AuthUserLike {
+  id?: string;
+  email?: string | null;
+  identities?: AuthIdentityLike[] | null;
+  user_metadata?: {
+    provider_id?: unknown;
+    sub?: unknown;
+    custom_claims?: { global_name?: unknown };
+    global_name?: unknown;
+    username?: unknown;
+    user_name?: unknown;
+    preferred_username?: unknown;
+    full_name?: unknown;
+    name?: unknown;
+    avatar_url?: unknown;
+    picture?: unknown;
+  } | null;
+}
+
+function extractDiscordId(user: AuthUserLike | null | undefined): string | null {
   if (!user) return null;
   if (Array.isArray(user.identities)) {
     const discordIdentity = user.identities.find(
-      (i: any) => i?.provider === "discord"
+      (i) => i?.provider === "discord"
     );
     if (discordIdentity) {
       if (
@@ -72,10 +108,12 @@ function extractDiscordId(user: any): string | null {
   return null;
 }
 
-function extractDiscordUsername(user: any): string | null {
+function extractDiscordUsername(
+  user: AuthUserLike | null | undefined
+): string | null {
   if (!user) return null;
   const discordIdentity = Array.isArray(user.identities)
-    ? user.identities.find((i: any) => i?.provider === "discord")
+    ? user.identities.find((i) => i?.provider === "discord")
     : null;
 
   const globalNameCandidates: unknown[] = [
@@ -118,10 +156,12 @@ function extractDiscordUsername(user: any): string | null {
   return null;
 }
 
-function extractDiscordAvatar(user: any): string | null {
+function extractDiscordAvatar(
+  user: AuthUserLike | null | undefined
+): string | null {
   if (!user) return null;
   const discordIdentity = Array.isArray(user.identities)
-    ? user.identities.find((i: any) => i?.provider === "discord")
+    ? user.identities.find((i) => i?.provider === "discord")
     : null;
 
   const candidates: unknown[] = [
@@ -165,9 +205,9 @@ export async function POST(request: Request) {
   const callerId = callerUser?.id || "unknown";
 
   // 4. Parse request payload
-  let body: any = {};
+  let body: { action?: string; targetUserId?: string } = {};
   try {
-    body = await request.json();
+    body = (await request.json()) as { action?: string; targetUserId?: string };
   } catch {
     return jsonResponse(400, { error: "Malformed request payload." });
   }
@@ -201,7 +241,11 @@ export async function POST(request: Request) {
         const extractedAvatar = extractDiscordAvatar(targetAuthUser);
         const extractedDiscordId = extractDiscordId(targetAuthUser);
 
-        const updates: Record<string, any> = {};
+        const updates: {
+          username?: string;
+          avatar_url?: string;
+          discord_id?: string;
+        } = {};
         if (extractedName) updates.username = extractedName;
         if (extractedAvatar) updates.avatar_url = extractedAvatar;
         if (extractedDiscordId) updates.discord_id = extractedDiscordId;
@@ -270,7 +314,11 @@ export async function POST(request: Request) {
           const extractedAvatar = extractDiscordAvatar(authUser);
           const extractedDiscordId = extractDiscordId(authUser);
 
-          const updates: Record<string, any> = {};
+          const updates: {
+          username?: string;
+          avatar_url?: string;
+          discord_id?: string;
+        } = {};
           const changes: string[] = [];
 
           if (existingProfile) {
@@ -365,15 +413,16 @@ export async function POST(request: Request) {
           error: `Unrecognized action "${action}". Valid actions: repair_all, sync_user, sync_all_avatars, sync_all_usernames.`,
         });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     apiLogger.error({
       route: "/api/admin/masterSync",
       code: "ASTD-ADM-001",
       message: "Error during masterSync operation",
       error,
     });
+    const errMsg = error instanceof Error ? error.message : String(error);
     return jsonResponse(500, {
-      error: `Internal server error during master sync: ${error?.message || String(error)}`,
+      error: `Internal server error during master sync: ${errMsg}`,
     });
   }
 }

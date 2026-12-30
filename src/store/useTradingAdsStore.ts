@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { supabase } from "../lib/supabase";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { isSupabaseCircuitOpen, supabase } from "../lib/supabase";
 import { TradeCard } from "../types";
 import DOMPurify from "dompurify";
 import { get as getIdb, set as setIdb } from "idb-keyval";
@@ -32,8 +33,24 @@ interface FetchHistoryOptions {
   privateAdIds?: string[];
 }
 
+export interface CreateAdInput {
+  user_id?: string;
+  userId?: string;
+  ad_type?: "standard" | "lf_offers" | "inventory" | string;
+  adType?: "standard" | "lf_offers" | "inventory" | string;
+  give_items?: TradeCard[];
+  giveItems?: TradeCard[];
+  get_items?: TradeCard[];
+  getItems?: TradeCard[];
+  note?: string;
+  expires_at?: string;
+  expiresAt?: string;
+  ttlHours?: number;
+  ttl?: number;
+}
+
 interface CreateAdResult {
-  error: any | null;
+  error: unknown;
   queued?: boolean;
 }
 
@@ -42,7 +59,7 @@ interface TradingAdsState {
   userAdHistory: TradingAd[];
   isLoading: boolean;
   isLoadingHistory: boolean;
-  fetchAds: () => Promise<void>;
+  fetchAds: (options?: { force?: boolean }) => Promise<void>;
   fetchUserAdHistory: (
     userId: string,
     options: FetchHistoryOptions
@@ -51,7 +68,7 @@ interface TradingAdsState {
   deleteAd: (id: string) => Promise<boolean>;
   restoreDeletedAd: (ad: TradingAd) => Promise<boolean>;
   repostAd: (ad: TradingAd) => Promise<boolean>;
-  createAd: (adData: any) => Promise<CreateAdResult>;
+  createAd: (adData: CreateAdInput) => Promise<CreateAdResult>;
   fetchAdById: (id: string) => Promise<TradingAd | null>;
 }
 
@@ -76,6 +93,12 @@ const containsPhishingOrLink = (text: string) => {
 };
 
 let tradingAdsChannelToken = 0;
+let inFlightAdsFetch: Promise<void> | null = null;
+let lastAdsFetchedAt = 0;
+let adsErrorCooldownUntil = 0;
+
+const ADS_FETCH_TTL_MS = 20_000;
+const ADS_ERROR_COOLDOWN_MS = 30_000;
 
 export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
   ads: [],
@@ -83,38 +106,77 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
   isLoading: true,
   isLoadingHistory: false,
 
-  fetchAds: async () => {
-    set({ isLoading: true });
-    const now = new Date().toISOString();
-
-    const { data, error } = await supabase
-      .from("trading_ads")
-      .select(
-        `
-        *,
-        profiles!trading_ads_user_id_fkey(username, avatar_url, role, discord_id, status)
-      `
-      )
-      .gt("expires_at", now)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      logger.error("ASTD-ADS-001", "Error fetching ads from database", {
-        scope: "useTradingAdsStore",
-        action: "fetchAds",
-        error,
-      });
+  fetchAds: async (options) => {
+    const force = Boolean(options?.force);
+    if (
+      isSupabaseCircuitOpen() ||
+      (!force && Date.now() < adsErrorCooldownUntil)
+    ) {
       set({ isLoading: false });
       return;
     }
 
-    if (data) {
-      set({ ads: data as TradingAd[], isLoading: false });
+    if (
+      !force &&
+      lastAdsFetchedAt > 0 &&
+      Date.now() - lastAdsFetchedAt < ADS_FETCH_TTL_MS
+    ) {
+      set({ isLoading: false });
+      return;
     }
+
+    if (!force && inFlightAdsFetch) {
+      return inFlightAdsFetch;
+    }
+
+    const task = (async () => {
+      set({ isLoading: true });
+      const now = new Date().toISOString();
+
+      const { data, error } = await supabase
+        .from("trading_ads")
+        .select(
+          `
+          *,
+          profiles!trading_ads_user_id_fkey(username, avatar_url, role, discord_id, status)
+        `
+        )
+        .gt("expires_at", now)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        adsErrorCooldownUntil = Date.now() + ADS_ERROR_COOLDOWN_MS;
+        logger.error("ASTD-ADS-001", "Error fetching ads from database", {
+          scope: "useTradingAdsStore",
+          action: "fetchAds",
+          error,
+        });
+        set({ isLoading: false });
+        return;
+      }
+
+      if (data) {
+        lastAdsFetchedAt = Date.now();
+        adsErrorCooldownUntil = 0;
+        set({ ads: data as TradingAd[], isLoading: false });
+      } else {
+        set({ isLoading: false });
+      }
+    })().finally(() => {
+      inFlightAdsFetch = null;
+    });
+
+    inFlightAdsFetch = task;
+    return task;
   },
 
   fetchUserAdHistory: async (userId: string, options: FetchHistoryOptions) => {
-    if (!userId || (!options.isOwner && options.adHistoryPublic === false)) {
+    if (
+      !userId ||
+      (!options.isOwner && options.adHistoryPublic === false) ||
+      isSupabaseCircuitOpen() ||
+      Date.now() < adsErrorCooldownUntil
+    ) {
       set({ userAdHistory: [], isLoadingHistory: false });
       return;
     }
@@ -169,8 +231,29 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
       }
     } catch {}
 
-    let adsChannel: any = null;
-    let profilesChannel: any = null;
+    let adsChannel: RealtimeChannel | null = null;
+    let profilesChannel: RealtimeChannel | null = null;
+
+    if (isSupabaseCircuitOpen()) {
+      return () => {};
+    }
+
+    const handleRestricted = () => {
+      if (adsChannel) {
+        const ch = adsChannel;
+        adsChannel = null;
+        void supabase.removeChannel(ch);
+      }
+      if (profilesChannel) {
+        const ch = profilesChannel;
+        profilesChannel = null;
+        void supabase.removeChannel(ch);
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("supabase-project-restricted", handleRestricted);
+    }
 
     try {
       adsChannel = supabase
@@ -254,12 +337,18 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
     } catch {}
 
     return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener(
+          "supabase-project-restricted",
+          handleRestricted
+        );
+      }
       if (adsChannel) void supabase.removeChannel(adsChannel);
       if (profilesChannel) void supabase.removeChannel(profilesChannel);
     };
   },
 
-  createAd: async (adData: any) => {
+  createAd: async (adData: CreateAdInput) => {
     const rawNote = String(adData.note || "").slice(0, 500);
     if (containsPhishingOrLink(rawNote)) {
       useToastStore
@@ -271,7 +360,20 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
       return { error: new Error("Phishing or external link detected in note.") };
     }
 
-    const payload: any = {};
+    const payload: {
+      user_id?: string;
+      ad_type: "standard" | "lf_offers" | "inventory";
+      give_items: TradeCard[];
+      get_items: TradeCard[];
+      note: string;
+      expires_at: string;
+    } = {
+      ad_type: "standard",
+      give_items: [],
+      get_items: [],
+      note: "",
+      expires_at: "",
+    };
     const {
       data: { session },
     } = await supabase.auth.getSession();
@@ -293,7 +395,10 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
     if (!isStaff) {
       let localPendingCount = 0;
       try {
-        const offlineQueue: any[] = (await getIdb("astd_offline_ads")) || [];
+        const offlineQueue =
+          ((await getIdb("astd_offline_ads")) as Array<{
+            user_id?: string;
+          }> | null) || [];
         if (Array.isArray(offlineQueue)) {
           localPendingCount = offlineQueue.filter(
             (item) =>
@@ -373,16 +478,22 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
       }
     }
 
-    const validTypes = ["standard", "lf_offers", "inventory"];
+    const validTypes = ["standard", "lf_offers", "inventory"] as const;
     const requestedType = adData.ad_type || adData.adType || "standard";
-    payload.ad_type = validTypes.includes(requestedType) ? requestedType : "standard";
+    payload.ad_type = (validTypes as readonly string[]).includes(requestedType)
+      ? (requestedType as "standard" | "lf_offers" | "inventory")
+      : "standard";
 
-    const rawGive = Array.isArray(adData.give_items || adData.giveItems)
-      ? adData.give_items || adData.giveItems
-      : [];
-    const rawGet = Array.isArray(adData.get_items || adData.getItems)
-      ? adData.get_items || adData.getItems
-      : [];
+    const rawGive: TradeCard[] = Array.isArray(adData.give_items)
+      ? adData.give_items
+      : Array.isArray(adData.giveItems)
+        ? adData.giveItems
+        : [];
+    const rawGet: TradeCard[] = Array.isArray(adData.get_items)
+      ? adData.get_items
+      : Array.isArray(adData.getItems)
+        ? adData.getItems
+        : [];
 
     payload.give_items = rawGive.slice(0, 20);
     payload.get_items = rawGet.slice(0, 20);
@@ -404,7 +515,10 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
 
     if (!navigator.onLine) {
       try {
-        const queue: any[] = (await getIdb("astd_offline_ads")) || [];
+        const queue: Array<Record<string, unknown>> =
+          ((await getIdb("astd_offline_ads")) as Array<
+            Record<string, unknown>
+          > | null) || [];
         queue.push({ ...payload, _queuedAt: Date.now() });
         await setIdb("astd_offline_ads", queue);
 
@@ -552,7 +666,7 @@ export const useTradingAdsStore = create<TradingAdsState>((set, get) => ({
       return false;
     }
 
-    await get().fetchAds();
+    await get().fetchAds({ force: true });
     await get().fetchUserAdHistory(ad.user_id, { isOwner: true });
     useToastStore.getState().addToast("Trade ad restored.", "success");
     return true;

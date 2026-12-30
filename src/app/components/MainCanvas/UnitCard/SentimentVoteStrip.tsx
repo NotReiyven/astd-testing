@@ -2,14 +2,18 @@
 // FILE: src/app/components/MainCanvas/UnitCard/SentimentVoteStrip.tsx
 // ================================================
 
-import { useEffect } from "react";
+import { useEffect, memo } from "react";
 import { FiTrendingUp, FiTrendingDown } from "react-icons/fi";
 import { useUnitSentimentStore } from "../../../../store/useUnitSentimentStore";
 import { useAuthStore } from "../../../../store/useAuthStore";
 import { triggerHaptic } from "../../../../data/helpers";
 import { useToastStore } from "../../../../store/useToastStore";
 
-export function SentimentVoteStrip({ unitId }: { unitId: string }) {
+export const SentimentVoteStrip = memo(function SentimentVoteStrip({
+  unitId,
+}: {
+  unitId: string;
+}) {
   const profile = useAuthStore((s) => s.profile);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
   const addToast = useToastStore((s) => s.addToast);
@@ -24,13 +28,14 @@ export function SentimentVoteStrip({ unitId }: { unitId: string }) {
   const vote = useUnitSentimentStore((s) => s.vote);
   const fetchAggregates = useUnitSentimentStore((s) => s.fetchAggregates);
   const fetchUserVotes = useUnitSentimentStore((s) => s.fetchUserVotes);
+  const profileId = profile?.id ?? null;
 
   useEffect(() => {
     void fetchAggregates([unitId]);
-    if (profile) {
-      void fetchUserVotes(profile.id, [unitId]);
+    if (profileId) {
+      void fetchUserVotes(profileId);
     }
-  }, [unitId, profile?.id, fetchAggregates, fetchUserVotes]);
+  }, [unitId, profileId, fetchAggregates, fetchUserVotes]);
 
   const upvotes = aggregate?.upvotes ?? 0;
   const downvotes = aggregate?.downvotes ?? 0;
@@ -101,4 +106,4 @@ export function SentimentVoteStrip({ unitId }: { unitId: string }) {
       )}
     </div>
   );
-}
+});

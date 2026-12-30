@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { FiClock, FiBell, FiTrendingUp, FiTrendingDown } from "react-icons/fi";
 import { HistorySnapshot } from "../../../../hooks/useUnitHistory";
 import { MasterUnit } from "../../../../types";
+import { getRarityTooltip, getLiquidityTooltip } from "../../../../data";
 import { triggerHaptic } from "../../../../data/helpers";
 import { SnapshotDiffList } from "./SnapshotDiffList";
 import { Sparkline } from "../../InventoryChannel/Sparkline";
@@ -238,12 +239,14 @@ export function MarketStatsPanel({
   const fetchUserVotes = useUnitSentimentStore((s) => s.fetchUserVotes);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
 
+  const profileId = profile?.id ?? null;
+
   useEffect(() => {
     void fetchAggregates([currentUnitId]);
-    if (profile) {
-      void fetchUserVotes(profile.id, [currentUnitId]);
+    if (profileId) {
+      void fetchUserVotes(profileId);
     }
-  }, [currentUnitId, profile?.id, fetchAggregates, fetchUserVotes]);
+  }, [currentUnitId, profileId, fetchAggregates, fetchUserVotes]);
 
   const currentUnitAlerts = (userAlerts || []).filter(
     (a) => a.unitId === currentUnitId
@@ -426,6 +429,8 @@ export function MarketStatsPanel({
               type="button"
               role="tab"
               aria-selected={activeMetric === "rarity"}
+              data-tooltip={getRarityTooltip(currentRarityVal)}
+              data-tooltip-side="top"
               onClick={() => {
                 triggerHaptic("light");
                 setActiveMetric("rarity");
@@ -483,6 +488,8 @@ export function MarketStatsPanel({
               type="button"
               role="tab"
               aria-selected={activeMetric === "liquidity"}
+              data-tooltip={getLiquidityTooltip(currentLiqVal)}
+              data-tooltip-side="top"
               onClick={() => {
                 triggerHaptic("light");
                 setActiveMetric("liquidity");
@@ -538,7 +545,7 @@ export function MarketStatsPanel({
             <div className="flex flex-col gap-1 text-[11.5px] font-mono bg-card border border-border-strong p-cut-sm p-2.5 md:-rotate-[0.35deg] p-zine-hover">
               {diffSinceLastVisit.value && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">VAL</span>
+                  <span className="text-muted-foreground">Value</span>
                   <span className="text-foreground tabular-nums">
                     {typeof diffSinceLastVisit.value.old === "number"
                       ? diffSinceLastVisit.value.old.toLocaleString()
@@ -554,7 +561,7 @@ export function MarketStatsPanel({
               )}
               {diffSinceLastVisit.status && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">STS</span>
+                  <span className="text-muted-foreground">Status</span>
                   <span className="text-foreground capitalize">
                     {diffSinceLastVisit.status.old} →{" "}
                     <strong>{diffSinceLastVisit.status.new}</strong>
@@ -563,7 +570,7 @@ export function MarketStatsPanel({
               )}
               {diffSinceLastVisit.rarity && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">RAR</span>
+                  <span className="text-muted-foreground">Rarity</span>
                   <span className="text-foreground tabular-nums">
                     {diffSinceLastVisit.rarity.old} →{" "}
                     <strong>{diffSinceLastVisit.rarity.new}</strong>
