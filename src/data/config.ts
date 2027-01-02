@@ -425,7 +425,7 @@ export const AQUA_DIALOGUES: Record<string, string[]> = {
   ],
   advanced: [
     "",
-    "Want to be a pro? The Academy Sandbox tracks your progress. Open your Calculator and use the ^^Pin^^ icon to lock units, or click the ^^Wand^^ to import text trades! Go finish your Graduation Checklist!",
+    "Want to be a pro? The Academy Sandbox tracks your progress. Open your Analyzer and click ^^Pin^^ to lock units, or use ^^Paste Trade^^ to import text trades! Go finish your Graduation Checklist!",
   ],
   developer: [
     "",
@@ -437,7 +437,7 @@ export const AQUA_DIALOGUES: Record<string, string[]> = {
   ],
   dictionary: [
     "",
-    "I'm a Goddess, not a mind reader! The Smart Parser uses the exact Dictionary logic you can test in the Academy! Teach me your weird abbreviations so I can read your messy trades!",
+    "I'm a Goddess, not a mind reader! Paste Trade uses the exact Dictionary logic you can test in the Academy! Teach me your weird abbreviations so I can read your messy trades!",
   ],
   stats: [
     "",

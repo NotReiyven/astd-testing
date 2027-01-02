@@ -155,7 +155,7 @@ export function TradeNotices({
     const title = isGive ? "You Give" : "You Get";
 
     return (
-      <div className="flex flex-col gap-2.5 mt-3 p-3 rounded-[2px] bg-background border border-border-strong">
+      <div className="flex flex-col gap-2.5 mt-3 p-3 rounded-[2px] bg-background border border-foreground/20">
         <div className="flex items-center gap-2">
           <span
             className={`p-skew inline-flex items-center gap-1.5 px-2 py-[1px] border text-[10px] font-mono font-black uppercase tracking-wider ${
@@ -215,14 +215,14 @@ export function TradeNotices({
   };
 
   return (
-    <div className="mx-3 md:mx-4 mt-2 mb-6 bg-card border border-border-strong p-cut-sm p-hard-shadow-sm flex flex-col shrink-0 overflow-hidden">
+    <div className="mx-3.5 mt-3 mb-6 bg-card border-2 border-foreground/25 p-cut-sm flex flex-col shrink-0 overflow-hidden">
       <button
         type="button"
         onClick={() => {
           triggerHaptic("light");
           setIsBodyCollapsed((prev) => !prev);
         }}
-        className="flex items-center justify-between w-full bg-background p-halftone hover:bg-muted/40 px-4 py-3 border-b border-border-strong transition-colors cursor-pointer focus-visible:outline-none"
+        className="flex items-center justify-between w-full bg-background p-halftone hover:bg-muted/40 px-4 py-3 border-b-2 border-foreground/20 transition-colors cursor-pointer focus-visible:outline-none"
       >
         <div className="flex items-center gap-2">
           <GiScrollUnfurled className="w-4 h-4 text-foreground" />
@@ -248,7 +248,7 @@ export function TradeNotices({
       {!isBodyCollapsed && (
         <div className="p-4 flex flex-col gap-1">
           {hasVisibleMomentum && (
-            <div className="flex flex-col gap-2.5 bg-background bg-canvas-dots p-3 rounded-[2px] border border-border-strong mb-1">
+            <div className="flex flex-col gap-2.5 bg-background bg-canvas-dots p-3 rounded-[2px] border border-foreground/20 mb-1">
               <div className="flex items-center gap-2 mb-0.5">
                 <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
                 <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-[0.16em]">
@@ -280,14 +280,14 @@ export function TradeNotices({
           {hasVisibleGet && renderSection("get", getData)}
 
           {hasVisibleTerms && (
-            <div className="mt-5 pt-4 border-t border-border flex flex-col gap-2.5">
-              <div className="flex items-center gap-1.5 mb-1.5">
+            <div className="mt-4 pt-4 border-t-2 border-foreground/20 flex flex-col gap-2.5">
+              <div className="flex items-center gap-1.5 mb-1">
                 <GiOpenBook className="w-3.5 h-3.5 text-muted-foreground" />
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
                   Terms in this trade
                 </span>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col divide-y divide-foreground/15">
                 {uniqueStatuses.map((status) => {
                   const cfg =
                     GRID_STATUS_CFG[status as keyof typeof GRID_STATUS_CFG];
@@ -297,7 +297,7 @@ export function TradeNotices({
                   return (
                     <div
                       key={status}
-                      className="flex items-start gap-2.5 py-2 border-t border-border/50"
+                      className="flex items-start gap-2.5 py-2.5"
                     >
                       <span
                         className="game-skew game-sheen text-[9.5px] font-mono font-bold tracking-wider uppercase px-2 py-[1px] rounded-[2px] border shrink-0 mt-[1px] inline-flex items-center select-none"

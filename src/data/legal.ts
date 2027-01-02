@@ -67,7 +67,7 @@ export const TERMS_OF_SERVICE: LegalDocumentData = {
       id: "eligibility",
       title: "2. Eligibility",
       paragraphs: [
-        "Core read-only tools (Value List, Trade Calculator, Smart Parser, and Academy tutorials) are available without an account. To sign in or post community content, you must have a valid Discord account and meet Discord's minimum age requirement (at least 13 years old, or the minimum age of digital consent in your country).",
+        "Core read-only tools (Value List, Trade Calculator, Paste Trade, and Academy tutorials) are available without an account. To sign in or post community content, you must have a valid Discord account and meet Discord's minimum age requirement (at least 13 years old, or the minimum age of digital consent in your country).",
       ],
     },
     {
@@ -224,7 +224,7 @@ export const PRIVACY_POLICY: LegalDocumentData = {
       id: "data-collected",
       title: "1. Data We Collect & What Works Without an Account",
       paragraphs: [
-        "You can browse the Value List, run the Trade Calculator, use the Smart Parser, and complete the Trading Academy without creating an account. Depending on how you use the Service, we process the following categories of data:",
+        "You can browse the Value List, run the Trade Calculator, use Paste Trade, and complete the Trading Academy without creating an account. Depending on how you use the Service, we process the following categories of data:",
       ],
       bullets: [
         "Discord Account & Profile Data (Signed-In Users): When you sign in with Discord via Supabase Auth, we store a record in our profiles table containing your Supabase user UUID (id), Discord user ID (discord_id), Discord username (username), Discord avatar URL (avatar_url), account creation timestamp (created_at), role (user, mod, admin, master, or banned), status preference (online, dnd, or invisible), global reputation score (global_rep), optional bio, optional Roblox username (roblox_username), and profile display settings packed in banner_color (accent color, banner style, trading stance, visibility toggles for ad history, wishlist, and stats, and up to 6 pinned unit IDs).",
@@ -270,7 +270,7 @@ export const PRIVACY_POLICY: LegalDocumentData = {
         "We use browser storage so the app works quickly, remembers your setup, and queues changes if your connection drops:",
       ],
       bullets: [
-        "localStorage Keys: We store your interface settings (astd_layout_storage), calculator slots and presets (astd_trade_storage), slang cache (astd_slang_cache), trusted external domains (astd_trusted_domains), onboarding and legal version acknowledgement (astd_welcome_acknowledged, astd_welcome_completed, astd_welcome_version), cookie choice (astd_cookie_consent), Academy checklist and tour state (astd_completed_guides, astd_active_guide), pinned announcements (astd_pinned_notices), and your Supabase session token.",
+        "localStorage Keys: We store your interface settings (astd_layout_storage), calculator slots and journal cache (astd_trade_storage), slang cache (astd_slang_cache), trusted external domains (astd_trusted_domains), onboarding and legal version acknowledgement (astd_welcome_acknowledged, astd_welcome_completed, astd_welcome_version), cookie choice (astd_cookie_consent), Academy checklist and tour state (astd_completed_guides, astd_active_guide), pinned announcements (astd_pinned_notices), and your Supabase session token.",
         "sessionStorage Keys: We store an ephemeral guest presence ID (astd_guest_presence_id) that clears when you close the tab.",
         "IndexedDB (idb-keyval): We cache the unit database and value history locally for fast startup and maintain offline sync queues (astd_offline_inventory_queue, astd_offline_wishlist_queue, astd_offline_profile_queue) that replay pending changes when your network connection returns.",
         "Analytics Cookies (Consent Mode v2): By default, analytics_storage is set to denied. If you click \"Accept\" on our cookie banner, Google Analytics sets cookies to measure page views and session engagement. If you decline, only cookieless pings are sent.",

@@ -247,6 +247,12 @@ export const UNIT_IMAGE_SLUG_MAP: Record<string, string> = {
   // Prince of Layabouts (💀) — slug collision fix: toUnitSlug strips emoji
   // so we explicitly map the unit ID to its own distinct slug
   "prince-of-layabouts-skull-knight": "prince-of-layabouts-skull-knight",
+
+  // ── Shared cosmetic model variants (2027-01-02) ──
+  "jane-juliet-sour": "jane-juliet",
+  "jane-juliet-sweet": "jane-juliet",
+  "jane-juliet-overheated-sour": "jane-juliet-overheated",
+  "jane-juliet-overheated-sweet": "jane-juliet-overheated",
 };
 
 /**
@@ -360,6 +366,15 @@ export const LOCAL_PREFERRED_UNIT_SLUGS = new Set<string>([
   "the-guardian-team-captain",
   "ring",
   "ice-witch",
+  // Missing / newly added units 2027-01-02 — served locally
+  "jane-juliet",
+  "jane-juliet-overheated",
+  "kyaku",
+  "demonside",
+  "pineapple-ts",
+  "ice-queen-hollow",
+  "spider-11",
+  "pineapple",
 ]);
 
 export function resolveUnitImageSlug(unitId: string): string {

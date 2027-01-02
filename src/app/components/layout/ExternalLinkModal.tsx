@@ -6,7 +6,6 @@ import {
   Copy,
   ExternalLink,
   Globe,
-  Lock,
   ShieldAlert,
   X,
 } from "lucide-react";
@@ -244,20 +243,11 @@ export function ExternalLinkModal() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                       <span className="text-[9.5px] font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                        EXTERNAL LINK
+                        External Link
                       </span>
-                      {protocol && (
-                        <span
-                          className={`p-skew inline-flex items-center px-1.5 py-[1px] border text-[9px] font-mono font-black uppercase ${
-                            isSecure
-                              ? "border-border-strong bg-card text-foreground"
-                              : "border-[#dc2626] bg-[#b91c1c] text-white"
-                          }`}
-                        >
+                      {protocol && !isSecure && (
+                        <span className="p-skew inline-flex items-center px-1.5 py-[1px] border border-[#dc2626] bg-[#b91c1c] text-white text-[9px] font-mono font-black uppercase">
                           <span className="p-unskew inline-flex items-center gap-1 leading-none">
-                            {isSecure && (
-                              <Lock className="w-2.5 h-2.5" aria-hidden="true" />
-                            )}
                             {protocol}
                           </span>
                         </span>
@@ -267,7 +257,7 @@ export function ExternalLinkModal() {
                       id="external-link-title"
                       className="text-[16px] font-black italic uppercase tracking-tight text-foreground leading-snug"
                     >
-                      Leaving Application
+                      Leaving ASTD Value List
                     </h3>
                   </div>
                 </div>
@@ -392,34 +382,25 @@ export function ExternalLinkModal() {
               </div>
 
               {/* Footer */}
-              <div className="relative z-10 px-5 py-3.5 border-t-2 border-foreground bg-background flex items-center justify-between gap-3">
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                  <kbd className="px-1.5 py-0.5 border border-border-strong bg-card text-foreground font-bold">
-                    ESC
-                  </kbd>
-                  <span>Cancel</span>
-                </span>
-
-                <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto">
-                  <button
-                    ref={cancelBtnRef}
-                    type="button"
-                    onClick={handleClose}
-                    className="p-skew p-hard-press flex-1 sm:flex-none px-4 py-2 border border-border-strong hover:border-foreground bg-card text-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
-                  >
-                    <span className="p-unskew block">Cancel</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleContinue}
-                    className="p-skew p-hard-press p-hard-shadow-sm flex-1 sm:flex-none px-4 py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
-                  >
-                    <span className="p-unskew inline-flex items-center justify-center gap-1.5">
-                      <span>Continue</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
-                  </button>
-                </div>
+              <div className="relative z-10 px-5 py-3.5 border-t-2 border-foreground bg-background flex items-center justify-end gap-2.5">
+                <button
+                  ref={cancelBtnRef}
+                  type="button"
+                  onClick={handleClose}
+                  className="p-skew p-hard-press flex-1 sm:flex-none px-4 py-2 border border-border-strong hover:border-foreground bg-card text-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
+                >
+                  <span className="p-unskew block">Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleContinue}
+                  className="p-skew p-hard-press p-hard-shadow-sm flex-1 sm:flex-none px-4 py-2 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider cursor-pointer"
+                >
+                  <span className="p-unskew inline-flex items-center justify-center gap-1.5">
+                    <span>Continue</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                </button>
               </div>
             </div>
           </motion.div>

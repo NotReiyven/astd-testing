@@ -75,8 +75,6 @@ interface SliceDatum {
   color: string;
 }
 
-const WHEEL_TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
-
 const ROW_CHAOS = [
   "md:-rotate-[0.45deg]",
   "md:rotate-[0.4deg]",
@@ -325,15 +323,6 @@ function ModalContent({
     return Math.max(...displayedAssets.map((it) => it.quantity), 1);
   }, [displayedAssets, assetTab]);
 
-  const topSlicePct =
-    data.length > 0 && analytics.totalValue > 0
-      ? Math.round(
-          ((activeSlice ? activeSlice.value : data[0].value) /
-            analytics.totalValue) *
-            100
-        )
-      : 0;
-
   const avgValue =
     analytics.totalUnits > 0
       ? Math.floor(analytics.totalValue / analytics.totalUnits)
@@ -358,9 +347,9 @@ function ModalContent({
           ).toLocaleString()}`
       )
       .join("\n");
-    const report = `ASTD Vault Breakdown\nTotal Net Worth: ${analytics.totalValue.toLocaleString()} (${analytics.totalUnits} units)\nTop-3 Concentration: ${analytics.top3Concentration.toFixed(
+    const report = `ASTD Vault Breakdown\nTotal Net Worth: ${analytics.totalValue.toLocaleString()} (${analytics.totalUnits} units)\nTop 3 Share: ${analytics.top3Concentration.toFixed(
       1
-    )}%\n\nBy Tier:\n${tierLines}\n\nTop Assets:\n${topLines}`;
+    )}%\n\nBy Tier:\n${tierLines}\n\nTop Units:\n${topLines}`;
     void navigator.clipboard.writeText(report);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -423,7 +412,7 @@ function ModalContent({
           className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[8px] translate-y-[8px] bg-foreground/15 border border-foreground/30 p-panel"
         />
 
-        {/* Main Clipped Dossier Slab */}
+        {/* Main Clipped Breakdown Panel */}
         <div className="relative p-cut-sm sm:p-panel bg-card border border-border-strong shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] w-full flex flex-col overflow-hidden max-h-[92dvh]">
           <div
             aria-hidden="true"
@@ -431,15 +420,12 @@ function ModalContent({
           />
 
           {/* Halftone Editorial Header Bar */}
-          <div className="relative px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4 shrink-0 bg-background p-halftone border-b border-border-strong">
+          <div className="relative px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4 shrink-0 bg-background p-halftone border-b-2 border-foreground/25">
             <div
               aria-hidden="true"
               className="absolute inset-0 overflow-hidden pointer-events-none"
             >
               <BrandLogo className="absolute right-12 -top-10 w-[180px] h-[180px] text-foreground/[0.045] -rotate-[12deg]" />
-              <span className="hidden md:block absolute right-40 -bottom-6 text-[76px] font-black italic leading-none p-ghost-num opacity-45">
-                {String(topSlicePct).padStart(2, "0")}%
-              </span>
             </div>
 
             <div className="relative z-10 flex items-center gap-3 min-w-0">
@@ -502,8 +488,8 @@ function ModalContent({
           </div>
 
           {/* Main 2-Column Asymmetric Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[53%_47%] divide-y lg:divide-y-0 lg:divide-x divide-border-strong overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
-            {/* LEFT STAGE: Allocation Wheel + Coordinated-Chaos Ledger */}
+          <div className="grid grid-cols-1 lg:grid-cols-[53%_47%] divide-y-2 lg:divide-y-0 lg:divide-x-2 divide-foreground/20 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-h-0">
+            {/* LEFT STAGE: Allocation Wheel + Ledger */}
             <div className="relative p-4 sm:p-6 flex flex-col gap-4 bg-background bg-canvas-dots overflow-hidden">
               <div
                 aria-hidden="true"
@@ -514,11 +500,7 @@ function ModalContent({
 
               {/* Section Header + Slanted Command Tabs */}
               <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap px-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
-                    01
-                  </span>
-                  <div className="flex items-center gap-1 max-w-full overflow-x-auto hide-scrollbar px-1 py-0.5">
+                <div className="flex items-center gap-1 max-w-full overflow-x-auto hide-scrollbar px-1 py-0.5">
                     {(
                       [
                         { id: "tier", label: "By Tier", tilt: "md:-rotate-[0.9deg]" },
@@ -551,7 +533,6 @@ function ModalContent({
                         </button>
                       );
                     })}
-                  </div>
                 </div>
 
                 {lockedIndex !== undefined && (
@@ -565,58 +546,10 @@ function ModalContent({
                 )}
               </div>
 
-              {/* Tactical Reticle Donut Stage */}
+              {/* Clean Donut Stage */}
               <div className="relative z-10 h-[242px] sm:h-[256px] w-full flex items-center justify-center flex-shrink-0 bg-card p-halftone border border-border-strong p-cut-sm overflow-hidden md:-rotate-[0.35deg] p-zine-hover">
-                {/* Diagonal slash overlay corner */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 p-slash-bg rotate-12 opacity-60"
-                />
-
-                {/* Corner registration ticks */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t border-l border-foreground/50"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2 right-2 w-3 h-3 border-b border-r border-foreground/50"
-                />
-
-                {/* Slanted micro readout stamps */}
-                <span
-                  aria-hidden="true"
-                  className="p-skew pointer-events-none absolute top-2.5 right-3 bg-background border border-border-strong px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-widest text-foreground"
-                >
-                  <span className="p-unskew block leading-none">
-                    {activeIndex !== undefined
-                      ? `SEG ${String(activeIndex + 1).padStart(2, "0")}`
-                      : `${data.length} SEG`}
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground"
-                >
-                  {dimension === "tier"
-                    ? "TIER DIST."
-                    : dimension === "liquidity"
-                    ? "LIQ. SPREAD"
-                    : "OBT. SPLIT"}
-                </span>
-
                 {/* Subtle BrandLogo behind wheel */}
                 <BrandLogo className="pointer-events-none absolute w-[150px] h-[150px] text-foreground/[0.045] -rotate-[14deg]" />
-
-                {/* Giant ghost index behind wheel */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-2 -bottom-6 text-[104px] font-black italic leading-none p-ghost-num opacity-45"
-                >
-                  {activeIndex !== undefined
-                    ? String(activeIndex + 1).padStart(2, "0")
-                    : "00"}
-                </span>
 
                 {/* Center Slanted Readout */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10 px-12 text-center">
@@ -646,69 +579,32 @@ function ModalContent({
                   </div>
                 </div>
 
-                {/* SVG Wheel with Calibration Reticle */}
+                {/* Clean SVG Wheel */}
                 <svg
                   viewBox={`0 0 ${size} ${size}`}
                   className="relative z-0 w-[224px] h-[224px] sm:w-[236px] sm:h-[236px] select-none"
                   role="img"
                   aria-label="Wealth distribution donut chart"
                 >
-                  <line
-                    x1={cx}
-                    y1={8}
-                    x2={cx}
-                    y2={size - 8}
-                    stroke="var(--border-strong)"
-                    strokeWidth={0.75}
-                    opacity={0.4}
-                    strokeDasharray="2 5"
-                  />
-                  <line
-                    x1={8}
-                    y1={cy}
-                    x2={size - 8}
-                    y2={cy}
-                    stroke="var(--border-strong)"
-                    strokeWidth={0.75}
-                    opacity={0.4}
-                    strokeDasharray="2 5"
-                  />
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={radius + 18}
+                    r={radius + 16}
                     fill="none"
                     stroke="var(--border-strong)"
                     strokeWidth={1}
                     strokeDasharray="3 5"
-                    opacity={0.65}
+                    opacity={0.55}
                   />
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={radius - 17}
+                    r={radius - 16}
                     fill="none"
                     stroke="var(--border-strong)"
                     strokeWidth={1}
-                    opacity={0.55}
+                    opacity={0.45}
                   />
-                  {WHEEL_TICKS.map((deg) => {
-                    const rad = (deg * Math.PI) / 180;
-                    const r1 = radius + 14;
-                    const r2 = radius + (deg % 90 === 0 ? 23 : 19);
-                    return (
-                      <line
-                        key={deg}
-                        x1={cx + Math.cos(rad) * r1}
-                        y1={cy + Math.sin(rad) * r1}
-                        x2={cx + Math.cos(rad) * r2}
-                        y2={cy + Math.sin(rad) * r2}
-                        stroke="var(--foreground)"
-                        strokeWidth={deg % 90 === 0 ? 1.5 : 0.9}
-                        opacity={deg % 90 === 0 ? 0.55 : 0.25}
-                      />
-                    );
-                  })}
 
                   <g transform={`rotate(-90 ${cx} ${cy})`}>
                     <circle
@@ -860,7 +756,7 @@ function ModalContent({
               </div>
             </div>
 
-            {/* RIGHT STAGE: Ranked Unit Dossier + Telemetry Grid */}
+            {/* RIGHT STAGE: Top Units + Summary Stats */}
             <div className="relative p-4 sm:p-6 bg-card flex flex-col justify-between gap-5 overflow-hidden">
               <div
                 aria-hidden="true"
@@ -872,16 +768,11 @@ function ModalContent({
               <div className="relative z-10 flex flex-col gap-3">
                 {/* Leaderboard Header + Slanted Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-strong pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
-                      02
-                    </span>
-                    <h3 className="text-[11.5px] font-black italic uppercase tracking-[0.16em] text-foreground">
-                      {assetTab === "value"
-                        ? "Top Vault Stacks"
-                        : "Largest Stacks"}
-                    </h3>
-                  </div>
+                  <h3 className="text-[11.5px] font-black italic uppercase tracking-[0.16em] text-foreground">
+                    {assetTab === "value"
+                      ? "Highest Value"
+                      : "Most Owned"}
+                  </h3>
 
                   <div className="flex items-center gap-1 mx-0.5">
                     {(
@@ -918,7 +809,7 @@ function ModalContent({
                   </div>
                 </div>
 
-                {/* Ranked Asset Dossier Rows */}
+                {/* Ranked Unit Rows */}
                 <div key={assetTab} className="flex flex-col gap-2">
                   {displayedAssets.map((item, idx) => {
                     const unitVal = getUnitConservativeValue(item.master);
@@ -1031,13 +922,13 @@ function ModalContent({
                   })}
                   {displayedAssets.length === 0 && (
                     <div className="text-xs text-muted-foreground text-center py-8 border border-border-strong p-cut-sm bg-background">
-                      No assets found.
+                      No units found.
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Crisp 2×2 Telemetry Grid */}
+              {/* Crisp 2x2 Summary Grid */}
               <div className="relative z-10 grid grid-cols-2 gap-px bg-border-strong border border-border-strong p-cut-sm overflow-hidden md:rotate-[0.35deg]">
                 <div className="relative bg-background p-halftone p-3 flex flex-col">
                   <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
@@ -1050,7 +941,7 @@ function ModalContent({
 
                 <div className="relative bg-background p-halftone p-3 flex flex-col">
                   <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
-                    Avg / Median
+                    Avg / Med
                   </span>
                   <span className="font-mono font-black italic text-[17px] text-foreground mt-0.5 tabular-nums leading-tight truncate">
                     {avgValue.toLocaleString()}
@@ -1063,7 +954,7 @@ function ModalContent({
 
                 <div className="relative bg-background p-halftone p-3 flex flex-col">
                   <span className="font-mono text-[9px] uppercase font-bold text-muted-foreground tracking-[0.16em]">
-                    Top-3 Share
+                    Top 3 Share
                   </span>
                   <span className="font-mono font-black italic text-[18px] text-foreground mt-0.5 tabular-nums leading-tight">
                     {analytics.top3Concentration.toFixed(1)}%
@@ -1088,35 +979,6 @@ function ModalContent({
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Minimal Atlus-Style Keycap Footer */}
-          <div className="hidden sm:flex items-center justify-between gap-4 px-5 py-2 bg-background border-t border-border-strong font-mono text-[9.5px] uppercase tracking-widest text-muted-foreground shrink-0">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
-                  ESC
-                </kbd>
-                Close
-              </span>
-              <span className="flex items-center gap-1.5">
-                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
-                  CLICK
-                </kbd>
-                {dimension === "tier" && onSelectTier
-                  ? "Filter Tier"
-                  : "Pin Slice"}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
-                  HOVER
-                </kbd>
-                Inspect Segment
-              </span>
-            </div>
-            <span className="font-bold text-foreground/75 tabular-nums">
-              {items.length} unique entries
-            </span>
           </div>
         </div>
       </motion.div>

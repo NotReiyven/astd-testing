@@ -1144,17 +1144,17 @@ export function ProfileChannel() {
   // UNAUTHENTICATED LOCAL PREFERENCES FALLBACK
   if (!targetId) {
     return (
-      <div className="flex-1 w-full h-full font-sans overflow-y-auto custom-scrollbar p-4 sm:p-6 md:p-10 bg-canvas-diagonal flex flex-col items-center">
+      <div className="flex-1 w-full h-full font-sans overflow-y-auto custom-scrollbar p-4 sm:p-6 md:p-10 bg-canvas-dots flex flex-col items-center">
         <div className="max-w-3xl w-full flex flex-col gap-5 pb-12">
-          <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-card border-2 border-foreground/25 p-cut-sm p-5 p-hard-shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex flex-col text-center sm:text-left gap-1">
-              <h2 className="text-[18px] text-foreground">
-                Trader Profile & Preferences
+              <h2 className="text-[19px] font-black italic uppercase tracking-tight text-foreground">
+                Trader Profile &amp; Preferences
               </h2>
               <p className="text-[12.5px] text-muted-foreground">
                 Local settings apply immediately to this browser. Sign in with
-                Discord to unlock your custom profile banner, Ad History, and
-                cloud Target Wishlist.
+                Discord to unlock your profile banner, trade ads, and synced
+                wishlist.
               </p>
             </div>
             <button
@@ -1163,20 +1163,21 @@ export function ProfileChannel() {
                 triggerHaptic("medium");
                 loginWithDiscord();
               }}
-              className="px-4 py-2.5 bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12.5px] rounded-[6px] flex items-center gap-2 transition-colors shrink-0 shadow-sm cursor-pointer focus-visible:outline-none"
+              className="p-skew p-hard-press p-hard-shadow-sm px-4 py-2 bg-foreground text-background border border-foreground text-[11.5px] font-black italic uppercase tracking-wider shrink-0 cursor-pointer focus-visible:outline-none"
             >
-              <GiCharacter className="w-4 h-4" /> Sign In with Discord
+              <span className="p-unskew flex items-center gap-2">
+                <GiCharacter className="w-4 h-4" /> Sign In with Discord
+              </span>
             </button>
           </div>
 
-          <div className="bg-card border border-border rounded-[8px] p-5 shadow-sm flex flex-col gap-4">
-            <div className="flex flex-col gap-0.5 border-b border-border pb-3">
-              <h3 className="text-[14px] text-foreground">
-                Appearance & Layout Density
+          <div className="bg-card border border-foreground/25 p-cut-sm p-5 flex flex-col gap-4">
+            <div className="flex flex-col gap-0.5 border-b-2 border-foreground/20 pb-3">
+              <h3 className="text-[14px] font-black italic uppercase tracking-wider text-foreground">
+                Appearance &amp; Density
               </h3>
               <p className="text-[12px] text-muted-foreground">
-                Choose the global color palette and card density across the
-                value list and calculator.
+                Choose your color theme and card spacing across the site.
               </p>
             </div>
 
@@ -1190,14 +1191,14 @@ export function ProfileChannel() {
                 },
                 {
                   id: "discord",
-                  label: "Discord Blurple",
-                  desc: "Matches Discord slate UI",
+                  label: "Gray",
+                  desc: "Soft charcoal dark theme",
                   swatch: "#313338",
                 },
                 {
                   id: "light",
-                  label: "Crisp Light",
-                  desc: "High-visibility light mode",
+                  label: "Light",
+                  desc: "Clean high-visibility light mode",
                   swatch: "#fafafa",
                 },
               ].map((t) => (
@@ -1208,22 +1209,28 @@ export function ProfileChannel() {
                     triggerHaptic("light");
                     setTheme(t.id as ThemeMode);
                   }}
-                  className={`p-3.5 rounded-[6px] border text-left flex flex-col gap-1.5 focus-visible:outline-none cursor-pointer transition-colors ${
+                  className={`p-3.5 p-cut-sm border-2 text-left flex flex-col gap-1.5 focus-visible:outline-none cursor-pointer transition-colors ${
                     theme === t.id
-                      ? "bg-popover border-primary ring-1 ring-primary/40"
-                      : "bg-popover/40 border-border hover:bg-popover"
+                      ? "bg-foreground text-background border-foreground"
+                      : "bg-background border-foreground/20 text-foreground hover:border-foreground"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-foreground">
+                    <span className="text-[13px] font-black italic uppercase tracking-wide">
                       {t.label}
                     </span>
                     <span
-                      className="w-4 h-4 rounded-full border border-border"
+                      className="w-4 h-4 rotate-45 border border-foreground/40"
                       style={{ backgroundColor: t.swatch }}
                     />
                   </div>
-                  <span className="text-[11.5px] text-muted-foreground">
+                  <span
+                    className={`text-[11.5px] ${
+                      theme === t.id
+                        ? "text-background/75"
+                        : "text-muted-foreground"
+                    }`}
+                  >
                     {t.desc}
                   </span>
                 </button>
@@ -2184,14 +2191,6 @@ export function ProfileChannel() {
                               : "border-border/80 opacity-95"
                           }`}
                         >
-                          {/* Subtle giant ghost ad index number in background */}
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none select-none hidden sm:block absolute right-3 bottom-[-10px] font-mono text-[64px] font-black italic leading-none p-ghost-num opacity-18 z-0"
-                          >
-                            {String(adIdx + 1).padStart(2, "0")}
-                          </span>
-
                           {/* Clean Single-Row Header on Desktop (metadata left, quiet actions right) */}
                           <div className="relative z-10 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5 px-4 py-2.5 bg-background p-halftone border-b border-border-strong">
                             <div className="flex items-center gap-2 min-w-0 flex-wrap">
@@ -2801,22 +2800,12 @@ export function ProfileChannel() {
             {activeTab === "journal" && (
               <div className="flex flex-col gap-5 animate-fade-in">
                 <div className="relative p-cut-sm border border-border-strong bg-background p-halftone px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden">
-                  <span
-                    aria-hidden="true"
-                    className="hidden sm:block pointer-events-none select-none absolute right-48 -bottom-4 font-mono text-[60px] font-black italic leading-none p-ghost-num opacity-25"
-                  >
-                    LOG
-                  </span>
-                  <div className="relative z-10 flex flex-col gap-0.5 min-w-0">
-                    <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                      <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
-                      <span>Trade Journal</span>
-                    </div>
+                  <div className="relative z-10 flex flex-col gap-1 min-w-0">
                     <h3 className="text-[19px] font-black italic uppercase tracking-tight text-foreground leading-none">
                       Trade Journal
                     </h3>
-                    <p className="text-[12px] text-muted-foreground mt-0.5">
-                      Log completed trades, track live profit drift, and review strategy performance.
+                    <p className="text-[12px] text-muted-foreground">
+                      Log completed trades and see how their values hold up over time.
                     </p>
                   </div>
                   {isOwner && (

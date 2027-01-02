@@ -31,6 +31,15 @@ const NEW_IMAGES = {
   "the-guardian-team-captain": "https://static.wikia.nocookie.net/allstartd/images/4/41/The_Guardian_%28Team_Captain%29_%28Pose%29.png/revision/latest/scale-to-width-down/1000?cb=20261016162429",
   "ring": "https://static.wikia.nocookie.net/allstartd/images/b/be/Ring_%28Pose%29.png/revision/latest?cb=20260715064823",
   "ice-witch": "https://static.wikia.nocookie.net/allstartd/images/6/6e/Ice_Witch_%28Pose%29.png/revision/latest?cb=20261016211838",
+  // Missing / newly added units (2027-01-02)
+  "jane-juliet": "https://static.wikia.nocookie.net/allstartd/images/1/12/Jane_Juliet_%28Pose%29.png/revision/latest/scale-to-width-down/1000?cb=20261126162048",
+  "jane-juliet-overheated": "https://static.wikia.nocookie.net/allstartd/images/0/09/Jane_Juliet_%28Overheated%29_%28Pose%29.png/revision/latest/scale-to-width-down/1000?cb=20261126162049",
+  "kyaku": "https://static.wikia.nocookie.net/allstartd/images/3/3e/Kyaku_%28Pose%29.png/revision/latest?cb=20240509110406",
+  "demonside": "https://static.wikia.nocookie.net/allstartd/images/c/c6/Demonside.png/revision/latest?cb=20230705221025",
+  "pineapple-ts": "https://static.wikia.nocookie.net/allstartd/images/5/51/Pineapple_%28TS%29_%28Pose%29.png/revision/latest/scale-to-width-down/1000?cb=20261016162258",
+  "ice-queen-hollow": "https://static.wikia.nocookie.net/allstartd/images/d/dd/Ice_Queen_%28Hollow%29_%28Pose%29.png/revision/latest?cb=20260724061330",
+  "spider-11": "https://static.wikia.nocookie.net/allstartd/images/8/8a/Spider_11.png/revision/latest?cb=20230106224616",
+  "pineapple": "https://static.wikia.nocookie.net/allstartd/images/1/1d/Pineapple_%28Pose%29.png/revision/latest?cb=20261016211819",
 };
 
 // Referers to try in order
@@ -50,12 +59,14 @@ async function fetchWithReferer(url, referer) {
   });
 }
 
+const FORCE = process.argv.includes("--force");
+
 async function downloadAndConvert(slug, url) {
   const outPath = path.join(publicDir, `${slug}.webp`);
   const tmpPath = path.join(publicDir, `${slug}.tmp.webp`);
 
-  // Skip if already valid
-  if (fs.existsSync(outPath)) {
+  // Skip if already valid (unless --force is passed)
+  if (!FORCE && fs.existsSync(outPath)) {
     const size = fs.statSync(outPath).size;
     if (size > 500) {
       console.log(`  SKIP   ${slug}.webp (already exists, ${size} bytes)`);

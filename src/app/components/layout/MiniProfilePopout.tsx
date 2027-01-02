@@ -397,7 +397,7 @@ export function MiniProfilePopout() {
                   </span>
                 </div>
 
-                {/* Profile Dossier Box */}
+                {/* Profile Info Box */}
                 <div className="mt-2.5 flex flex-col bg-card p-3 border border-border-strong gap-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h2

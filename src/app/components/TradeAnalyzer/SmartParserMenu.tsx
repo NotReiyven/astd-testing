@@ -222,7 +222,7 @@ export function SmartParserMenu({
             label: "Undo",
             onClick: () => {
               overwrite(prevGive, prevGet);
-              addToast("Reverted Smart Parser import.", "info");
+              addToast("Reverted Paste Trade import.", "info");
             },
           },
         }
@@ -424,10 +424,10 @@ export function SmartParserMenu({
             </span>
             <div className="min-w-0">
               <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground leading-none">
-                QUICK IMPORT
+                IMPORT FROM TEXT
               </span>
               <span className="text-[12.5px] font-black italic text-foreground uppercase tracking-[0.06em] block leading-tight mt-0.5">
-                Smart Parser
+                Paste Trade
               </span>
             </div>
           </div>
@@ -435,7 +435,7 @@ export function SmartParserMenu({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Smart Parser"
+            aria-label="Close Paste Trade"
             className="w-7 h-7 flex items-center justify-center game-diamond bg-[#b91c1c] hover:bg-[#dc2626] border border-[#f87171]/60 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] cursor-pointer shrink-0"
           >
             <svg
@@ -457,7 +457,7 @@ export function SmartParserMenu({
           {/* Skewed Sliding Tabs */}
           <div
             role="tablist"
-            aria-label="Smart Parser mode"
+            aria-label="Paste Trade mode"
             className="grid grid-cols-2 gap-2 px-0.5"
           >
             <button

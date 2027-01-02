@@ -363,12 +363,6 @@ export function HomeChannel({
           className="hidden lg:flex flex-col w-56 shrink-0 sticky top-0 self-start z-10 p-cut-sm border border-border-strong bg-card/95 p-halftone p-hard-shadow overflow-hidden"
         >
           <div className="relative px-4 py-3.5 bg-background border-b border-border-strong flex items-center justify-between gap-2 overflow-hidden">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none select-none absolute -right-1 -bottom-3 font-mono text-[44px] font-black italic leading-none p-ghost-num opacity-35"
-            >
-              00
-            </span>
             <h2
               onClick={handleSecretClick}
               className="relative z-10 text-[11px] font-mono font-black uppercase tracking-[0.2em] cursor-pointer select-none flex items-center gap-2 text-foreground"
@@ -457,7 +451,7 @@ export function HomeChannel({
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5 sm:pr-2 pb-16 flex flex-col gap-10 sm:gap-12 z-10 min-w-0"
         >
-          {/* HERO MASTHEAD — Stacked Persona Title Card */}
+          {/* HERO MASTHEAD: Stacked Persona Title Card */}
           <div className="relative shrink-0 pr-0 sm:pr-2 pb-0 sm:pb-2">
             <div
               aria-hidden="true"
@@ -525,15 +519,9 @@ export function HomeChannel({
             </div>
           </div>
 
-          {/* 01 GENERAL INFO */}
+          {/* GENERAL INFO */}
           <section id="section-info" className="flex flex-col gap-5">
-            <div className="relative flex items-end justify-between gap-3 border-b border-border-strong pb-2.5 overflow-hidden">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute -right-1 -bottom-5 text-[72px] sm:text-[84px] font-black italic leading-none p-ghost-num opacity-30"
-              >
-                01
-              </span>
+            <div className="relative flex items-end justify-between gap-3 border-b-2 border-foreground/25 pb-2.5 overflow-hidden">
               <div className="relative z-10 flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
@@ -544,11 +532,11 @@ export function HomeChannel({
                 </h2>
               </div>
               <span className="relative z-10 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                Briefing
+                Overview
               </span>
             </div>
 
-            {/* Fire Zio Callout — Cutout Avatar + Tilted Tag */}
+            {/* Fire Zio Callout */}
             <div
               className={`relative bg-card border border-border-strong p-cut-sm overflow-hidden flex items-start p-hard-shadow-sm md:-rotate-[0.35deg] hover:rotate-0 transition-transform duration-150 ${
                 globalCompactMode ? "p-3.5 gap-3.5" : "p-4 sm:p-5 gap-4 sm:gap-5"
@@ -590,15 +578,9 @@ export function HomeChannel({
             {/* Asymmetric Tilted Action Spread */}
             <div className="grid grid-cols-1 md:grid-cols-[1.08fr_0.92fr] gap-4 sm:gap-5 px-0.5">
               <div className="group relative bg-card border border-border-strong p-cut-sm p-5 sm:p-6 flex flex-col h-full p-hard-shadow-sm md:-rotate-[0.65deg] hover:rotate-0 hover:border-foreground transition-[transform,border-color] duration-150 overflow-hidden">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none select-none absolute -right-2 -top-4 text-[68px] font-black italic leading-none p-ghost-num opacity-25"
-                >
-                  05m
-                </span>
                 <div className="relative z-10 flex flex-col flex-1">
                   <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-1">
-                    01 / Live Data
+                    Live Values
                   </span>
                   <h3 className="text-[17px] font-black italic uppercase tracking-tight text-foreground mb-2">
                     Spreadsheet Sync
@@ -633,7 +615,7 @@ export function HomeChannel({
                 </div>
                 <div className="relative z-10 flex flex-col flex-1">
                   <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-1">
-                    02 / Channels
+                    Community
                   </span>
                   <h3 className="text-[17px] font-black italic uppercase tracking-tight text-foreground mb-2">
                     Community & Feedback
@@ -672,15 +654,9 @@ export function HomeChannel({
             </div>
           </section>
 
-          {/* 02 PATCH NOTES */}
+          {/* PATCH NOTES */}
           <section id="section-updates" className="flex flex-col gap-5">
-            <div className="relative flex items-end justify-between gap-3 border-b border-border-strong pb-2.5 overflow-hidden">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute -right-1 -bottom-5 text-[72px] sm:text-[84px] font-black italic leading-none p-ghost-num opacity-30"
-              >
-                02
-              </span>
+            <div className="relative flex items-end justify-between gap-3 border-b-2 border-foreground/25 pb-2.5 overflow-hidden">
               <div className="relative z-10 flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
@@ -758,12 +734,6 @@ export function HomeChannel({
                         }}
                         className="relative w-full text-left bg-background p-halftone px-4 sm:px-5 py-3 border-b border-border-strong flex items-center justify-between gap-3 overflow-hidden cursor-pointer"
                       >
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none select-none absolute right-2 -bottom-4 font-mono text-[46px] font-black italic leading-none p-ghost-num opacity-30"
-                        >
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
                         <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                           <span
                             className={`p-skew px-2 py-0.5 font-mono text-[10px] font-black shrink-0 ${
@@ -825,15 +795,9 @@ export function HomeChannel({
             )}
           </section>
 
-          {/* 03 CREDITS — Persona Production Roster */}
+          {/* CREDITS */}
           <section id="section-credits" className="flex flex-col gap-5">
-            <div className="relative flex items-end justify-between gap-3 border-b border-border-strong pb-2.5 overflow-hidden">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute -right-1 -bottom-5 text-[72px] sm:text-[84px] font-black italic leading-none p-ghost-num opacity-30"
-              >
-                03
-              </span>
+            <div className="relative flex items-end justify-between gap-3 border-b-2 border-foreground/25 pb-2.5 overflow-hidden">
               <div className="relative z-10 flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
@@ -848,7 +812,7 @@ export function HomeChannel({
               </span>
             </div>
 
-            {/* Featured Developer Dossier Card */}
+            {/* Featured Developer Card */}
             <div className="relative pr-0 sm:pr-2 pb-0 sm:pb-2">
               <div
                 aria-hidden="true"
@@ -873,12 +837,6 @@ export function HomeChannel({
                 >
                   <BrandLogo className="w-56 h-56" />
                 </div>
-                <span
-                  aria-hidden="true"
-                  className="hidden md:block pointer-events-none select-none absolute right-6 top-1 text-[64px] font-black italic leading-none p-ghost-num opacity-25"
-                >
-                  DEV
-                </span>
 
                 <div className="relative z-10 flex flex-col sm:flex-row items-center p-5 sm:p-6 gap-5 sm:gap-7">
                   <div className="relative shrink-0">
@@ -935,7 +893,7 @@ export function HomeChannel({
                     </div>
 
                     <p className="text-[13px] text-muted-foreground font-medium leading-relaxed max-w-xl mt-0.5">
-                      Built the ASTD Value List website, spreadsheet parser, trade analyzer, and community board.
+                      Built the ASTD Value List website, spreadsheet sync, trade analyzer, and trading board.
                     </p>
                   </div>
                 </div>
@@ -944,20 +902,14 @@ export function HomeChannel({
 
             {/* Asymmetric Coordinated-Chaos Credits Grid */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 px-0.5">
-              {/* 01 List Founders */}
+              {/* List Founders */}
               <div className="md:col-span-5 relative bg-card border border-border-strong p-cut-sm p-5 flex flex-col gap-3.5 p-hard-shadow-sm md:-rotate-[0.7deg] hover:rotate-0 transition-transform duration-150 overflow-hidden">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none select-none absolute -right-1 -top-3 text-[52px] font-black italic leading-none p-ghost-num opacity-30"
-                >
-                  01
-                </span>
                 <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-border-strong">
                   <h3 className="text-[12px] font-black italic uppercase tracking-[0.14em] text-foreground">
                     List Founders
                   </h3>
                   <span className="font-mono text-[10px] font-bold text-muted-foreground tabular-nums">
-                    {String(foundedBy.length).padStart(2, "0")}
+                    {foundedBy.length}
                   </span>
                 </div>
                 <div className="relative z-10 flex flex-col gap-2.5">
@@ -973,20 +925,14 @@ export function HomeChannel({
                 </div>
               </div>
 
-              {/* 02 Value List Team */}
+              {/* Value List Team */}
               <div className="md:col-span-7 relative bg-card border border-border-strong p-cut-sm p-5 flex flex-col gap-3.5 p-hard-shadow-sm md:rotate-[0.55deg] hover:rotate-0 transition-transform duration-150 overflow-hidden">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none select-none absolute -right-1 -top-3 text-[52px] font-black italic leading-none p-ghost-num opacity-30"
-                >
-                  02
-                </span>
                 <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-border-strong">
                   <h3 className="text-[12px] font-black italic uppercase tracking-[0.14em] text-foreground">
                     Value List Team
                   </h3>
                   <span className="font-mono text-[10px] font-bold text-muted-foreground tabular-nums">
-                    {String(valueListTeam.length).padStart(2, "0")}
+                    {valueListTeam.length}
                   </span>
                 </div>
                 <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1001,20 +947,15 @@ export function HomeChannel({
               </div>
             </div>
 
-            {/* 03 Quality Assurance Sticker Wall */}
+            {/* Quality Assurance Sticker Wall */}
             {qualityAssurance.length > 0 && (
               <div className="relative bg-card border border-border-strong p-cut-sm p-5 flex flex-col gap-3.5 p-hard-shadow-sm overflow-hidden">
                 <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-border-strong">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-black text-muted-foreground">
-                      03
-                    </span>
-                    <h3 className="text-[12px] font-black italic uppercase tracking-[0.14em] text-foreground">
-                      Quality Assurance
-                    </h3>
-                  </div>
+                  <h3 className="text-[12px] font-black italic uppercase tracking-[0.14em] text-foreground">
+                    Quality Assurance
+                  </h3>
                   <span className="font-mono text-[10px] font-bold text-muted-foreground tabular-nums">
-                    {String(qualityAssurance.length).padStart(2, "0")}
+                    {qualityAssurance.length}
                   </span>
                 </div>
                 <div className="relative z-10 flex flex-wrap gap-2.5 px-1 py-0.5">

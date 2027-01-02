@@ -19,6 +19,7 @@ import { supabase } from "../../lib/supabase";
 import { useTradingAdsStore, TradingAd } from "../../store/useTradingAdsStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useTradeStore } from "../../store/useTradeStore";
+import { useTradeFinderStore } from "../../store/useTradeFinderStore";
 import { useInventoryStore } from "../../store/useInventoryStore";
 import { useProfileStore } from "../../store/useProfileStore";
 import { useUnits } from "../../context/UnitContext";
@@ -140,6 +141,7 @@ const FixedSlotGrid = ({
   ALL_UNITS,
   onInspectUnit,
   isOfferTile,
+  onMakeOffer,
   limit = 8,
   label,
 }: {
@@ -147,6 +149,7 @@ const FixedSlotGrid = ({
   ALL_UNITS: MasterUnit[];
   onInspectUnit: (id: string) => void;
   isOfferTile?: boolean;
+  onMakeOffer?: () => void;
   limit?: number;
   label: string;
 }) => {
@@ -189,7 +192,20 @@ const FixedSlotGrid = ({
       <div className="grid grid-cols-4 gap-2 w-full">
         {slots.map((_, i) => {
           if (isOfferTile && i === 0) {
-            return (
+            return onMakeOffer ? (
+              <button
+                key="offer-tile"
+                type="button"
+                onClick={onMakeOffer}
+                title="Build counter-offers from your Vault"
+                className={`group ${slotBase} bg-background hover:bg-foreground p-halftone border border-foreground/70 hover:border-foreground flex flex-col items-center justify-center gap-0.5 text-foreground hover:text-background transition-colors cursor-pointer active:scale-95`}
+              >
+                <GiMegaphone className="w-4 h-4 transition-transform group-hover:scale-110" />
+                <span className="text-[8.5px] font-mono font-black tracking-wider uppercase leading-none">
+                  Make Offer
+                </span>
+              </button>
+            ) : (
               <div
                 key="offer-tile"
                 className={`${slotBase} bg-background p-halftone border border-border-strong flex flex-col items-center justify-center gap-1 text-foreground`}
@@ -491,6 +507,20 @@ const VanguardAdCard = memo(
       );
     };
 
+    const handleOpenOfferFinder = () => {
+      triggerHaptic("medium");
+      useTradeFinderStore.getState().openCounterOfferFinder({
+        targetUser: {
+          id: ad.user_id,
+          username: authorName,
+          avatarUrl: ad.profiles?.avatar_url,
+          discordId: ad.profiles?.discord_id,
+        },
+        targetItems: ad.give_items,
+        targetAdId: ad.id,
+      });
+    };
+
     const handleDiscordContact = async () => {
       if (!ad.profiles?.discord_id) return;
       triggerHaptic("medium");
@@ -545,7 +575,6 @@ const VanguardAdCard = memo(
 
     const isDefaultPrimary = !isTakingOffers && !isInventory;
     const tiltClass = AD_CHAOS[index % AD_CHAOS.length];
-    const ghostNum = String(index + 1).padStart(2, "0");
 
     return (
       <div
@@ -555,14 +584,11 @@ const VanguardAdCard = memo(
             : "border-border-strong"
         }`}
       >
-        {/* Clipped background watermarks inside chamfer */}
+        {/* Clipped background watermark inside chamfer */}
         <div
           aria-hidden="true"
           className="absolute inset-0 overflow-hidden p-cut-sm pointer-events-none"
         >
-          <span className="p-ghost-num absolute -right-2 top-8 text-[72px] font-black italic leading-none tracking-tighter">
-            {ghostNum}
-          </span>
           <BrandLogo className="absolute -bottom-8 -right-8 w-[150px] h-[150px] text-foreground/[0.038] -rotate-[12deg]" />
         </div>
 
@@ -677,7 +703,7 @@ const VanguardAdCard = memo(
                 ALL_UNITS={ALL_UNITS}
                 onInspectUnit={onInspectUnit}
                 limit={20}
-                label="Showcase Assets"
+                label="Showcase Units"
               />
             ) : (
               <>
@@ -706,6 +732,7 @@ const VanguardAdCard = memo(
                   ALL_UNITS={ALL_UNITS}
                   onInspectUnit={onInspectUnit}
                   isOfferTile={isTakingOffers}
+                  onMakeOffer={isTakingOffers ? handleOpenOfferFinder : undefined}
                   limit={8}
                   label="Requesting"
                 />
@@ -760,6 +787,20 @@ const VanguardAdCard = memo(
                 <CountdownTimer expiresAt={ad.expires_at} />
               </div>
             </div>
+
+            {isTakingOffers && (
+              <button
+                type="button"
+                onClick={handleOpenOfferFinder}
+                className="p-skew p-hard-press w-full h-[var(--ui-height-btn)] flex items-center justify-center gap-2 text-[11px] font-black italic uppercase tracking-[0.06em] border border-foreground/75 bg-background hover:bg-foreground hover:text-background text-foreground focus-visible:outline-none cursor-pointer"
+              >
+                <span className="p-unskew flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block shrink-0" />
+                  <GiUpgrade className="w-3.5 h-3.5 shrink-0" />
+                  <span>Build Offer From Vault</span>
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1579,13 +1620,6 @@ export function TradingAdsChannel() {
                   Showcase
                 </span>
               </div>
-
-              <span
-                aria-hidden="true"
-                className="p-ghost-num hidden md:block pointer-events-none absolute right-2 -bottom-4 text-[68px] font-black italic leading-none tracking-tighter"
-              >
-                {String(filteredAndSortedAds.length).padStart(2, "0")}
-              </span>
             </div>
           )}
 
@@ -1661,7 +1695,7 @@ export function TradingAdsChannel() {
             className="fixed inset-0 z-[100001] flex items-center justify-center p-4"
           >
             <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-[2px] p-slash-bg"
+              className="absolute inset-0 bg-black/80 p-slash-bg"
               onClick={() => {
                 if (!isDeletingAd) setAdPendingDelete(null);
               }}

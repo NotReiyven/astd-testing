@@ -24,7 +24,6 @@ export function useGuideSystem({
   const giveCount = useTradeStore((s) => s.giveItems.length);
   const getCount = useTradeStore((s) => s.getItems.length);
   const pinnedCount = useTradeStore((s) => s.pinnedIds.length);
-  const presetCount = useTradeStore((s) => s.presets.length);
   const vaultCount = useInventoryStore((s) => s.items.length);
   const wishlistCount = useInventoryStore((s) => s.wishlistItems.length);
 
@@ -79,7 +78,6 @@ export function useGuideSystem({
   useEffect(() => {
     const liveHasGiveGet = giveCount > 0 || getCount > 0;
     const liveHasPinned = pinnedCount > 0;
-    const liveHasPresets = presetCount > 0;
     const liveHasLogin = Boolean(profile);
     const liveHasVault = vaultCount > 0;
     const liveHasWishlist = wishlistCount > 0;
@@ -88,7 +86,6 @@ export function useGuideSystem({
       const updates: Record<string, boolean> = {};
       if (liveHasGiveGet && !prev.hasGiveGet) updates.hasGiveGet = true;
       if (liveHasPinned && !prev.hasPinned) updates.hasPinned = true;
-      if (liveHasPresets && !prev.hasPresets) updates.hasPresets = true;
       if (liveHasLogin && !prev.hasLogin) updates.hasLogin = true;
       if (liveHasVault && !prev.hasVault) updates.hasVault = true;
       if (liveHasWishlist && !prev.hasWishlist) updates.hasWishlist = true;
@@ -100,7 +97,6 @@ export function useGuideSystem({
     giveCount,
     getCount,
     pinnedCount,
-    presetCount,
     profile,
     vaultCount,
     wishlistCount,

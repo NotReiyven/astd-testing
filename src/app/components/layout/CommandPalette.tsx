@@ -95,7 +95,7 @@ const COMMANDS: CommandDef[] = [
     icon: GiWaxSeal,
     action: "extra-notices",
     type: "navigate",
-    desc: "Trading rules, exceptions, and advisories",
+    desc: "Trading rules, warnings, and staff notes",
   },
   {
     id: "tool-calc",
@@ -103,7 +103,7 @@ const COMMANDS: CommandDef[] = [
     icon: Calculator,
     action: "toggle-analyzer",
     type: "action",
-    desc: "Show or hide the trade calculator dock (Ctrl+J)",
+    desc: "Show or hide the trade calculator (Ctrl+J)",
   },
   {
     id: "acad-sandbox",
@@ -111,7 +111,7 @@ const COMMANDS: CommandDef[] = [
     icon: GiGraduateCap,
     action: "sandbox",
     type: "academy",
-    desc: "Track your trading checklist",
+    desc: "Track your beginner trading checklist",
   },
   {
     id: "acad-mock",
@@ -119,23 +119,23 @@ const COMMANDS: CommandDef[] = [
     icon: GiTreasureMap,
     action: "simulator",
     type: "academy",
-    desc: "Practice evaluating real trade scenarios",
+    desc: "Practice spotting wins, losses, and traps",
   },
   {
     id: "acad-theory",
-    label: "Academy: Market Theory",
+    label: "Academy: Market Guide",
     icon: GiOpenBook,
     action: "theory",
     type: "academy",
-    desc: "Learn rarity, liquidity, and market signals",
+    desc: "Learn how tags, rarity, and liquidity work",
   },
   {
     id: "acad-dict",
-    label: "Academy: Dictionary",
+    label: "Academy: Custom Slang",
     icon: GiSettingsKnobs,
     action: "dictionary",
     type: "academy",
-    desc: "Inspect smart parser aliases and terms",
+    desc: "Add custom unit nicknames for Paste Trade",
   },
 ];
 

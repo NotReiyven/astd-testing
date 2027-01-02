@@ -271,7 +271,7 @@ export function parseCreditsFromHomeSheet(rowData: RowData[]): ParsedCredits {
     valueListTeam:
       valueListTeam.length > 0
         ? valueListTeam
-        : ["Batata_Uy142", "Gabe", "Azking", "Vex", "iamtoostupid", "bidniman", "sr.jean32"],
+        : ["Batata_Uy142", "Vex", "iamtoostupid", "bidniman"],
     exStaff: cleanExStaff,
     qualityAssurance,
   };
@@ -283,7 +283,7 @@ export function parseSpreadsheet(data: SpreadsheetData) {
   const notices: ParsedNotice[] = [];
   let parsedCredits: ParsedCredits = {
     foundedBy: ["EpicInfinity", "Soupermunki"],
-    valueListTeam: ["Batata_Uy142", "Gabe", "Azking", "Vex", "iamtoostupid", "bidniman", "sr.jean32"],
+    valueListTeam: ["Batata_Uy142", "Vex", "iamtoostupid", "bidniman"],
     exStaff: [],
     qualityAssurance: ["aezkmi.", "Dark", "dummy", "george", "JC", "kushu", "plouf", "YuZO"],
   };

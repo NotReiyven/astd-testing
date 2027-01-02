@@ -7,13 +7,12 @@ import {
   GiScrollUnfurled,
   GiMegaphone,
   GiTrophyCup,
-  GiBookmark,
   GiOpenBook,
 } from "react-icons/gi";
 import { useTradeStore } from "../../../store/useTradeStore";
 import { useInventoryStore } from "../../../store/useInventoryStore";
 import { useAuthStore } from "../../../store/useAuthStore";
-import { getUnitAssetUrl, triggerHaptic } from "../../../data/helpers";
+import { triggerHaptic } from "../../../data/helpers";
 import { TraderLicenseModal } from "./TraderLicenseModal";
 import { BrandLogo } from "../shared/BrandLogo";
 
@@ -28,7 +27,6 @@ interface SandboxTabProps {
   completedGuides: Record<string, boolean>;
 }
 
-const FIRE_ZIO_AVATAR = getUnitAssetUrl("firezio") || "";
 const AQUA_AVATAR_URL =
   "https://static.wikia.nocookie.net/allstartd/images/c/c7/Water_Goddess.png";
 
@@ -82,7 +80,7 @@ const IconCircle = ({ className = "w-5 h-5" }: { className?: string }) => (
 );
 
 export function SandboxTab({ completedGuides }: SandboxTabProps) {
-  const { giveItems, getItems, pinnedIds, presets } = useTradeStore();
+  const { giveItems, getItems, pinnedIds } = useTradeStore();
   const { items, wishlistItems } = useInventoryStore();
   const { profile, loginWithDiscord } = useAuthStore();
 
@@ -97,7 +95,6 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
   const hasPinned = Boolean(completedGuides.hasPinned) || pinnedIds.length > 0;
   const hasFiltered = Boolean(completedGuides.hasFiltered);
   const hasUsedParser = Boolean(completedGuides.hasUsedParser);
-  const hasPresets = Boolean(completedGuides.hasPresets) || presets.length > 0;
   const hasPassedSim = Boolean(completedGuides.hasPassedSim);
 
   const hasLogin = Boolean(completedGuides.hasLogin) || Boolean(profile);
@@ -189,8 +186,8 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
       },
       {
         id: "parser",
-        title: "Smart Import",
-        desc: "Click the Wand in the Calculator (or press Ctrl+V) to import text trades.",
+        title: "Paste Trade",
+        desc: "Click Paste Trade in the Analyzer (or press Ctrl+V) to import text trades.",
         isDone: hasUsedParser,
         action: (
           <button
@@ -199,32 +196,15 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
             className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
           >
             <span className="p-unskew flex items-center gap-1.5">
-              <GiFairyWand className="w-3.5 h-3.5" /> Parser
-            </span>
-          </button>
-        ),
-      },
-      {
-        id: "preset",
-        title: "Trade Loadouts",
-        desc: "Click the Bookmark icon in the Calculator to save a preset.",
-        isDone: hasPresets,
-        action: (
-          <button
-            type="button"
-            onClick={handleOpenCalc}
-            className="p-skew p-hard-press flex items-center gap-1.5 px-3 py-1.5 bg-card hover:bg-popover border border-border-strong hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer focus-visible:outline-none"
-          >
-            <span className="p-unskew flex items-center gap-1.5">
-              <GiBookmark className="w-3.5 h-3.5" /> Presets
+              <GiFairyWand className="w-3.5 h-3.5" /> Paste Trade
             </span>
           </button>
         ),
       },
       {
         id: "sim",
-        title: "Certification",
-        desc: "Score points in the Mock Trades simulator.",
+        title: "Mock Trades",
+        desc: "Call 3 trades correctly in Mock Trades.",
         isDone: hasPassedSim,
         action: (
           <button
@@ -244,7 +224,6 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
       hasGiveGet,
       hasPinned,
       hasUsedParser,
-      hasPresets,
       hasPassedSim,
     ]
   );
@@ -353,9 +332,7 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         holderName={profile?.username || "Guest Trader"}
         avatarUrl={profile?.avatar_url}
         discordId={profile?.discord_id}
-        userId={profile?.id}
         issueDate={issueDate}
-        fireZioAvatar={FIRE_ZIO_AVATAR}
         tasks={[
           ...phase1Tasks.map((t) => ({
             id: t.id,
@@ -372,9 +349,6 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
         ]}
         completedTasks={completedTasks}
         totalTasks={totalTasks}
-        vaultCount={items.length}
-        wishlistCount={wishlistItems.length}
-        presetsCount={presets.length}
         isVerified={phase2Done && phase1Done}
       />
 
@@ -459,13 +433,6 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
                   {completedTasks}/{totalTasks}
                 </span>
               </div>
-
-              <span
-                aria-hidden="true"
-                className="hidden md:block absolute right-4 -bottom-5 text-[72px] font-black italic leading-none p-ghost-num opacity-45"
-              >
-                {String(completedTasks).padStart(2, "0")}
-              </span>
             </div>
             <div className="px-4 sm:px-6 py-3 bg-card">
               <p className="text-muted-foreground text-[13px] font-medium">
@@ -542,10 +509,8 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           id="section-fundamentals"
           className="flex flex-col gap-2.5 scroll-mt-6"
         >
-          <div className="flex items-center gap-2 px-1">
-            <span className="p-ghost-num text-[26px] font-black italic leading-none -mb-0.5">
-              01
-            </span>
+          <div className="flex items-center gap-2 px-1 border-b-2 border-foreground/20 pb-1.5">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
             <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground">
               Trading Fundamentals
             </span>
@@ -601,10 +566,8 @@ export function SandboxTab({ completedGuides }: SandboxTabProps) {
           id="section-verified"
           className="flex flex-col gap-2.5 mt-1 scroll-mt-6"
         >
-          <div className="flex flex-wrap items-center gap-2 px-1">
-            <span className="p-ghost-num text-[26px] font-black italic leading-none -mb-0.5">
-              02
-            </span>
+          <div className="flex flex-wrap items-center gap-2 px-1 border-b-2 border-foreground/20 pb-1.5">
+            <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
             <span className="text-[12px] font-black italic uppercase tracking-widest text-foreground">
               Verified Trader
             </span>

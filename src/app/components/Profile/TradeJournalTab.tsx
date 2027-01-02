@@ -190,13 +190,11 @@ function OutcomeStamp({ outcome }: { outcome: TradeJournalEntry["outcome"] }) {
 }
 
 function SummaryTile({
-  index,
   label,
   hint,
   tiltClass = "",
   children,
 }: {
-  index: string;
   label: string;
   hint: React.ReactNode;
   tiltClass?: string;
@@ -206,12 +204,6 @@ function SummaryTile({
     <div
       className={`relative p-cut-sm bg-card border border-border-strong px-3.5 py-3 flex flex-col gap-1 min-w-0 p-hard-shadow-sm overflow-hidden transition-[transform,border-color] duration-150 hover:rotate-0 hover:border-foreground ${tiltClass}`}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute -right-1 -bottom-3 font-mono text-[46px] font-black italic leading-none p-ghost-num opacity-25"
-      >
-        {index}
-      </span>
       <span className="relative z-10 font-mono text-[9.5px] font-black uppercase tracking-[0.16em] text-muted-foreground truncate">
         {label}
       </span>
@@ -630,13 +622,6 @@ function TradeDetailModal({
                 <div className="p-4 sm:p-6 overflow-y-auto overflow-x-hidden custom-scrollbar flex flex-col gap-5 bg-card">
                   {/* Hero Net Value + Live Drift Stage */}
                   <div className="relative p-cut-sm bg-background/85 p-halftone border border-border-strong p-4 sm:p-5 flex flex-col items-center gap-4 text-center overflow-hidden">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none select-none hidden sm:block absolute left-2 -bottom-6 font-mono text-[84px] font-black italic leading-none p-ghost-num opacity-20"
-                    >
-                      NET
-                    </span>
-
                     <div className="relative z-10 flex flex-wrap items-end justify-center gap-5 sm:gap-8">
                       <div className="flex flex-col items-center gap-0.5">
                         <span className="font-mono text-[9.5px] font-black uppercase tracking-[0.2em] text-muted-foreground">
@@ -1231,7 +1216,6 @@ export function TradeJournalTab() {
           className="grid grid-cols-2 md:grid-cols-4 gap-3 px-0.5"
         >
           <SummaryTile
-            index="01"
             label="Logged"
             tiltClass={STAT_CHAOS[0]}
             hint={
@@ -1244,7 +1228,6 @@ export function TradeJournalTab() {
           </SummaryTile>
 
           <SummaryTile
-            index="02"
             label="Win Rate"
             tiltClass={STAT_CHAOS[1]}
             hint={
@@ -1277,7 +1260,6 @@ export function TradeJournalTab() {
           </SummaryTile>
 
           <SummaryTile
-            index="03"
             label="W / F / L"
             tiltClass={STAT_CHAOS[2]}
             hint={
@@ -1311,7 +1293,6 @@ export function TradeJournalTab() {
           </SummaryTile>
 
           <SummaryTile
-            index="04"
             label="Total Net"
             tiltClass={STAT_CHAOS[3]}
             hint={

@@ -641,7 +641,7 @@ export function AdminChannel({
             Access Restricted
           </h1>
           <p className="text-[12px] font-mono text-muted-foreground">
-            Staff clearance required.
+            Staff access required.
           </p>
         </div>
       </div>
@@ -1618,7 +1618,7 @@ export function AdminChannel({
       )}
 
       {/* =====================================================================
-          TAB 4: MASTER LAB (STRICTLY MASTER ONLY — CLEAN, DENSE CONTROLS)
+          TAB 4: MASTER LAB (STRICTLY MASTER ONLY)
       ===================================================================== */}
       {activeTab === "master-lab" && isMaster && (
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 animate-fade-in">
@@ -1970,7 +1970,7 @@ export function AdminChannel({
                   </button>
                 </div>
 
-                {/* Discord Identity & Account Synchronization (Strictly Master Only) */}
+                {/* Discord Account Sync (Master Only) */}
                 <div className="bg-card border border-[#eab308]/40 rounded-[6px] p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between border-b border-border pb-2">
                     <span className="text-[12px] font-bold text-foreground flex items-center gap-1.5">
@@ -1978,12 +1978,12 @@ export function AdminChannel({
                       Discord Account Sync
                     </span>
                     <span className="text-[10px] font-mono text-[#eab308] px-1.5 py-0.5 rounded bg-[#eab308]/10 border border-[#eab308]/30">
-                      Master Clearance
+                      Master Only
                     </span>
                   </div>
 
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Synchronize profiles, avatars, and usernames directly from Discord OAuth metadata. Strips zero-width invisible filler characters and repairs accounts with missing handles.
+                    Sync profiles, avatars, and usernames from Discord. Cleans invisible characters and fixes accounts with missing handles.
                   </p>
 
                   {/* Target User Quick Sync */}
@@ -2327,7 +2327,7 @@ export function AdminChannel({
           <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 bg-canvas-grid">
             {!selectedUser ? (
               <div className="max-w-5xl mx-auto flex flex-col gap-4 animate-fade-in">
-                {/* Compact Telemetry Strip */}
+                {/* Overview Stats Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 font-mono">
                   <div className="bg-card border border-border rounded-[8px] p-3">
                     <div className="text-[10px] text-muted-foreground uppercase">

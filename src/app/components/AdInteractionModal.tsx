@@ -25,6 +25,7 @@ import {
 } from "../../store/useTradingAdsStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useTradeStore } from "../../store/useTradeStore";
+import { useTradeFinderStore } from "../../store/useTradeFinderStore";
 import { useProfileStore } from "../../store/useProfileStore";
 import { useHistoryModalStore } from "../../store/useHistoryModalStore";
 import { useToastStore } from "../../store/useToastStore";
@@ -1445,9 +1446,6 @@ export function AdInteractionModal() {
                   className="absolute inset-0 overflow-hidden pointer-events-none"
                 >
                   <BrandLogo className="absolute -right-6 -top-10 w-[180px] h-[180px] text-foreground/[0.045] -rotate-[12deg]" />
-                  <span className="p-ghost-num hidden sm:block absolute left-1/2 -translate-x-1/2 -bottom-6 text-[86px] font-black italic leading-none tracking-tighter">
-                    VS
-                  </span>
                 </div>
 
                 {/* Trader Identity */}
@@ -1540,10 +1538,42 @@ export function AdInteractionModal() {
 
                 {/* Command Actions (1 primary inverted CTA for crisp eye leading) */}
                 <div className="relative z-10 flex items-center gap-2 shrink-0 ml-auto px-1">
+                  {isTakingOffers && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic("medium");
+                        useTradeFinderStore.getState().openCounterOfferFinder({
+                          targetUser: {
+                            id: activeAd.user_id,
+                            username: safeAdAuthor,
+                            avatarUrl: activeAd.profiles?.avatar_url,
+                            discordId: activeAd.profiles?.discord_id,
+                          },
+                          targetItems: activeAd.give_items,
+                          targetAdId: activeAd.id,
+                        });
+                      }}
+                      className="p-skew p-hard-press p-hard-shadow-sm px-3.5 h-8 bg-foreground text-background text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer flex items-center justify-center border border-foreground"
+                      data-tooltip="Build matching offers using your Vault"
+                      data-tooltip-side="bottom"
+                    >
+                      <span className="p-unskew flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block shrink-0" />
+                        <GiUpgrade className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Build Offer</span>
+                      </span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={handleLoadIntoCalculator}
-                    className="p-skew p-hard-press p-hard-shadow-sm px-3.5 h-8 bg-foreground text-background text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer flex items-center justify-center border border-foreground"
+                    className={`p-skew p-hard-press px-3.5 h-8 text-[11px] font-black italic uppercase tracking-wider focus-visible:outline-none cursor-pointer flex items-center justify-center border ${
+                      isTakingOffers
+                        ? "bg-card hover:bg-foreground hover:text-background text-foreground border-border-strong hover:border-foreground"
+                        : "p-hard-shadow-sm bg-foreground text-background border-foreground"
+                    }`}
                     data-tooltip="Load trade into analyzer"
                     data-tooltip-side="bottom"
                   >
@@ -1781,7 +1811,7 @@ export function AdInteractionModal() {
                             />
                           </div>
 
-                          {/* 3-cell telemetry footer */}
+                          {/* 3-cell stats footer */}
                           <div className="grid grid-cols-3 divide-x divide-border text-[10.5px] font-mono tabular-nums bg-background/70">
                             <div className="px-3 py-1.5 flex flex-col min-w-0">
                               <span className="text-[8.5px] uppercase tracking-wider text-muted-foreground">
@@ -1842,16 +1872,11 @@ export function AdInteractionModal() {
                     {/* Unit Rosters */}
                     {isInventory ? (
                       <div className="flex flex-col gap-2.5">
-                        <div className="relative flex items-center justify-between border-b border-border-strong pb-1.5">
-                          <span className="flex items-center gap-2">
-                            <span className="p-ghost-num text-[22px] font-black italic leading-none -mb-0.5">
-                              01
-                            </span>
-                            <span className="p-skew bg-foreground text-background px-2 py-[1px] text-[10px] font-mono font-black uppercase tracking-wider">
-                              <span className="p-unskew flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rotate-45 bg-success" />
-                                Showcase · {totalGiveCount}
-                              </span>
+                        <div className="relative flex items-center justify-between border-b-2 border-foreground/20 pb-1.5">
+                          <span className="p-skew bg-foreground text-background px-2 py-[1px] text-[10px] font-mono font-black uppercase tracking-wider">
+                            <span className="p-unskew flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rotate-45 bg-success" />
+                              Showcase · {totalGiveCount}
                             </span>
                           </span>
                           <span className="text-[12.5px] font-mono font-black text-foreground tabular-nums">
@@ -1875,13 +1900,10 @@ export function AdInteractionModal() {
                       </div>
                     ) : (
                       <div className="flex flex-col gap-3.5">
-                        {/* 01 OFFERING */}
+                        {/* OFFERING */}
                         <div className="flex flex-col gap-2">
-                          <div className="flex items-center justify-between border-b border-border-strong pb-1.5 gap-2">
+                          <div className="flex items-center justify-between border-b-2 border-foreground/20 pb-1.5 gap-2">
                             <span className="flex items-center gap-2 min-w-0">
-                              <span className="p-ghost-num text-[22px] font-black italic leading-none -mb-0.5">
-                                01
-                              </span>
                               <span className="p-skew inline-flex items-center px-2 py-[2px] bg-foreground text-background text-[10px] font-mono font-black uppercase tracking-wider md:-rotate-[0.6deg]">
                                 <span className="p-unskew flex items-center gap-1.5">
                                   <span className="w-1.5 h-1.5 bg-[#FAA61A] inline-block" />
@@ -1930,13 +1952,10 @@ export function AdInteractionModal() {
                           <div className="h-[1px] flex-1 bg-border-strong" />
                         </div>
 
-                        {/* 02 REQUESTING */}
+                        {/* REQUESTING */}
                         <div className="flex flex-col gap-2">
-                          <div className="flex items-center justify-between border-b border-border-strong pb-1.5 gap-2">
+                          <div className="flex items-center justify-between border-b-2 border-foreground/20 pb-1.5 gap-2">
                             <span className="flex items-center gap-2 min-w-0">
-                              <span className="p-ghost-num text-[22px] font-black italic leading-none -mb-0.5">
-                                02
-                              </span>
                               <span className="p-skew inline-flex items-center px-2 py-[2px] border border-foreground/60 bg-card text-foreground text-[10px] font-mono font-black uppercase tracking-wider md:rotate-[0.5deg]">
                                 <span className="p-unskew">Requesting</span>
                               </span>
@@ -1961,19 +1980,45 @@ export function AdInteractionModal() {
                           </div>
 
                           {isTakingOffers ? (
-                            <div className="bg-card p-halftone border border-border-strong p-cut-sm px-4 py-5 flex items-center gap-3 text-foreground md:-rotate-[0.35deg]">
-                              <span className="w-9 h-9 game-diamond bg-foreground text-background flex items-center justify-center shrink-0">
-                                <GiMegaphone className="w-4 h-4 game-undiamond" />
-                              </span>
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[12.5px] font-black italic uppercase tracking-wider">
-                                  Open to Offers
+                            <div className="bg-card p-halftone border border-border-strong p-cut-sm px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-foreground md:-rotate-[0.35deg]">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="w-9 h-9 game-diamond bg-foreground text-background flex items-center justify-center shrink-0">
+                                  <GiMegaphone className="w-4 h-4 game-undiamond" />
                                 </span>
-                                <span className="text-[11.5px] text-muted-foreground">
-                                  Drop your bid in the discussion thread or DM
-                                  on Discord.
-                                </span>
+                                <div className="flex flex-col min-w-0">
+                                  <span className="text-[12.5px] font-black italic uppercase tracking-wider">
+                                    Open to Offers
+                                  </span>
+                                  <span className="text-[11.5px] text-muted-foreground">
+                                    Scan your unlocked Vault to see what offers
+                                    fit, or reply in the thread.
+                                  </span>
+                                </div>
                               </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic("medium");
+                                  useTradeFinderStore
+                                    .getState()
+                                    .openCounterOfferFinder({
+                                      targetUser: {
+                                        id: activeAd.user_id,
+                                        username: safeAdAuthor,
+                                        avatarUrl: activeAd.profiles?.avatar_url,
+                                        discordId: activeAd.profiles?.discord_id,
+                                      },
+                                      targetItems: activeAd.give_items,
+                                      targetAdId: activeAd.id,
+                                    });
+                                }}
+                                className="p-skew p-hard-press p-hard-shadow-sm h-8 px-3.5 bg-foreground text-background border border-foreground text-[11px] font-black italic uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
+                              >
+                                <span className="p-unskew flex items-center gap-1.5 whitespace-nowrap">
+                                  <GiUpgrade className="w-3.5 h-3.5" />
+                                  <span>Match My Vault</span>
+                                </span>
+                              </button>
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

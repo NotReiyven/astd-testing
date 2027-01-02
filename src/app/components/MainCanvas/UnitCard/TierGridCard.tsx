@@ -2,7 +2,7 @@
 // FILE: src/app/components/MainCanvas/UnitCard/TierGridCard.tsx
 // ================================================
 
-import React, { useState, memo, useRef } from "react";
+import React, { useState, useEffect, memo, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   GiPayMoney,
@@ -41,7 +41,6 @@ import {
   NoticeTooltip,
 } from "../../shared/Formatters";
 import { GridValueDisplay } from "./GridValueDisplay";
-import { SentimentVoteStrip } from "./SentimentVoteStrip";
 import { useToastStore } from "../../../../store/useToastStore";
 import { BrandLogo } from "../../shared/BrandLogo";
 import { logger } from "../../../../lib/logger";
@@ -294,6 +293,18 @@ function TierGridCardImpl({
   const [isImageLightboxOpen, setIsImageLightboxOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isImageLightboxOpen) {
+        e.preventDefault();
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [menuOpen, isImageLightboxOpen]);
+
   const addCard = useTradeStore((state) => state.addCard);
   const openModal = useHistoryModalStore((state) => state.openModal);
   const profile = useAuthStore((state) => state.profile);
@@ -510,13 +521,12 @@ function TierGridCardImpl({
                 <BrandLogo className="w-28 h-28" />
               </div>
 
-              {/* Accent Tag + Sentiment Strip */}
-              <div className="relative z-10 flex items-center justify-between gap-1.5 min-h-[24px]">
-                <div className="min-w-0">
-                  {unit.status && <GridStatusBadge status={unit.status} />}
+              {/* Accent Tag */}
+              {unit.status && (
+                <div className="relative z-10 flex items-center min-h-[22px]">
+                  <GridStatusBadge status={unit.status} />
                 </div>
-                <SentimentVoteStrip unitId={unit.id} />
-              </div>
+              )}
 
               {/* Clean Value + Stat Footer */}
               <div className="relative z-10 mt-auto flex flex-col gap-2 pt-0.5">
@@ -600,7 +610,7 @@ function TierGridCardImpl({
         createPortal(
           <div className="fixed inset-0 z-[1000000] flex flex-col justify-end md:justify-center md:items-center md:p-4">
             <div
-              className="absolute inset-0 bg-black/82 backdrop-blur-[2px] p-slash-bg transition-opacity duration-150"
+              className="absolute inset-0 bg-black/82 p-slash-bg transition-opacity duration-150"
               onClick={() => setMenuOpen(false)}
             />
 

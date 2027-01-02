@@ -141,12 +141,6 @@ export function TheoryTab() {
                     How Market Values Work
                   </h1>
                 </div>
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:block absolute right-4 -bottom-5 text-[72px] font-black italic leading-none p-ghost-num opacity-45"
-                >
-                  03
-                </span>
               </div>
               <div className="px-4 sm:px-6 py-3 bg-card">
                 <p className="text-[13px] text-muted-foreground leading-relaxed max-w-3xl font-medium">
@@ -234,7 +228,7 @@ export function TheoryTab() {
                             </span>
                           </td>
                           <td className="px-4 sm:px-5 py-3.5 text-foreground/90 text-[13px] leading-relaxed font-medium">
-                            {t.def}
+                            {t.def.replace(/\bis has\b/gi, "has")}
                           </td>
                         </tr>
                       );
@@ -258,7 +252,7 @@ export function TheoryTab() {
                             </span>
                           </td>
                           <td className="px-4 sm:px-5 py-3.5 text-foreground/90 text-[13px] leading-relaxed font-medium">
-                            {t.def}
+                            {t.def.replace(/\bis has\b/gi, "has")}
                           </td>
                         </tr>
                       ))}
@@ -286,7 +280,7 @@ export function TheoryTab() {
                             </span>
                           </td>
                           <td className="px-4 sm:px-5 py-3.5 text-foreground/90 text-[13px] leading-relaxed font-medium">
-                            {t.def}
+                            {t.def.replace(/\bis has\b/gi, "has")}
                           </td>
                         </tr>
                       ))}

@@ -58,9 +58,9 @@ export function SyncBanner() {
           />
         </svg>
         <span className="hidden sm:inline">
-          Offline mode: using local cache. Queued actions will sync automatically when reconnected.
+          You&apos;re offline. Showing saved values until you reconnect.
         </span>
-        <span className="sm:hidden">Offline: actions queued locally.</span>
+        <span className="sm:hidden">Offline: showing saved values.</span>
       </div>
     );
   }
@@ -79,11 +79,11 @@ export function SyncBanner() {
 
     if (hasError) {
       addToast(
-        "Live market sync is still unreachable. Continuing with cached values.",
+        "Couldn't reach the value sheet right now. Using saved values for now.",
         "warning"
       );
     } else {
-      addToast("Live market data synchronized.", "success");
+      addToast("Values updated.", "success");
     }
   };
 
@@ -148,7 +148,7 @@ export function SyncBanner() {
             />
           </svg>
           <span className="text-muted-foreground">
-            Live sync paused · Showing backup cache
+            Couldn&apos;t refresh right now · Showing saved values
             {cachedAge ? ` (updated ${cachedAge})` : ""}.
           </span>
           <AsyncButton
@@ -157,7 +157,7 @@ export function SyncBanner() {
             isLoading={isFetching}
             onClick={handleManualRetry}
           >
-            Retry sync
+            Try again
           </AsyncButton>
         </>
       )}

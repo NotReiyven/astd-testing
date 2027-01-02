@@ -149,10 +149,10 @@ const GUEST_STEPS: GuideStep[] = [
     actionEvent: "open-analyzer",
     banter: [
       {
-        label: "Smart Parser?",
+        label: "Paste Trade?",
         speaker: "firezio",
         reply:
-          "She splashed water on my keyboard. Hit the ^^Wand^^ button inside the Analyzer and paste messy Discord text. It fills both sides for you.",
+          "She splashed water on my keyboard. Hit ^^Paste Trade^^ inside the Analyzer and paste messy Discord text. It fills both sides for you.",
       },
       {
         label: "ST Flip / LT Hold?",
@@ -171,7 +171,7 @@ const GUEST_STEPS: GuideStep[] = [
   {
     speaker: "frieren",
     title: "Read History First",
-    body: "Open any unit card and tap **History**. The ^^Quick Read^^ bar sums up whether it rose, dipped, or held flat, plus its Peak and Low. Even ten years in a market means nothing if you skip the chart.",
+    body: "Open any unit card and tap **History** to check its chart, range high and low, and full change log. Even ten years in a market means nothing if you skip the chart.",
     actionLabel: "Value List",
     actionChannel: "value-list",
     banter: [
@@ -276,7 +276,7 @@ const AUTH_STEPS: GuideStep[] = [
   {
     speaker: "frieren",
     title: "Log Every Flip",
-    body: "Hit the scroll button in the Analyzer to save trades into your **Profile Journal**. Mark outcomes Win, Fair, or Loss and keep short notes. Memory fades faster than people think.",
+    body: "Hit **Log** in the Analyzer to save trades into your **Profile Journal**. Mark outcomes Win, Fair, or Loss and keep short notes. Memory fades faster than people think.",
     actionLabel: "My Profile",
     actionChannel: "profile",
     banter: [
@@ -290,7 +290,7 @@ const AUTH_STEPS: GuideStep[] = [
         label: "Syncs on phone?",
         speaker: "firezio",
         reply:
-          "Yes. Vault, Wishlist, loadouts, slang notes, and Journal follow your Discord account on every device.",
+          "Yes. Vault, Wishlist, slang notes, and Journal follow your Discord account on every device.",
       },
     ],
   },
@@ -494,7 +494,7 @@ export function AquaGuideOverlay({
       style={
         isAnalyzerOpen
           ? ({
-              "--aqua-right-xl": "calc(var(--analyzer-width, 360px) + 24px)",
+              "--aqua-right-xl": "calc(var(--analyzer-width, 450px) + 24px)",
             } as React.CSSProperties)
           : undefined
       }

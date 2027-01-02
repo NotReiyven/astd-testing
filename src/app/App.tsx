@@ -1,9 +1,6 @@
 // ================================================
 // FILE: src/app/App.tsx
 // ================================================
-//
-// Only change vs the previous version is the added `useAlertEngine();` call
-// next to `useValueListNotification();` and its import line.
 
 import {
   useState,
@@ -27,6 +24,7 @@ import { ExternalLinkModal } from "./components/layout/ExternalLinkModal";
 import { SplashScreen } from "./components/layout/SplashScreen";
 import { AdComposerModal } from "./components/layout/AdComposerModal";
 import { AdInteractionModal } from "./components/AdInteractionModal";
+import { VaultTradeFinderModal } from "./components/InventoryChannel/VaultTradeFinderModal";
 import { MiniProfilePopout } from "./components/layout/MiniProfilePopout";
 import { LoginRecommendationModal } from "./components/layout/LoginRecommendationModal";
 import { KeyboardShortcutsModal } from "./components/layout/KeyboardShortcutsModal";
@@ -45,7 +43,6 @@ import { logger } from "../lib/logger";
 
 import { useNetworkSync } from "../hooks/useNetworkSync";
 import { useValueListNotification } from "../hooks/useValueListNotification";
-import { useAlertEngine } from "../hooks/useAlertEngine";
 import { useUnits } from "../context/UnitContext";
 import { useHistoryModalStore } from "../store/useHistoryModalStore";
 import { GlobalToastContainer } from "./components/layout/GlobalToastContainer";
@@ -224,7 +221,6 @@ export default function App() {
   const { subscribe: subscribeToNotifications } = useNotificationStore();
 
   useValueListNotification();
-  useAlertEngine();
 
   const {
     globalSearchQuery,
@@ -392,10 +388,17 @@ export default function App() {
     if (window.innerWidth < 768) {
       document.body.style.overflow = isRosterOpen ? "hidden" : "";
     }
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isRosterOpen && window.innerWidth < 768) {
+        setIsRosterOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
     return () => {
       document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleEsc);
     };
-  }, [isRosterOpen]);
+  }, [isRosterOpen, setIsRosterOpen]);
 
   const [banReason, setBanReason] = useState<string>(
     "Violation of Terms of Service."
@@ -492,15 +495,31 @@ export default function App() {
 
   const handleThreadClick = useCallback(
     (tier: FilterKey, sectionId: string) => {
-      setActiveChannel("value-list");
+      const nextParams = new URLSearchParams(
+        location.pathname === "/value-list" ? location.search : ""
+      );
+      if (tier === "S") {
+        nextParams.delete("tier");
+      } else {
+        nextParams.set("tier", tier);
+      }
+      nextParams.delete("q");
+      const queryStr = nextParams.toString();
+      const targetUrl = queryStr ? `/value-list?${queryStr}` : "/value-list";
+
       setActiveTierFilter(tier);
       setGlobalSearchQuery("");
+      if (`${location.pathname}${location.search}` !== targetUrl) {
+        navigate(targetUrl);
+      }
       if (window.innerWidth < 768) setIsRosterOpen(false);
       setScrollToSection({ tier, sectionId });
-      setTimeout(() => setScrollToSection(null), 400);
+      setTimeout(() => setScrollToSection(null), 500);
     },
     [
-      setActiveChannel,
+      location.pathname,
+      location.search,
+      navigate,
       setActiveTierFilter,
       setIsRosterOpen,
       setGlobalSearchQuery,
@@ -614,10 +633,16 @@ export default function App() {
       )}
 
       <div
-        className="flex h-dvh overflow-hidden relative bg-background text-foreground"
+        className="flex flex-col h-dvh overflow-hidden relative bg-background text-foreground"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
+        <div className="relative z-[95] shrink-0">
+          <SecurityBanner />
+          <SyncBanner />
+        </div>
+
+        <div className="flex-1 min-h-0 flex overflow-hidden relative">
         <GlobalToastContainer isAnalyzerOpen={isAnalyzerOpen} />
         <GlobalTooltip />
         <WelcomeModal />
@@ -626,6 +651,7 @@ export default function App() {
         <ExternalLinkModal />
         <AdComposerModal />
         <AdInteractionModal />
+        <VaultTradeFinderModal />
         <KeyboardShortcutsModal />
         <LoginRecommendationModal
           isOpen={Boolean(
@@ -648,14 +674,14 @@ export default function App() {
         <Suspense fallback={null}>
           {isRosterOpen && (
             <div
-              className="md:hidden fixed inset-0 bg-black/65 backdrop-blur-[1px] z-[85]"
+              className="md:hidden absolute inset-0 bg-black/65 z-[85]"
               onClick={() => setIsRosterOpen(false)}
               aria-hidden="true"
             />
           )}
 
           <div
-            className={`fixed md:relative top-0 bottom-0 left-0 flex-shrink-0 overflow-hidden transition-[width,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl md:shadow-none bg-sidebar ${
+            className={`absolute md:relative top-0 bottom-0 left-0 flex-shrink-0 overflow-hidden transition-[width,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl md:shadow-none bg-sidebar ${
               isRosterOpen
                 ? "w-[85vw] max-w-[264px] md:w-[236px] translate-x-0 border-r border-border"
                 : "w-0 -translate-x-full md:translate-x-0"
@@ -666,6 +692,7 @@ export default function App() {
                 activeChannel={activeChannel}
                 setActiveChannel={handleChannelChange}
                 onThreadClick={handleThreadClick}
+                onClose={() => setIsRosterOpen(false)}
                 guideState={guideState}
               />
             </div>
@@ -675,8 +702,6 @@ export default function App() {
             className={`flex-1 flex flex-col min-w-0 bg-canvas-dots md:pb-0 pb-[84px] z-10 ${mainContentZ}`}
           >
             <div className={`relative ${calcHeaderZ}`}>
-              <SecurityBanner />
-              <SyncBanner />
               <TopBar
                 calcHeaderZ={calcHeaderZ}
                 isRosterOpen={isRosterOpen}
@@ -817,7 +842,7 @@ export default function App() {
 
           {isAnalyzerOpen && !isGuestStep4 && (
             <div
-              className="hidden md:block xl:hidden fixed inset-0 bg-black/50 z-40"
+              className="hidden md:block xl:hidden absolute inset-0 bg-black/50 z-40"
               onClick={() => setIsAnalyzerOpen(false)}
               aria-hidden="true"
             />
@@ -833,6 +858,7 @@ export default function App() {
             />
           </GranularErrorBoundary>
         </Suspense>
+        </div>
       </div>
     </>
   );

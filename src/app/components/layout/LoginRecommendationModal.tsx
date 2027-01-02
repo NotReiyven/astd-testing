@@ -94,12 +94,12 @@ export function LoginRecommendationModal({
       ? [
           "Sync owned units and net worth across devices",
           "Save wishlist entries and vault layout preferences",
-          "Keep academy checklist, loadouts, and journal backed up",
+          "Keep academy checklist, slang notes, and journal backed up",
         ]
       : [
           "Post live trade ads and manage active listings",
           "Reply in trade discussions and track offers",
-          "Sync your profile, wishlist, and saved loadouts",
+          "Sync your profile, wishlist, and trade journal",
         ];
 
   return (

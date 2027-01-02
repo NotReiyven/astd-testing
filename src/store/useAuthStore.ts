@@ -199,7 +199,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     authProfileErrorCooldownUntil = 0;
     const guestWorkspace = clearActiveWorkspaceUser();
     useTradeStore.getState().hydrateAccountData({
-      presets: guestWorkspace.presets,
       tradeJournal: guestWorkspace.trade_journal,
       journalPublic: guestWorkspace.journal_public,
     });
@@ -483,11 +482,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ profile: data as UserProfile });
       useProfileStore.getState().seedProfile(data);
 
-      // Hydrate per-account workspace (Academy checklist, loadouts, slang, journal)
+      // Hydrate per-account workspace (Academy checklist, slang, journal)
       void hydrateUserWorkspace(userId).then((workspace) => {
         if (get().profile?.id !== userId) return;
         useTradeStore.getState().hydrateAccountData({
-          presets: workspace.presets,
           tradeJournal: workspace.trade_journal,
           journalPublic: workspace.journal_public,
         });

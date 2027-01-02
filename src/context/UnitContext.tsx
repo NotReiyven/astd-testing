@@ -27,15 +27,7 @@ export interface ParsedCredits {
 
 export const DEFAULT_CREDITS: ParsedCredits = {
   foundedBy: ["EpicInfinity", "Soupermunki"],
-  valueListTeam: [
-    "Batata_Uy142",
-    "Gabe",
-    "Azking",
-    "Vex",
-    "iamtoostupid",
-    "bidniman",
-    "sr.jean32",
-  ],
+  valueListTeam: ["Batata_Uy142", "Vex", "iamtoostupid", "bidniman"],
   qualityAssurance: [
     "aezkmi.",
     "Dark",
@@ -93,6 +85,9 @@ export const DEFAULT_CREDITS: ParsedCredits = {
     "kushuonkush",
     "yourlocalsalt",
     "GoofyIsMad",
+    "Gabe",
+    "Azking",
+    "sr.jean32",
   ],
 };
 
@@ -119,7 +114,7 @@ export type UnitSyncContextType = {
 };
 
 const DEFAULT_LAST_UPDATED = new Date().toISOString();
-const SHEET_CACHE_KEY = "astd_cached_sheet_v1";
+const SHEET_CACHE_KEY = "astd_cached_sheet_v2";
 
 interface CachedSheetPayload {
   units: MasterUnit[];
@@ -138,7 +133,14 @@ function readCachedSheet(): CachedSheetPayload | undefined {
     const raw = window.localStorage.getItem(SHEET_CACHE_KEY);
     if (!raw) return undefined;
     const parsed = JSON.parse(raw) as CachedSheetPayload;
-    if (!parsed || !Array.isArray(parsed.units) || parsed.units.length === 0) {
+    if (
+      !parsed ||
+      !Array.isArray(parsed.units) ||
+      parsed.units.length === 0 ||
+      !Array.isArray(parsed.changelog) ||
+      !parsed.credits ||
+      !Array.isArray(parsed.credits.valueListTeam)
+    ) {
       return undefined;
     }
     return parsed;

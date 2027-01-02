@@ -10,9 +10,8 @@ const SHORTCUTS = [
   { keys: ["Ctrl", "J"], label: "Toggle Trade Analyzer dock" },
   { keys: ["/"], label: "Focus 'You Give' search in Analyzer" },
   { keys: ["\\"], label: "Focus 'You Get' search in Analyzer" },
-  { keys: ["Ctrl", "V"], label: "Paste Smart Trade text (outside inputs)" },
+  { keys: ["Ctrl", "V"], label: "Paste trade text (outside inputs)" },
   { keys: ["Ctrl", "Z"], label: "Undo last Analyzer clear" },
-  { keys: ["Ctrl", "S"], label: "Save current Trade Loadout" },
   { keys: ["?"], label: "Show this shortcuts menu" },
   { keys: ["Esc"], label: "Close modal or clear search" },
 ];

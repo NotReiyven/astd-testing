@@ -75,7 +75,7 @@ export function TutorialChannel({
                 key={id}
                 type="button"
                 onClick={() => handleTabClick(id)}
-                className={`relative p-skew overflow-hidden flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 border text-[11px] font-black italic uppercase tracking-wider whitespace-nowrap focus-visible:outline-none cursor-pointer transition-[transform,border-color,color,box-shadow] duration-150 ${
+                className={`relative shrink-0 p-skew overflow-hidden flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 border text-[11px] font-black italic uppercase tracking-wider whitespace-nowrap focus-visible:outline-none cursor-pointer transition-[transform,border-color,color,box-shadow] duration-150 ${
                   TAB_CHAOS[idx % TAB_CHAOS.length]
                 } ${
                   active

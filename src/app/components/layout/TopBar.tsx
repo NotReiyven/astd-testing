@@ -200,19 +200,24 @@ export function TopBar({
         }
       }
       if (e.key === "Escape" || e.key === "Esc") {
-        setGlobalSearchQuery("");
-        setMobileSearchOpen(false);
+        const isSearchFocused =
+          document.activeElement === desktopSearchRef.current ||
+          document.activeElement === mobileInputRef.current;
+        if (isSearchFocused || mobileSearchOpen) {
+          setGlobalSearchQuery("");
+          setMobileSearchOpen(false);
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+        }
         setIsProfileMenuOpen(false);
         setIsNotifMenuOpen(false);
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
       }
     };
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [setCommandPaletteOpen, setGlobalSearchQuery]);
+  }, [mobileSearchOpen, setCommandPaletteOpen, setGlobalSearchQuery]);
 
   useEffect(() => {
     if (mobileSearchOpen && mobileInputRef.current) {
@@ -558,7 +563,7 @@ export function TopBar({
                     ? "bg-foreground border-foreground p-hard-shadow-sm"
                     : "bg-card hover:bg-popover border-border-strong hover:border-foreground"
                 }`}
-                data-tooltip="Account & Presence"
+                data-tooltip="Account & Status"
                 data-tooltip-side="bottom"
               >
                 <div className="relative p-unskew">
@@ -900,7 +905,7 @@ export function TopBar({
                     </span>
                     <span className="inline-block mt-0.5 p-skew bg-foreground text-background px-1.5 py-[1px] font-mono text-[8.5px] font-black uppercase tracking-[0.16em]">
                       <span className="p-unskew block leading-none">
-                        Presence
+                        Status
                       </span>
                     </span>
                   </div>

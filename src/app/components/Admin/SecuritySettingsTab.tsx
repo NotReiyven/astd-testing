@@ -422,7 +422,7 @@ export const SecuritySettingsTab = () => {
 
     if (error || liveRow?.role?.toLowerCase() !== "master") {
       setClearanceStep("locked");
-      addToast("Master clearance required.", "error");
+      addToast("Master access required.", "error");
       return;
     }
 
@@ -598,7 +598,7 @@ export const SecuritySettingsTab = () => {
             <div className="flex items-center gap-2.5">
               <GiLockedFortress className="w-5 h-5 text-destructive" />
               <span className="text-[14px] text-foreground">
-                Security Clearance
+                Master Verification
               </span>
             </div>
             <span className="px-2 py-0.5 text-[10px] font-mono uppercase rounded bg-destructive/15 text-destructive border border-destructive/40">
@@ -633,7 +633,7 @@ export const SecuritySettingsTab = () => {
               className="w-full h-9 rounded-[5px] bg-primary hover:bg-primary/90 text-primary-foreground text-[12px] font-mono flex items-center justify-center gap-2 cursor-pointer"
             >
               <GiKey className="w-3.5 h-3.5" />
-              Verify Master Session
+              Verify Master Access
             </button>
           )}
 
@@ -725,7 +725,7 @@ export const SecuritySettingsTab = () => {
                   type="submit"
                   className="flex-1 h-8 rounded-[4px] bg-destructive hover:bg-destructive/90 text-white text-[11px] cursor-pointer transition-colors"
                 >
-                  Unlock Security
+                  Unlock Controls
                 </button>
               </div>
             </form>

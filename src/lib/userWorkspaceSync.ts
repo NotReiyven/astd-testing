@@ -1,10 +1,9 @@
 import { isSupabaseCircuitOpen, supabase } from "./supabase";
 import { logger } from "./logger";
-import type { TradeJournalEntry, TradePreset } from "../store/useTradeStore";
+import type { TradeJournalEntry } from "../store/useTradeStore";
 
 export interface UserWorkspacePayload {
   completed_guides: Record<string, boolean>;
-  presets: TradePreset[];
   slang_cache: Record<string, string>;
   trade_journal: TradeJournalEntry[];
   journal_public: boolean;
@@ -12,7 +11,6 @@ export interface UserWorkspacePayload {
 
 const KEY_PREFIX = {
   guides: "astd_completed_guides",
-  presets: "astd_presets",
   slang: "astd_slang_cache",
   journal: "astd_trade_journal",
   journalPublic: "astd_journal_public",
@@ -79,14 +77,10 @@ export function setActiveWorkspaceUserId(userId: string | null): void {
 export function readLocalWorkspace(userId: string | null): UserWorkspacePayload {
   const tradeFallbackRaw = readJson<{
     state?: {
-      presets?: TradePreset[];
       tradeJournal?: TradeJournalEntry[];
       journalPublic?: boolean;
     };
   } | null>("astd_trade_storage", null);
-  const guestPresets: TradePreset[] = Array.isArray(tradeFallbackRaw?.state?.presets)
-    ? tradeFallbackRaw.state.presets
-    : [];
   const guestJournal: TradeJournalEntry[] = Array.isArray(
     tradeFallbackRaw?.state?.tradeJournal
   )
@@ -97,7 +91,6 @@ export function readLocalWorkspace(userId: string | null): UserWorkspacePayload 
   if (!userId) {
     return {
       completed_guides: readJson<Record<string, boolean>>(KEY_PREFIX.guides, {}),
-      presets: guestPresets,
       slang_cache: readJson<Record<string, string>>(KEY_PREFIX.slang, {}),
       trade_journal: guestJournal,
       journal_public: guestJournalPublic,
@@ -109,7 +102,6 @@ export function readLocalWorkspace(userId: string | null): UserWorkspacePayload 
       scopedKey(KEY_PREFIX.guides, userId),
       {}
     ),
-    presets: readJson<TradePreset[]>(scopedKey(KEY_PREFIX.presets, userId), []),
     slang_cache: readJson<Record<string, string>>(
       scopedKey(KEY_PREFIX.slang, userId),
       {}
@@ -131,9 +123,6 @@ export function writeLocalWorkspace(
 ): void {
   if (patch.completed_guides !== undefined) {
     writeJson(scopedKey(KEY_PREFIX.guides, userId), patch.completed_guides);
-  }
-  if (patch.presets !== undefined) {
-    writeJson(scopedKey(KEY_PREFIX.presets, userId), patch.presets);
   }
   if (patch.slang_cache !== undefined) {
     writeJson(scopedKey(KEY_PREFIX.slang, userId), patch.slang_cache);
@@ -176,11 +165,6 @@ function mergeWorkspace(
     ...(local.slang_cache || {}),
   };
 
-  const mergedPresets = mergeById<TradePreset>(
-    Array.isArray(remote?.presets) ? remote!.presets! : [],
-    Array.isArray(local.presets) ? local.presets : []
-  );
-
   const mergedJournal = mergeById<TradeJournalEntry>(
     Array.isArray(remote?.trade_journal) ? remote!.trade_journal! : [],
     Array.isArray(local.trade_journal) ? local.trade_journal : []
@@ -196,7 +180,6 @@ function mergeWorkspace(
 
   return {
     completed_guides: mergedGuides,
-    presets: mergedPresets,
     slang_cache: mergedSlang,
     trade_journal: mergedJournal,
     journal_public: journalPublic,
@@ -296,7 +279,6 @@ export async function hydrateUserWorkspace(
 
     const hasScopedLocal =
       Object.keys(scopedLocal.completed_guides).length > 0 ||
-      scopedLocal.presets.length > 0 ||
       Object.keys(scopedLocal.slang_cache).length > 0 ||
       scopedLocal.trade_journal.length > 0;
 
@@ -317,7 +299,7 @@ export async function hydrateUserWorkspace(
         const { data, error } = await supabase
           .from("user_workspace_data")
           .select(
-            "completed_guides, presets, slang_cache, trade_journal, journal_public"
+            "completed_guides, slang_cache, trade_journal, journal_public"
           )
           .eq("user_id", userId)
           .maybeSingle();
@@ -372,7 +354,6 @@ export async function hydrateUserWorkspace(
       const needsPush =
         Object.keys(merged.completed_guides).length !==
           Object.keys(remote.completed_guides || {}).length ||
-        merged.presets.length !== (remote.presets?.length || 0) ||
         Object.keys(merged.slang_cache).length !==
           Object.keys(remote.slang_cache || {}).length ||
         merged.trade_journal.length !== (remote.trade_journal?.length || 0);

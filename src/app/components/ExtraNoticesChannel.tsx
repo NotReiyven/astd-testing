@@ -206,13 +206,6 @@ export function ExtraNoticesChannel() {
             />
 
             <div className="relative border-2 border-foreground bg-card p-4 overflow-hidden">
-              <span
-                aria-hidden="true"
-                className="p-ghost-num pointer-events-none select-none font-black italic text-[58px] leading-none absolute right-2 -top-2 opacity-60"
-              >
-                {String(counts.all).padStart(2, "0")}
-              </span>
-
               <div className="relative z-10 flex items-center gap-2.5 mb-4 pb-3 border-b-2 border-foreground">
                 <span className="p-skew w-8 h-8 bg-foreground text-background flex items-center justify-center shrink-0 p-hard-shadow-sm">
                   <Megaphone className="w-4 h-4 p-unskew" />
@@ -372,13 +365,6 @@ export function ExtraNoticesChannel() {
 
             <div className="relative border-2 border-foreground bg-card overflow-hidden">
               <div className="relative overflow-hidden px-4 sm:px-6 py-4 bg-background p-halftone border-b-2 border-foreground flex items-center justify-between gap-3">
-                <span
-                  aria-hidden="true"
-                  className="p-ghost-num pointer-events-none select-none font-black italic text-[72px] leading-none absolute right-14 -bottom-4 opacity-55 hidden sm:block"
-                >
-                  {String(processedNotices.length).padStart(2, "0")}
-                </span>
-
                 <div className="relative z-10 flex items-center gap-3 min-w-0">
                   <span className="p-skew w-9 h-9 bg-foreground text-background flex items-center justify-center shrink-0 p-hard-shadow-sm -rotate-[3deg]">
                     <Megaphone className="w-4 h-4 p-unskew" />
@@ -504,12 +490,12 @@ export function ExtraNoticesChannel() {
                   <p className="text-foreground text-lg font-black italic uppercase tracking-tight">
                     {notices.length === 0
                       ? "No Active Notices"
-                      : "No Matching Bulletins"}
+                      : "No Matching Notices"}
                   </p>
                   <p className="text-muted-foreground text-[13px] mt-1.5 max-w-sm">
                     {notices.length === 0
                       ? "Check back later for official market updates and trading rules."
-                      : "Try clearing your search terms or switching back to all bulletins."}
+                      : "Try clearing your search terms or switching back to all notices."}
                   </p>
                   {notices.length > 0 &&
                     (searchQuery || activeFilter !== "all") && (
@@ -536,7 +522,6 @@ export function ExtraNoticesChannel() {
                   const CategoryIcon = meta.icon;
                   const isPinned = Boolean(pinnedTitles[notice.title]);
                   const isCopied = copiedTitle === notice.title;
-                  const indexLabel = String(idx + 1).padStart(2, "0");
 
                   return (
                     <motion.article
@@ -567,14 +552,6 @@ export function ExtraNoticesChannel() {
                             : "border border-border-strong"
                         }`}
                       >
-                        {/* Ghost Index Watermark */}
-                        <span
-                          aria-hidden="true"
-                          className="p-ghost-num pointer-events-none select-none font-black italic text-[54px] leading-none absolute right-4 -bottom-2 opacity-35"
-                        >
-                          {indexLabel}
-                        </span>
-
                         <div className="relative z-10 p-4 md:p-5 flex flex-col gap-3">
                           <div className="flex items-start justify-between gap-3 border-b border-border-strong pb-3">
                             <div className="flex items-start gap-3 min-w-0">

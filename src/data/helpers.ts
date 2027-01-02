@@ -47,7 +47,7 @@ export function getRarityLabel(v: number) {
 const ASSET_CDN_BASE_URL =
   import.meta.env.VITE_ASSET_CDN_BASE_URL?.replace(/\/+$/, "");
 
-export const UNIT_ASSET_VERSION = "20261113b";
+export const UNIT_ASSET_VERSION = "20270102a";
 
 const missingLocalUnitSlugs = new Set<string>();
 

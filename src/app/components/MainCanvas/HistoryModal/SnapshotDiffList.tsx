@@ -1,3 +1,7 @@
+// ================================================
+// FILE: src/app/components/MainCanvas/HistoryModal/SnapshotDiffList.tsx
+// ================================================
+
 import { HistorySnapshot } from "../../../../hooks/useUnitHistory";
 import { GRID_STATUS_CFG } from "../../../../data";
 import {
@@ -11,17 +15,17 @@ export function SnapshotDiffList({
   curr,
   prev,
   changed,
-  compact = false,
 }: {
   curr: HistorySnapshot;
   prev: HistorySnapshot;
   changed: ChangedField[];
-  compact?: boolean;
 }) {
   const currNum = getSnapNumericValue(curr);
   const prevNum = getSnapNumericValue(prev);
   const valDelta =
-    currNum !== null && prevNum !== null && prevNum > 0 ? currNum - prevNum : null;
+    currNum !== null && prevNum !== null && prevNum > 0
+      ? currNum - prevNum
+      : null;
   const valPct =
     valDelta !== null && prevNum !== null && prevNum > 0
       ? (valDelta / prevNum) * 100
@@ -33,16 +37,10 @@ export function SnapshotDiffList({
   const prevCfg = GRID_STATUS_CFG[prev.status as keyof typeof GRID_STATUS_CFG];
 
   return (
-    <div
-      className={
-        compact
-          ? "flex flex-col gap-2"
-          : "flex flex-wrap items-center gap-x-5 gap-y-2"
-      }
-    >
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       {changed.includes("Value") && (
-        <div className="flex items-center justify-between sm:justify-start gap-2 text-[12px] whitespace-nowrap">
-          <span className="shrink-0 font-mono text-[9.5px] font-bold uppercase tracking-widest text-muted-foreground">
+        <div className="flex items-center gap-2 text-[12px] whitespace-nowrap">
+          <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Value
           </span>
           <div className="flex items-center gap-1.5 font-mono tabular-nums">
@@ -68,11 +66,11 @@ export function SnapshotDiffList({
       )}
 
       {changed.includes("Status") && (
-        <div className="flex items-center justify-between sm:justify-start gap-2 text-[12px] whitespace-nowrap">
-          <span className="shrink-0 font-mono text-[9.5px] font-bold uppercase tracking-widest text-muted-foreground">
+        <div className="flex items-center gap-2 text-[12px] whitespace-nowrap">
+          <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Status
           </span>
-          <div className="flex items-center gap-1.5 px-0.5">
+          <div className="flex items-center gap-1.5">
             <span
               className="game-skew game-sheen text-[10px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-[2px] border inline-flex items-center"
               style={{
@@ -105,14 +103,16 @@ export function SnapshotDiffList({
       )}
 
       {changed.includes("Rarity") && (
-        <div className="flex items-center justify-between sm:justify-start gap-2 text-[12px] whitespace-nowrap">
-          <span className="shrink-0 font-mono text-[9.5px] font-bold uppercase tracking-widest text-muted-foreground">
+        <div className="flex items-center gap-2 text-[12px] whitespace-nowrap">
+          <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Rarity
           </span>
           <div className="flex items-center gap-1.5 font-mono tabular-nums">
             <span className="text-muted-foreground">{prev.rarity ?? 0}</span>
             <span className="text-muted-foreground">→</span>
-            <span className="font-black text-foreground">{curr.rarity ?? 0}</span>
+            <span className="font-black text-foreground">
+              {curr.rarity ?? 0}
+            </span>
             {rarityDiff !== 0 && (
               <span
                 className={`text-[10.5px] font-black ${
@@ -128,8 +128,8 @@ export function SnapshotDiffList({
       )}
 
       {changed.includes("Liquidity") && (
-        <div className="flex items-center justify-between sm:justify-start gap-2 text-[12px] whitespace-nowrap">
-          <span className="shrink-0 font-mono text-[9.5px] font-bold uppercase tracking-widest text-muted-foreground">
+        <div className="flex items-center gap-2 text-[12px] whitespace-nowrap">
+          <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Liquidity
           </span>
           <div className="flex items-center gap-1.5 font-mono">
@@ -145,15 +145,13 @@ export function SnapshotDiffList({
       )}
 
       {changed.includes("Notice") && (
-        <div className="flex flex-col gap-1 text-[12px] w-full">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Notice
+        <div className="w-full text-[12px] border-l-2 border-foreground/30 pl-2.5 text-muted-foreground">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider mr-2">
+            Note:
           </span>
-          <div className="bg-popover/60 p-2.5 rounded-[2px] border border-border-strong">
-            <span className="text-foreground/90 italic leading-snug">
-              {curr.notice ? `"${curr.notice}"` : "Notice cleared"}
-            </span>
-          </div>
+          <span className="text-foreground/85 italic">
+            {curr.notice ? `"${curr.notice}"` : "Cleared"}
+          </span>
         </div>
       )}
     </div>

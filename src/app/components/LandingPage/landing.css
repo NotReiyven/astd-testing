@@ -1,6 +1,6 @@
 /* ========================================================
-   ASTD VALUE LIST | PERSONA EDITORIAL LANDING PAGE
-   Theme-aware monochrome tokens (--background, --card, --foreground)
+   ASTD VALUE LIST | LANDING PAGE
+   Clean monochrome theme-aware layout with restrained Persona geometry.
    ======================================================== */
 
 .landing-page {
@@ -22,166 +22,62 @@
 
 .landing-container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1180px;
   margin-inline: auto;
-  padding-inline: clamp(16px, 3.5vw, 36px);
+  padding-inline: clamp(16px, 3.5vw, 32px);
 }
 
-/* Angled Hero Horizon Backdrop */
-.landing-hero-horizon {
+/* Single subtle angled backdrop plane on the Hero right side */
+.landing-hero-stage {
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
 
-.landing-hero-horizon::before {
+.landing-hero-stage::after {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: -2;
-  background-image:
-    radial-gradient(ellipse 75% 55% at 72% 20%, var(--surface-spotlight), transparent 70%),
-    radial-gradient(var(--surface-dot) 1.2px, transparent 1.2px);
-  background-size: 100% 100%, 18px 18px;
-  pointer-events: none;
-}
-
-.landing-hero-horizon::after {
-  content: "";
-  position: absolute;
-  top: -12%;
-  right: -8%;
-  width: 54%;
-  height: 130%;
+  top: -8%;
+  right: -10%;
+  width: 50%;
+  height: 120%;
   z-index: -1;
-  background: color-mix(in srgb, var(--foreground) 3.5%, transparent);
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0 18px,
-    var(--surface-diag) 18px 20px
-  );
-  border-left: 2px solid color-mix(in srgb, var(--foreground) 14%, transparent);
-  transform: skewX(-12deg);
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  transform: skewX(-10deg);
   pointer-events: none;
 }
 
-/* Persona Tapered Command Blades (2-layer crisp border via clip-path) */
-.landing-blade-outer {
-  position: relative;
-  display: inline-flex;
-  padding: 2px;
-  background: var(--foreground);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-  transition:
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
-  filter: drop-shadow(4px 4px 0 color-mix(in srgb, var(--foreground) 22%, transparent));
-}
-
-.landing-blade-outer:hover {
-  transform: translate(3px, -2px);
-  filter: drop-shadow(6px 6px 0 color-mix(in srgb, var(--foreground) 28%, transparent));
-}
-
-.landing-blade-outer:active {
-  transform: translate(1px, 1px);
-  filter: drop-shadow(2px 2px 0 color-mix(in srgb, var(--foreground) 20%, transparent));
-}
-
-.landing-blade-inner {
+/* Crisp Persona angled CTA button (lightweight, zero filter drop-shadow lag) */
+.landing-cta {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: 100%;
-  clip-path: polygon(9px 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+  transform: skewX(-10deg);
   transition:
-    background-color 140ms ease,
-    color 140ms ease;
+    transform 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
-.landing-blade-outer--crimson {
-  background: #dc2626;
-  filter: drop-shadow(4px 4px 0 rgba(220, 38, 38, 0.28));
+.landing-cta > span {
+  transform: skewX(10deg);
 }
 
-.landing-blade-outer--crimson:hover {
-  filter: drop-shadow(6px 6px 0 rgba(220, 38, 38, 0.38));
+.landing-cta:hover {
+  transform: skewX(-10deg) translate(-2px, -2px);
 }
 
-/* Persona Diagonal Section Rule */
-.landing-slash-rule {
-  position: relative;
-  height: 14px;
-  width: 100%;
-  border-top: 1px solid var(--border-strong);
-  border-bottom: 1px solid var(--border);
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0 12px,
-    color-mix(in srgb, var(--foreground) 7%, transparent) 12px 14px
-  );
+.landing-cta:active {
+  transform: skewX(-10deg) translate(1px, 1px);
 }
 
-/* Angled Offset Backing Frame (true cutout shadow card) */
-.landing-cutout-wrap {
-  position: relative;
-  isolation: isolate;
-}
-
-.landing-cutout-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  transform: translate(8px, 8px);
-  border: 1px solid var(--border-strong);
-  background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
-  background-image: repeating-linear-gradient(
-    -52deg,
-    transparent 0 14px,
-    var(--surface-diag) 14px 16px
-  );
-  pointer-events: none;
-}
-
-/* Subtle static halftone loading block (no pulse, no shimmer) */
+/* Subtle static loading block */
 .landing-static-bar {
   background-color: var(--card-elevated);
-  background-image: radial-gradient(var(--surface-dot) 1.25px, transparent 1.25px);
-  background-size: 8px 8px;
   border: 1px solid var(--border);
-}
-
-/* Tool Command Blade (Section 02 selector: 2-layer crisp chevron border) */
-.landing-tool-blade-outer {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 2px;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
-  transition:
-    transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 150ms ease,
-    filter 170ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.landing-tool-blade-inner {
-  position: relative;
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%);
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-
-/* Diagonal Cut-in Banner */
-.landing-cutin-banner {
-  position: relative;
-  overflow: hidden;
-  border-top: 2px solid var(--foreground);
-  border-bottom: 2px solid var(--foreground);
 }
 
 @keyframes landing-spin {
@@ -194,21 +90,9 @@
   animation: landing-spin 0.8s linear infinite;
 }
 
-/* Hide redundant angled stripe plane on narrow mobile so content stays crisp */
 @media (max-width: 900px) {
-  .landing-hero-horizon::after {
-    width: 100%;
-    height: 44%;
-    top: auto;
-    bottom: 0;
-    right: 0;
-    border-left: 0;
-    border-top: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
-    transform: none;
-  }
-
-  .landing-cutout-backdrop {
-    transform: translate(5px, 5px);
+  .landing-hero-stage::after {
+    display: none;
   }
 }
 
@@ -217,10 +101,7 @@
     scroll-behavior: auto;
   }
 
-  .landing-blade-outer,
-  .landing-blade-inner,
-  .landing-tool-blade-outer,
-  .landing-tool-blade-inner,
+  .landing-cta,
   .landing-spin {
     transition: none !important;
     animation: none !important;

@@ -146,7 +146,7 @@ export function DictionaryTab() {
             </span>
           </div>
           <p className="text-muted-foreground text-[13px] italic font-medium leading-relaxed">
-            &ldquo;The Smart Parser uses this dictionary to recognize your
+            &ldquo;Paste Trade uses this dictionary to recognize your
             custom unit nicknames when you paste Discord trades. Saved
             abbreviations sync to your account when signed in, or stay in your
             browser as a guest.&rdquo;
@@ -164,11 +164,8 @@ export function DictionaryTab() {
               Add New Slang
             </h3>
           </div>
-          <span
-            aria-hidden="true"
-            className="hidden sm:block absolute right-4 -bottom-4 text-[60px] font-black italic leading-none p-ghost-num opacity-45"
-          >
-            {String(savedEntries.length).padStart(2, "0")}
+          <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground tabular-nums">
+            {savedEntries.length} saved
           </span>
         </div>
 

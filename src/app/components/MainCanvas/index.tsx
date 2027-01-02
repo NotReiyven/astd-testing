@@ -395,8 +395,9 @@ export const MainCanvas = memo(function MainCanvas({
 
   useEffect(() => {
     if (!scrollToSection || flattenedItems.length === 0) return;
+    if (activeTierFilter !== scrollToSection.tier) return;
 
-    setTimeout(() => {
+    const timer = window.setTimeout(() => {
       const targetId = scrollToSection.sectionId
         ? `sub-${scrollToSection.tier}-${scrollToSection.sectionId}`
         : `banner-${scrollToSection.tier}`;
@@ -416,7 +417,9 @@ export const MainCanvas = memo(function MainCanvas({
         });
       }
     }, 50);
-  }, [scrollToSection, flattenedItems, virtualizer]);
+
+    return () => window.clearTimeout(timer);
+  }, [scrollToSection, activeTierFilter, flattenedItems, virtualizer]);
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-canvas-dots relative z-10">

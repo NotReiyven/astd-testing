@@ -17,6 +17,45 @@ function localApiDevPlugin(): Plugin {
     name: "local-api-dev-server",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
+        const reqPath = req.url?.split("?")[0];
+        if (reqPath === "/api/syncSheet" && req.method === "GET") {
+          try {
+            const headers = new Headers();
+            for (const [k, v] of Object.entries(req.headers)) {
+              if (v) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
+            }
+
+            const origin = `http://${req.headers.host || "localhost:5173"}`;
+            const webRequest = new Request(`${origin}${req.url}`, {
+              method: "GET",
+              headers,
+            });
+
+            const mod = await server.ssrLoadModule("/api/syncSheet.ts");
+            const webResponse = await mod.GET(webRequest);
+
+            res.statusCode = webResponse.status;
+            webResponse.headers.forEach((val: string, key: string) => {
+              res.setHeader(key, val);
+            });
+            const text = await webResponse.text();
+            res.end(text);
+          } catch (err: unknown) {
+            console.error("[localApiDevPlugin] /api/syncSheet error:", err);
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json");
+            res.end(
+              JSON.stringify({
+                error:
+                  err instanceof Error
+                    ? err.message
+                    : "Internal Dev Server Error",
+              })
+            );
+          }
+          return;
+        }
+
         if (req.url === "/api/deleteAccount" && req.method === "POST") {
           try {
             const chunks: any[] = [];

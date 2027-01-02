@@ -188,7 +188,7 @@ import {
 } from "./InventoryChannel/inventoryUtils";
 import { TradingCardSlot } from "./InventoryChannel/TradingCardSlot";
 import { ValueBreakdownModal } from "./InventoryChannel/ValueBreakdownModal";
-import { VaultTradeFinderModal } from "./InventoryChannel/VaultTradeFinderModal";
+import { useTradeFinderStore } from "../../store/useTradeFinderStore";
 import { useInventoryManager } from "../../hooks/useInventoryManager";
 import { useTradeStore } from "../../store/useTradeStore";
 import { useInventoryStore } from "../../store/useInventoryStore";
@@ -212,8 +212,13 @@ export function InventoryChannel() {
   const prefersReduced = usePrefersReducedMotion();
   const { units: ALL_UNITS, isLoading: isUnitsLoading } = useUnits();
   const isInventoryLoading = useInventoryStore((s) => s.isLoading);
+  const viewedVaultItems = useInventoryStore((s) => s.viewedItems);
   const fetchInventory = useInventoryStore((s) => s.fetchInventory);
   const fetchWishlist = useInventoryStore((s) => s.fetchWishlist);
+  const openSelfVaultFinder = useTradeFinderStore((s) => s.openSelfVaultFinder);
+  const openOtherVaultFinder = useTradeFinderStore(
+    (s) => s.openOtherVaultFinder
+  );
   const session = useAuthStore((s) => s.session);
   const isAuthLoading = useAuthStore((s) => s.isLoading);
   const loginWithDiscord = useAuthStore((s) => s.loginWithDiscord);
@@ -282,8 +287,6 @@ export function InventoryChannel() {
   const [omniboxIndex, setOmniboxIndex] = useState(-1);
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [breakdownModalOpen, setBreakdownModalOpen] = useState(false);
-  const [tradeFinderOpen, setTradeFinderOpen] = useState(false);
-  const [tradeFinderSeedIds, setTradeFinderSeedIds] = useState<string[]>([]);
   const [crownTab, setCrownTab] = useState<"top" | "movers">("top");
 
   const vaultInsights = useMemo(() => {
@@ -621,15 +624,45 @@ export function InventoryChannel() {
               type="button"
               onClick={() => {
                 triggerHaptic("medium");
-                setTradeFinderSeedIds(Array.from(selectedUnits));
-                setTradeFinderOpen(true);
+                const seeded = displayInventory
+                  .filter((i) => selectedUnits.has(i.id))
+                  .map((i) => i.unit_id);
+                openSelfVaultFinder(seeded);
               }}
               className="p-skew p-hard-press p-hard-shadow-sm flex items-center justify-center px-3 h-[30px] text-[10.5px] font-black italic uppercase tracking-wider shrink-0 focus-visible:outline-none border bg-foreground text-background border-foreground cursor-pointer"
-              title="Find realistic upgrades, swaps, and splits using your Vault units"
+              title="Put Vault units on the Trade Block and cycle through real trade offers"
             >
               <span className="p-unskew flex items-center gap-1.5">
                 <GiUpgrade className="w-3.5 h-3.5" />
                 <span className="leading-none">Trade Finder</span>
+              </span>
+            </button>
+          )}
+
+          {isReadOnly && vaultView !== "wishlist" && viewingUserId && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("medium");
+                openOtherVaultFinder({
+                  targetUser: {
+                    id: viewingUserId,
+                    username:
+                      viewingUsername ||
+                      viewedProfileData?.username ||
+                      "Trader",
+                    avatarUrl: viewedProfileData?.avatar_url,
+                    discordId: viewedProfileData?.discord_id,
+                  },
+                  otherVaultItems: viewedVaultItems,
+                });
+              }}
+              className="p-skew p-hard-press p-hard-shadow-sm flex items-center justify-center px-3 h-[30px] text-[10.5px] font-black italic uppercase tracking-wider shrink-0 focus-visible:outline-none border bg-foreground text-background border-foreground cursor-pointer"
+              title="Pick units from this Vault and build counter-offers using your own inventory"
+            >
+              <span className="p-unskew flex items-center gap-1.5">
+                <GiUpgrade className="w-3.5 h-3.5" />
+                <span className="leading-none">Make Offer</span>
               </span>
             </button>
           )}
@@ -1287,9 +1320,6 @@ export function InventoryChannel() {
                         <div className="p-halftone pointer-events-none absolute top-0 left-0 right-0 h-24 opacity-80" />
                         <BrandLogo className="pointer-events-none absolute -right-8 -bottom-10 w-[180px] h-[180px] text-foreground/[0.04] -rotate-[12deg]" />
                         <div className="relative z-10 flex items-center gap-2 mb-3">
-                          <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
-                            01
-                          </span>
                           <h3 className="text-[11px] font-black italic uppercase tracking-[0.16em] text-muted-foreground">
                             {isReadOnly && viewingUsername
                               ? `${viewingUsername}'s Goal`
@@ -1330,9 +1360,6 @@ export function InventoryChannel() {
                       />
                       <div className="relative bg-card border border-border-strong p-cut-sm p-4 sm:p-5 flex flex-col overflow-hidden flex-1">
                         <div className="flex items-center gap-2 mb-3 border-b border-border-strong pb-2">
-                          <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5">
-                            02
-                          </span>
                           <span className="text-[11px] font-black italic uppercase tracking-[0.16em] text-muted-foreground">
                             Top Targets
                           </span>
@@ -1420,12 +1447,6 @@ export function InventoryChannel() {
                           {/* Subtle halftone + BrandLogo watermark behind hero */}
                           <div className="p-halftone pointer-events-none absolute top-0 left-0 right-0 h-28 opacity-85" />
                           <BrandLogo className="pointer-events-none absolute -right-10 -bottom-12 w-[210px] h-[210px] text-foreground/[0.04] -rotate-[12deg] z-0" />
-                          <span
-                            aria-hidden="true"
-                            className="p-ghost-num hidden sm:block absolute right-4 top-10 text-[76px] font-black italic leading-none tracking-tighter opacity-40"
-                          >
-                            01
-                          </span>
 
                           {/* Hero Net Worth Row */}
                           <div className="relative z-10 flex items-start justify-between gap-3 flex-wrap">
@@ -1921,7 +1942,7 @@ export function InventoryChannel() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-10">
-                  {TIER_ORDER.map((tier, tierIdx) => {
+                  {TIER_ORDER.map((tier) => {
                     const tierItems = tierGroupedUnits[tier] || [];
                     if (tierItems.length === 0) return null;
                     const isCollapsed = collapsedTiers[tier];
@@ -1943,11 +1964,8 @@ export function InventoryChannel() {
                     return (
                       <div key={tier} className="flex flex-col relative">
                         {/* Sticky Editorial Tier Header */}
-                        <div className="sticky top-0 z-20 bg-background pt-3.5 pb-2.5 -mx-3 px-3 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 border-b border-border-strong p-halftone">
+                        <div className="sticky top-0 z-20 bg-background pt-3.5 pb-2.5 -mx-3 px-3 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 border-b-2 border-foreground/20 p-halftone">
                           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-                            <span className="p-ghost-num text-[24px] font-black italic leading-none -mb-0.5 select-none">
-                              {String(tierIdx + 1).padStart(2, "0")}
-                            </span>
                             <span
                               className="p-skew px-3 py-1 text-[12px] sm:text-[13px] font-black italic uppercase tracking-wider leading-none shrink-0 border p-hard-shadow-sm md:-rotate-[0.7deg]"
                               style={{
@@ -2062,6 +2080,17 @@ export function InventoryChannel() {
             setIsSelectMode(false);
             setSelectedUnits(new Set());
           }}
+          onTradeFinder={
+            !isReadOnly && vaultView !== "wishlist"
+              ? () => {
+                  triggerHaptic("medium");
+                  const seeded = displayInventory
+                    .filter((i) => selectedUnits.has(i.id))
+                    .map((i) => i.unit_id);
+                  openSelfVaultFinder(seeded);
+                }
+              : undefined
+          }
           onPostAsAd={handlePostAsAd}
           onSendToGive={() => handleSendToAnalyzer("give")}
           onSendToGet={() => handleSendToAnalyzer("get")}
@@ -2080,7 +2109,7 @@ export function InventoryChannel() {
             className="fixed inset-0 z-[100000] flex items-center justify-center p-4"
           >
             <div
-              className="absolute inset-0 bg-black/82 backdrop-blur-[2px] p-slash-bg"
+              className="absolute inset-0 bg-black/82 p-slash-bg"
               onClick={() => setImportMenuOpen(false)}
             />
             <motion.div
@@ -2136,8 +2165,8 @@ export function InventoryChannel() {
 
                 <div className="p-5 flex flex-col gap-4">
                   <p className="text-[13px] text-muted-foreground leading-relaxed">
-                    Paste your inventory text below. The parser detects unit
-                    names and quantities (e.g.{" "}
+                    Paste your unit list below. We&apos;ll automatically match
+                    unit names and amounts (e.g.{" "}
                     <strong className="text-foreground">
                       "3x Koku Drip, 1 Death"
                     </strong>
@@ -2169,7 +2198,7 @@ export function InventoryChannel() {
                   <div className="min-h-[60px] bg-background p-halftone rounded-[2px] p-3 border border-border-strong flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-mono font-black text-muted-foreground uppercase tracking-[0.16em]">
-                        ◆ Parsed Output
+                        ◆ Detected Units
                       </span>
                       <span className="p-skew px-2 py-0.5 bg-foreground text-background text-[10px] font-mono font-black tabular-nums">
                         <span className="p-unskew block leading-none">
@@ -2192,7 +2221,7 @@ export function InventoryChannel() {
                       </div>
                     ) : (
                       <span className="text-[11px] font-mono text-muted-foreground italic mt-1">
-                        Waiting for valid input...
+                        Paste or type units above to preview...
                       </span>
                     )}
                   </div>
@@ -2261,7 +2290,7 @@ export function InventoryChannel() {
               className="fixed inset-0 z-[100000] flex flex-col justify-end md:justify-center md:items-center p-0 md:p-5"
             >
               <div
-                className="absolute inset-0 bg-black/84 backdrop-blur-[2px] p-slash-bg"
+                className="absolute inset-0 bg-black/84 p-slash-bg"
                 onClick={() => setInspectTarget(null)}
               />
               <motion.div
@@ -2309,9 +2338,6 @@ export function InventoryChannel() {
                       className="absolute inset-0 overflow-hidden pointer-events-none"
                     >
                       <BrandLogo className="absolute right-10 -top-8 w-36 h-36 text-foreground/[0.045] -rotate-[12deg]" />
-                      <span className="p-ghost-num hidden sm:block absolute right-28 -bottom-5 text-[62px] font-black italic leading-none">
-                        {inspectTier}
-                      </span>
                     </div>
 
                     <div className="relative z-10 flex flex-col min-w-0 gap-1">
@@ -2533,17 +2559,49 @@ export function InventoryChannel() {
                             triggerHaptic("medium");
                             const targetId = inspectTarget.master.id;
                             setInspectTarget(null);
-                            setTradeFinderSeedIds([targetId]);
-                            setTradeFinderOpen(true);
+                            openSelfVaultFinder([targetId]);
                           }}
                           className="p-skew p-hard-press w-full flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-foreground bg-background hover:bg-foreground hover:text-background border border-border-strong hover:border-foreground focus-visible:outline-none cursor-pointer"
                         >
                           <span className="p-unskew flex items-center gap-1.5">
-                            <GiUpgrade className="w-3.5 h-3.5" /> Find Upgrades &
-                            Splits
+                            <GiUpgrade className="w-3.5 h-3.5" /> Open In Trade
+                            Finder
                           </span>
                         </button>
                       )}
+
+                      {isReadOnly &&
+                        vaultView !== "wishlist" &&
+                        !inspectTarget.item.is_pinned &&
+                        viewingUserId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("medium");
+                              const targetId = inspectTarget.master.id;
+                              setInspectTarget(null);
+                              openOtherVaultFinder({
+                                targetUser: {
+                                  id: viewingUserId,
+                                  username:
+                                    viewingUsername ||
+                                    viewedProfileData?.username ||
+                                    "Trader",
+                                  avatarUrl: viewedProfileData?.avatar_url,
+                                  discordId: viewedProfileData?.discord_id,
+                                },
+                                otherVaultItems: viewedVaultItems,
+                                seedUnitIds: [targetId],
+                              });
+                            }}
+                            className="p-skew p-hard-press p-hard-shadow-sm w-full flex items-center justify-center py-2 text-[11px] font-black italic uppercase tracking-wider text-background bg-foreground border border-foreground focus-visible:outline-none cursor-pointer"
+                          >
+                            <span className="p-unskew flex items-center gap-1.5">
+                              <GiUpgrade className="w-3.5 h-3.5" /> Make Offer
+                              From My Vault
+                            </span>
+                          </button>
+                        )}
 
                       <button
                         type="button"
@@ -2674,14 +2732,6 @@ export function InventoryChannel() {
         onInspectItem={(item) =>
           setInspectTarget({ item, master: item.master })
         }
-      />
-
-      <VaultTradeFinderModal
-        isOpen={tradeFinderOpen}
-        onClose={() => setTradeFinderOpen(false)}
-        vaultItems={displayInventory}
-        allUnits={ALL_UNITS}
-        seedUnitIds={tradeFinderSeedIds}
       />
     </div>
   );

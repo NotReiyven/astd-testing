@@ -436,16 +436,6 @@ export function NotificationsChannel() {
           <div className="relative border-2 border-foreground bg-card overflow-hidden">
             {/* Top Editorial Banner */}
             <div className="relative overflow-hidden px-4 sm:px-6 py-4 sm:py-5 bg-background p-halftone border-b-2 border-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <span
-                aria-hidden="true"
-                className="p-ghost-num pointer-events-none select-none font-black italic text-[76px] sm:text-[96px] leading-none absolute right-4 -bottom-4 opacity-70"
-              >
-                {String(unreadCount > 0 ? unreadCount : notifications.length).padStart(
-                  2,
-                  "0"
-                )}
-              </span>
-
               <div className="relative z-10 flex items-center gap-3.5 min-w-0">
                 <span className="p-skew w-10 h-10 bg-foreground text-background border-2 border-foreground flex items-center justify-center shrink-0 p-hard-shadow-sm -rotate-[3deg]">
                   <GiRingingBell className="w-5 h-5 p-unskew" />
@@ -453,7 +443,7 @@ export function NotificationsChannel() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                      LIVE ALERTS
+                      INBOX
                     </span>
                     {unreadCount > 0 && (
                       <span className="p-skew px-2 py-0.5 bg-[#dc2626] text-white text-[9.5px] font-mono font-black uppercase tracking-wider tabular-nums shrink-0">
@@ -587,8 +577,8 @@ export function NotificationsChannel() {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Filter alerts..."
-                      aria-label="Filter notifications"
+                      placeholder="Search notifications..."
+                      aria-label="Search notifications"
                       className="w-full bg-transparent px-2 py-1.5 text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
                     />
                     {searchQuery && (
@@ -617,7 +607,7 @@ export function NotificationsChannel() {
                     }`}
                   >
                     <span className="p-unskew block">
-                      {groupSimilar ? "Grouped" : "Raw Feed"}
+                      {groupSimilar ? "Grouped" : "Ungrouped"}
                     </span>
                   </button>
                 </div>
@@ -750,8 +740,6 @@ export function NotificationsChannel() {
                     } commented on your listing`
                   : notification.title || "System alert";
 
-                const indexLabel = String(idx + 1).padStart(2, "0");
-
                 return (
                   <motion.div
                     key={group.key}
@@ -775,14 +763,6 @@ export function NotificationsChannel() {
                         : "border border-border-strong bg-card/80"
                     }`}
                   >
-                    {/* Subtle Ghost Index Number */}
-                    <span
-                      aria-hidden="true"
-                      className="p-ghost-num pointer-events-none select-none font-black italic text-[46px] leading-none absolute right-20 -bottom-2 opacity-40 hidden sm:block"
-                    >
-                      {indexLabel}
-                    </span>
-
                     <div
                       className="relative z-10 flex-1 flex items-start gap-3.5 min-w-0 w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground"
                       role="button"

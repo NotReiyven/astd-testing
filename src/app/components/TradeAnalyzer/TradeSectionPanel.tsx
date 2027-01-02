@@ -269,7 +269,8 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
     dropZoneClasses += "bg-background border-2 border-dashed";
     dropZoneStyle.borderColor = accentColorHex;
   } else if (items.length === 0) {
-    dropZoneClasses += "bg-background/70 p-halftone border border-dashed border-border-strong";
+    dropZoneClasses +=
+      "bg-background/70 p-halftone border border-dashed border-foreground/25";
   } else {
     dropZoneClasses += "bg-transparent border border-transparent";
   }
@@ -326,11 +327,11 @@ export const TradeSectionPanel = memo(function TradeSectionPanel({
 
       <div className="relative mb-[var(--gap-sm)] w-full min-w-0">
         <div
-          className="flex items-center gap-2 px-3 h-[var(--ui-height-input)] rounded-[2px] bg-input transition-[border-color,box-shadow] duration-150 w-full min-w-0 focus-within:shadow-[3px_3px_0_color-mix(in_srgb,var(--foreground)_16%,transparent)]"
+          className="flex items-center gap-2 px-3 h-[var(--ui-height-input)] rounded-[2px] bg-input transition-[border-color,box-shadow] duration-150 w-full min-w-0"
           style={{
             border: open
-              ? `1px solid var(--foreground)`
-              : "1px solid var(--border-strong)",
+              ? "1.5px solid var(--foreground)"
+              : "1.5px solid color-mix(in srgb, var(--foreground) 22%, transparent)",
           }}
         >
           <GiMagnifyingGlass className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />

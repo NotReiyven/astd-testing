@@ -53,8 +53,6 @@ export function useGlobalEvents({
         setCompletedGuides((p) => ({ ...p, hasGiveGet: true }));
       if (e.type === "academy-pinned")
         setCompletedGuides((p) => ({ ...p, hasPinned: true }));
-      if (e.type === "academy-saved-preset")
-        setCompletedGuides((p) => ({ ...p, hasPresets: true }));
       if (e.type === "academy-vault")
         setCompletedGuides((p) => ({ ...p, hasVault: true }));
       if (e.type === "academy-wishlist")
@@ -133,7 +131,6 @@ export function useGlobalEvents({
       "academy-posted-ad",
       "academy-give-get",
       "academy-pinned",
-      "academy-saved-preset",
       "academy-vault",
       "academy-wishlist",
       "academy-trade-logged",

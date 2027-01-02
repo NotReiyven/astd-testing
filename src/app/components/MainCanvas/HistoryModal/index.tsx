@@ -2,15 +2,8 @@
 // FILE: src/app/components/MainCanvas/HistoryModal/index.tsx
 // ================================================
 
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useMemo,
-  useCallback,
-} from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { GiCheckMark } from "react-icons/gi";
 import { usePrefersReducedMotion } from "../../../../lib/motionTokens";
 import { useHistoryModalStore } from "../../../../store/useHistoryModalStore";
 import {
@@ -33,10 +26,7 @@ import {
   handleImageError,
 } from "../../../../data";
 import { getAvatarStyle, getInitials } from "../../TradeAnalyzer/summaryUtils";
-import {
-  triggerHaptic,
-  copyTextWithFallback,
-} from "../../../../data/helpers";
+import { triggerHaptic } from "../../../../data/helpers";
 import { AsyncButton } from "../../ui/AsyncButton";
 
 import {
@@ -62,13 +52,6 @@ import { AuditTimeline } from "./AuditTimeline";
 
 type TimelineFilter = "All" | ChangedField;
 
-interface LastVisitDiff {
-  value: { old: unknown; new: unknown } | null;
-  status: { old: string; new: string } | null;
-  rarity: { old: number; new: number } | null;
-  timestamp?: number | null;
-}
-
 const METRIC_CONFIGS: Record<
   Metric,
   { label: string; color: string; gradientId: string; unitLabel: string }
@@ -92,53 +75,6 @@ const METRIC_CONFIGS: Record<
     unitLabel: "Liquidity",
   },
 };
-
-function computeBaseline7d(
-  history: HistorySnapshot[],
-  currentValue: number | null
-): number | null {
-  if (currentValue === null) return null;
-  const cutoff = Date.now() - 7 * 86_400_000;
-  let best: { value: number; distance: number } | null = null;
-  for (const snap of history) {
-    const num = getSnapNumericValue(snap);
-    if (num === null) continue;
-    const ts = new Date(snap.recorded_at).getTime();
-    if (Number.isNaN(ts)) continue;
-    
-    // Only consider snapshots within the last 7 days. If the history is older
-    // than 7 days, return null to hide the baseline and prevent Y-axis glitches.
-    if (ts < cutoff) continue;
-
-    const distance = Math.abs(ts - cutoff);
-    if (!best || distance < best.distance) {
-      best = { value: num, distance };
-    }
-  }
-  return best ? best.value : null;
-}
-
-function computeMeanStd(history: HistorySnapshot[]): {
-  mean: number | null;
-  std: number | null;
-} {
-  const cutoff = Date.now() - 30 * 86_400_000;
-  const values: number[] = [];
-  for (const snap of history) {
-    const num = getSnapNumericValue(snap);
-    if (num === null) continue;
-    const ts = new Date(snap.recorded_at).getTime();
-    if (Number.isNaN(ts) || ts < cutoff) continue;
-    values.push(num);
-  }
-  if (values.length < 2) return { mean: null, std: null };
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance =
-    values.reduce((acc, v) => acc + (v - mean) * (v - mean), 0) /
-    values.length;
-  const std = Math.sqrt(variance);
-  return { mean, std };
-}
 
 export function HistoryModal() {
   const reducedMotion = usePrefersReducedMotion();
@@ -164,28 +100,15 @@ export function HistoryModal() {
   const showChartSkeleton = useShowDelay(loading);
   const { units } = useUnits();
 
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [RechartsLib, setRechartsLib] = useState<typeof import("recharts") | null>(null);
+  const [RechartsLib, setRechartsLib] = useState<
+    typeof import("recharts") | null
+  >(null);
   const [chartReady, setChartReady] = useState(false);
   const [rangeFilter, setRangeFilter] = useState<RangeKey>("ALL");
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>("All");
   const [selectedSnapId, setSelectedSnapId] = useState<string | null>(null);
-  const [expandedEventIds, setExpandedEventIds] = useState<
-    Record<string, boolean>
-  >({});
-  const [isCompareOpen, setIsCompareOpen] = useState(false);
-  const [compareMode, setCompareMode] = useState<"previous" | "baseline">(
-    "previous"
-  );
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
-    "idle"
-  );
   const [isVaultPending, setIsVaultPending] = useState(false);
   const [isWishlistPending, setIsWishlistPending] = useState(false);
-  const [diffSinceLastVisit, setDiffSinceLastVisit] =
-    useState<LastVisitDiff | null>(null);
-  const [alertValue, setAlertValue] = useState("");
-  const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [isImageLightboxOpen, setIsImageLightboxOpen] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -205,14 +128,10 @@ export function HistoryModal() {
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    setIsScrolled(false);
     setRangeFilter("ALL");
     setTimelineFilter("All");
     setSelectedSnapId(null);
-    setExpandedEventIds({});
-    setIsCompareOpen(false);
     setIsImageLightboxOpen(false);
-    setCopyState("idle");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
 
     const timer = window.setTimeout(() => {
@@ -242,47 +161,6 @@ export function HistoryModal() {
         );
     }
   }, [isOpen, RechartsLib]);
-
-  useEffect(() => {
-    if (!isOpen || !currentUnit) return;
-
-    const storageKey = `astd_last_viewed_${currentUnit.id}`;
-    try {
-      const rawLast = localStorage.getItem(storageKey);
-      if (rawLast) {
-        const last = JSON.parse(rawLast);
-        setDiffSinceLastVisit({
-          value:
-            currentUnit.value !== last.value
-              ? { old: last.value, new: currentUnit.value }
-              : null,
-          status:
-            currentUnit.status !== last.status && currentUnit.status
-              ? { old: String(last.status ?? "stable"), new: currentUnit.status }
-              : null,
-          rarity:
-            currentUnit.rarity !== last.rarity
-              ? { old: last.rarity, new: currentUnit.rarity }
-              : null,
-          timestamp:
-            typeof last.timestamp === "number" ? last.timestamp : null,
-        });
-      } else {
-        setDiffSinceLastVisit(null);
-      }
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          value: currentUnit.value,
-          status: currentUnit.status,
-          rarity: currentUnit.rarity,
-          timestamp: Date.now(),
-        })
-      );
-    } catch (err) {
-      console.warn("Failed to read/write last viewed state", err);
-    }
-  }, [isOpen, currentUnit]);
 
   const handleModalClose = useCallback(() => {
     triggerHaptic("light");
@@ -376,8 +254,7 @@ export function HistoryModal() {
         id: "live-now",
         unit_id: currentUnit.id,
         recorded_at: new Date().toISOString(),
-        value:
-          typeof currentUnit.value === "number" ? currentUnit.value : null,
+        value: typeof currentUnit.value === "number" ? currentUnit.value : null,
         value_type:
           typeof currentUnit.value === "number"
             ? "number"
@@ -394,10 +271,8 @@ export function HistoryModal() {
       };
       if (!latestDbSnap) {
         list.push(liveSnap);
-      } else {
-        if (getChangedFields(liveSnap, latestDbSnap).length > 0) {
-          list.push(liveSnap);
-        }
+      } else if (getChangedFields(liveSnap, latestDbSnap).length > 0) {
+        list.push(liveSnap);
       }
     }
     return list;
@@ -428,8 +303,9 @@ export function HistoryModal() {
   }, [displayHistory]);
 
   const filteredHistory = useMemo<HistorySnapshot[]>(() => {
-    if (rangeFilter === "ALL" || displayHistory.length <= 1)
+    if (rangeFilter === "ALL" || displayHistory.length <= 1) {
       return displayHistory;
+    }
     const cutoff = Date.now() - RANGE_DAYS[rangeFilter] * 86_400_000;
     const firstIdx = displayHistory.findIndex(
       (s) => new Date(s.recorded_at).getTime() >= cutoff
@@ -483,16 +359,6 @@ export function HistoryModal() {
     if (timelineFilter === "All") return timeline;
     return timeline.filter((t) => t.changed.includes(timelineFilter));
   }, [timeline, timelineFilter]);
-
-  const groupedTimeline = useMemo(() => {
-    const groups: Record<string, TimelineEvent[]> = {};
-    filteredTimeline.forEach((t) => {
-      const dateKey = formatShortDate(t.snap.recorded_at);
-      if (!groups[dateKey]) groups[dateKey] = [];
-      groups[dateKey].push(t);
-    });
-    return Object.entries(groups);
-  }, [filteredTimeline]);
 
   const chartData = useMemo<ChartPoint[]>(() => {
     return filteredHistory.map((snap, idx) => {
@@ -597,41 +463,14 @@ export function HistoryModal() {
     return {
       latestSnap,
       firstSnap,
-      firstNumericSnap,
       valueDelta,
       valuePct,
-      baselineDate: firstNumericSnap
-        ? formatShortDate(firstNumericSnap.recorded_at)
-        : null,
       rarityDelta:
         filteredHistory.length > 1 ? rarityEnd - rarityStart : null,
       maxVal: numericVals.length > 0 ? Math.max(...numericVals) : 0,
       minVal: numericVals.length > 0 ? Math.min(...numericVals) : 0,
     };
   }, [filteredHistory, plottableChartData, currentUnit]);
-
-  const baseline7dValue = useMemo(() => {
-    if (!currentUnit) return null;
-    const currentNum =
-      typeof currentUnit.value === "number" ? currentUnit.value : null;
-    return computeBaseline7d(displayHistory, currentNum);
-  }, [currentUnit, displayHistory]);
-
-  // FIX: computeMeanStd returns { mean, std }. Alias on destructure.
-  const { mean: mean30d, std: std30d } = useMemo(
-    () => computeMeanStd(displayHistory),
-    [displayHistory]
-  );
-
-  const sparklineValues = useMemo(
-    () => plottableChartData.map((d) => d.value as number),
-    [plottableChartData]
-  );
-
-  const sparklineBand = useMemo<[number, number] | null>(() => {
-    if (mean30d === null || std30d === null) return null;
-    return [mean30d - std30d, mean30d + std30d];
-  }, [mean30d, std30d]);
 
   const selectedPoint = useMemo(
     () =>
@@ -654,48 +493,6 @@ export function HistoryModal() {
     },
     []
   );
-
-  const handleStepSnapshot = useCallback(
-    (dir: -1 | 1) => {
-      if (chartData.length === 0) return;
-      triggerHaptic("light");
-      if (!selectedSnapId) {
-        const startIdx = dir === -1 ? chartData.length - 1 : 0;
-        setSelectedSnapId(chartData[startIdx].snapId);
-        return;
-      }
-      const currIdx = chartData.findIndex(
-        (d) => d.snapId === selectedSnapId
-      );
-      if (currIdx === -1) {
-        setSelectedSnapId(chartData[chartData.length - 1].snapId);
-        return;
-      }
-      const nextIdx = Math.max(
-        0,
-        Math.min(chartData.length - 1, currIdx + dir)
-      );
-      setSelectedSnapId(chartData[nextIdx].snapId);
-    },
-    [chartData, selectedSnapId]
-  );
-
-  const handleChartKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (chartData.length === 0) return;
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      handleStepSnapshot(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      handleStepSnapshot(1);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      setSelectedSnapId(chartData[0].snapId);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      setSelectedSnapId(chartData[chartData.length - 1].snapId);
-    }
-  };
 
   if (!isOpen || !unitId || !currentUnit) return null;
 
@@ -729,36 +526,7 @@ export function HistoryModal() {
     isOwnerChoiceSnap(s)
   ).length;
 
-  const activeShiftEvent: TimelineEvent | null = selectedPoint
-    ? selectedPoint.prevSnap && selectedPoint.changedFields.length > 0
-      ? {
-          id: selectedPoint.snapId,
-          snap: selectedPoint.fullSnap,
-          prev: selectedPoint.prevSnap,
-          dateFormatted: selectedPoint.fullDate,
-          relativeTime: selectedPoint.relativeTime,
-          changed: selectedPoint.changedFields,
-        }
-      : null
-    : timeline[0] ?? null;
-
-  const compareTargetCurr =
-    selectedPoint?.fullSnap ??
-    latestSnap ??
-    displayHistory[displayHistory.length - 1];
-  const compareTargetPrev =
-    compareMode === "baseline"
-      ? rangeSummary.firstSnap ?? null
-      : (compareTargetCurr
-          ? predecessorMap.get(compareTargetCurr.id)
-          : null) ??
-        timeline[0]?.prev ??
-        null;
-
-  const hasUnitContext = Boolean(
-    currentUnit.notice ||
-      (currentUnit.secondaryTags && currentUnit.secondaryTags.length > 0)
-  );
+  const latestChangeEvent = timeline[0] ?? null;
 
   const handleAddToVault = async () => {
     triggerHaptic("medium");
@@ -808,85 +576,23 @@ export function HistoryModal() {
       await toggleWishlist(profile.id, currentUnit.id);
       addToast(
         wasWishlisted
-          ? `Removed ${currentUnit.name} from Target Wishlist.`
-          : `Added ${currentUnit.name} to Target Wishlist.`,
+          ? `Removed ${currentUnit.name} from Wishlist.`
+          : `Added ${currentUnit.name} to Wishlist.`,
         "success",
         { dedupeKey: `history-wishlist-${currentUnit.id}` }
       );
     } catch (err) {
-      logger.error("ASTD-INV-013", `Failed to toggle wishlist`, {
+      logger.error("ASTD-INV-013", "Failed to toggle wishlist", {
         scope: "HistoryModal",
         action: "handleToggleWishlist",
         error: err,
       });
-      addToast(`Could not update Wishlist.`, "error", {
+      addToast("Could not update Wishlist.", "error", {
         action: { label: "Retry", onClick: () => void handleToggleWishlist() },
       });
     } finally {
       setIsWishlistPending(false);
     }
-  };
-
-  const handleShareUnitLink = async () => {
-    triggerHaptic("light");
-    const link = `${window.location.origin}/unit/${currentUnit.id}`;
-    const ok = await copyTextWithFallback(link);
-    if (ok) {
-      setShareLinkCopied(true);
-      addToast(`Copied ${currentUnit.name} link to clipboard.`, "success", {
-        dedupeKey: `copy-unit-link-${currentUnit.id}`,
-      });
-      setTimeout(() => setShareLinkCopied(false), 2000);
-    } else {
-      addToast("Could not copy link to clipboard.", "error");
-    }
-  };
-
-  const handleCopySummary = async () => {
-    const lines: string[] = [
-      `${currentUnit.name} (${
-        currentUnit.subtitle || "Official Unit"
-      }) - Tier ${tierKey}`,
-      `Value: ${currentValFormatted}${
-        rangeSummary.valuePct !== null
-          ? ` (${rangeSummary.valuePct >= 0 ? "+" : ""}${rangeSummary.valuePct.toFixed(1)}% vs ${rangeSummary.baselineDate})`
-          : ""
-      }`,
-      `Status: ${statusCfg.label} | Rarity: ${currentRarityVal}/20 | Liquidity: ${currentLiqVal}`,
-    ];
-    if (timeline.length > 0) {
-      const recent = timeline.slice(0, 3).map((ev) => {
-        const parts: string[] = [];
-        if (ev.changed.includes("Value"))
-          parts.push(
-            `Value ${formatSnapValue(ev.prev)} -> ${formatSnapValue(ev.snap)}`
-          );
-        if (ev.changed.includes("Status"))
-          parts.push(`Status ${ev.prev.status} -> ${ev.snap.status}`);
-        if (ev.changed.includes("Rarity"))
-          parts.push(`Rarity ${ev.prev.rarity} -> ${ev.snap.rarity}`);
-        if (ev.changed.includes("Liquidity"))
-          parts.push(
-            `Liq ${formatLiquidityLabel(
-              ev.prev.liquidity
-            )} -> ${formatLiquidityLabel(ev.snap.liquidity)}`
-          );
-        return `- ${formatShortDate(ev.snap.recorded_at)}: ${parts.join(", ")}`;
-      });
-      lines.push("Recent Shifts:", ...recent);
-    } else {
-      lines.push(`Snapshots Recorded: ${displayHistory.length}`);
-    }
-    const ok = await copyTextWithFallback(lines.join("\n"));
-    if (ok) {
-      triggerHaptic("success");
-      setCopyState("copied");
-      addToast("Copied market summary to clipboard.", "success");
-    } else {
-      setCopyState("error");
-      addToast("Could not copy market summary.", "error");
-    }
-    setTimeout(() => setCopyState("idle"), 2200);
   };
 
   return (
@@ -902,151 +608,90 @@ export function HistoryModal() {
           className="fixed inset-0 z-[1000000] flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/80 select-none font-sans"
           role="dialog"
           aria-modal="true"
-          aria-label={`${currentUnit.name} market history`}
+          aria-label={`${currentUnit.name} history`}
           aria-labelledby="history-modal-title"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleModalClose();
           }}
         >
-          {/* Subtle ASTD Star watermark behind modal */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none select-none fixed -right-24 -bottom-24 opacity-[0.045] -rotate-12 text-white"
-          >
-            <BrandLogo className="w-[460px] h-[460px] sm:w-[620px] sm:h-[620px]" />
-          </div>
-
           <motion.div
-            initial={
-              reducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 10 }
-            }
-            animate={
-              reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }
-            }
-            exit={
-              reducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 8 }
-            }
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
             transition={{
-              duration: reducedMotion ? 0.01 : 0.15,
+              duration: reducedMotion ? 0.01 : 0.14,
               ease: [0.16, 1, 0.3, 1],
             }}
             style={{ willChange: "transform, opacity" }}
-            className="relative w-full h-full sm:h-auto sm:max-w-[1160px] sm:max-h-[92dvh] flex flex-col"
+            className="relative w-full h-full sm:h-auto sm:max-w-[1040px] sm:max-h-[90dvh] flex flex-col"
           >
-            {/* Hard cutout offset backing frame matching AdComposerModal */}
+            {/* Outer Persona offset frame */}
             <div
               aria-hidden="true"
-              className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[8px] translate-y-[8px] bg-foreground/15 border border-foreground/25 p-slash-bg p-panel"
+              className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[6px] translate-y-[6px] bg-foreground/15 border border-foreground/30 p-panel"
             />
 
-            {/* Main Clipped Dossier Slab */}
-            <div className="relative bg-card border-0 sm:border border-border-strong rounded-none sm:p-panel w-full h-full sm:h-auto sm:max-h-[92dvh] flex flex-col overflow-hidden">
+            {/* Modal Container */}
+            <div className="relative bg-card border-0 sm:border-2 sm:border-foreground/30 rounded-none sm:p-panel w-full h-full sm:h-auto sm:max-h-[90dvh] flex flex-col overflow-hidden">
               <div
                 aria-hidden="true"
                 className="h-[2px] w-full bg-foreground shrink-0"
               />
 
-              {/* Persona Editorial Hero Header */}
-              <header
-                className={`relative px-4 sm:px-6 py-4 sm:py-5 shrink-0 z-[100] overflow-hidden bg-background p-halftone border-b border-border-strong transition-shadow ${
-                  isScrolled ? "shadow-lg" : ""
-                }`}
-              >
-                {/* Clean angled stage framing just the portrait column (no mid-word cut) */}
+              {/* Clean Header */}
+              <header className="relative px-4 sm:px-6 py-4 shrink-0 overflow-hidden bg-background border-b-2 border-foreground/25">
                 <div
                   aria-hidden="true"
-                  className="hidden sm:block pointer-events-none absolute inset-y-0 left-0 w-[132px] -skew-x-12 -translate-x-5 bg-card border-r border-border-strong/80"
-                />
-
-                {/* Oversized ASTD star logo watermark guiding eye across header */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none select-none hidden sm:block absolute -right-10 -top-14 opacity-[0.065] -rotate-12 text-foreground"
+                  className="pointer-events-none select-none hidden sm:block absolute -right-10 -top-14 opacity-[0.045] -rotate-12 text-foreground"
                 >
-                  <BrandLogo className="w-64 h-64" />
+                  <BrandLogo className="w-56 h-56" />
                 </div>
-
-                {/* Giant ghost tier letter watermark */}
-                <span
-                  aria-hidden="true"
-                  className="hidden md:block pointer-events-none absolute right-28 -bottom-7 text-[118px] font-black italic leading-none p-ghost-num opacity-30"
-                >
-                  {tierKey}
-                </span>
 
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
-                    <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
-                      {/* Oversized Cutout Unit Portrait Frame */}
-                      <div className="relative shrink-0 sm:-rotate-[2.5deg] p-zine-hover">
+                    <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                      {/* Portrait */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setIsImageLightboxOpen(true);
+                        }}
+                        title="View full image"
+                        aria-label={`View full image for ${currentUnit.name}`}
+                        className="group relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border-2 border-foreground/30 w-14 h-14 sm:w-[70px] sm:h-[70px] p-cut-sm shrink-0 cursor-pointer transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                      >
                         <div
-                          aria-hidden="true"
-                          className="hidden sm:block pointer-events-none absolute inset-0 translate-x-[5px] translate-y-[5px] bg-foreground/20 border border-foreground/30 p-cut-sm"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic("light");
-                            setIsImageLightboxOpen(true);
-                          }}
-                          title="Inspect full unit image"
-                          aria-label={`Inspect full image for ${currentUnit.name}`}
-                          className="group relative overflow-hidden bg-[#0b0c0e] flex items-center justify-center border border-border-strong w-16 h-16 sm:w-[82px] sm:h-[82px] p-cut-sm shrink-0 cursor-pointer transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                          className="absolute inset-0 flex items-center justify-center text-white font-black text-lg z-0"
+                          style={getAvatarStyle(currentUnit.name)}
                         >
-                          <div
-                            className="absolute inset-0 flex items-center justify-center text-white font-black text-xl z-0"
-                            style={getAvatarStyle(currentUnit.name)}
-                          >
-                            {getInitials(currentUnit.name)}
-                          </div>
-                          {proxyUrl && (
-                            <img
-                              src={proxyUrl}
-                              alt={currentUnit.name}
-                              className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-200 group-hover:scale-110"
-                              style={{ objectPosition: "center 15%" }}
-                              onError={(e) =>
-                                handleImageError(e, currentUnit.id)
-                              }
-                            />
-                          )}
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors z-20 flex items-center justify-center">
-                            <svg
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"
-                            >
-                              <path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5" />
-                            </svg>
-                          </div>
-                        </button>
-                      </div>
+                          {getInitials(currentUnit.name)}
+                        </div>
+                        {proxyUrl && (
+                          <img
+                            src={proxyUrl}
+                            alt={currentUnit.name}
+                            className="absolute inset-0 w-full h-full object-cover z-10 transition-transform duration-200 group-hover:scale-110"
+                            style={{ objectPosition: "center 15%" }}
+                            onError={(e) => handleImageError(e, currentUnit.id)}
+                          />
+                        )}
+                      </button>
 
-                      {/* Headline Stack */}
+                      {/* Name + Tier + Status */}
                       <div className="flex flex-col min-w-0 gap-1">
-                        <div className="flex items-center gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex-wrap">
-                          <span className="w-1.5 h-1.5 rotate-45 bg-foreground shrink-0" />
-                          <span>Archive</span>
-                          <span className="opacity-45">/</span>
+                        <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground flex-wrap">
                           <span className="text-foreground font-black">
                             Tier {tierKey}
                           </span>
                           {currentUnit.obtainability && (
                             <>
-                              <span className="opacity-45">/</span>
+                              <span className="opacity-45">·</span>
                               <span
                                 data-tooltip={
                                   currentUnit.obtainability === "UNOB"
-                                    ? "Unobtainable (UNOB): No longer earnable in-game. Trading only."
-                                    : "Obtainable (OBT): Can still be earned or pulled in-game."
+                                    ? "Unobtainable (UNOB): Trading only."
+                                    : "Obtainable (OBT): Can still be earned in-game."
                                 }
                                 data-tooltip-side="bottom"
                                 className="cursor-help underline decoration-dotted underline-offset-2"
@@ -1060,7 +705,7 @@ export function HistoryModal() {
                         <div className="flex items-center gap-2.5 flex-wrap">
                           <h2
                             id="history-modal-title"
-                            className="text-foreground text-[22px] sm:text-[30px] font-black italic uppercase tracking-tight truncate leading-[0.98]"
+                            className="text-foreground text-[20px] sm:text-[26px] font-black italic uppercase tracking-tight truncate leading-none"
                           >
                             {currentUnit.name}
                           </h2>
@@ -1074,7 +719,8 @@ export function HistoryModal() {
                                 backgroundColor: statusCfg.bg,
                                 color: "#ffffff",
                                 borderColor: statusCfg.border,
-                                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 8px color-mix(in srgb, ${statusCfg.bg} 35%, transparent)`,
+                                boxShadow:
+                                  "inset 0 1px 0 rgba(255,255,255,0.25)",
                               }}
                             >
                               <span className="game-unskew leading-none game-text-outline">
@@ -1084,18 +730,20 @@ export function HistoryModal() {
                           )}
                         </div>
 
-                        <span className="text-[12px] sm:text-[13px] font-medium text-muted-foreground truncate">
-                          {currentUnit.subtitle || "Official Unit"}
-                        </span>
+                        {currentUnit.subtitle && (
+                          <span className="text-[12px] font-medium text-muted-foreground truncate">
+                            {currentUnit.subtitle}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    {/* Mobile Crimson Diamond Close */}
+                    {/* Mobile Close */}
                     <button
                       type="button"
                       onClick={handleModalClose}
                       aria-label="Close"
-                      className="sm:hidden game-diamond w-8 h-8 mt-1 mr-1 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 flex items-center justify-center drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] cursor-pointer transition-[transform,background-color] active:scale-95 shrink-0"
+                      className="sm:hidden game-diamond w-8 h-8 mt-1 mr-1 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 flex items-center justify-center cursor-pointer transition-[transform,background-color] active:scale-95 shrink-0"
                     >
                       <svg
                         viewBox="0 0 16 16"
@@ -1111,9 +759,9 @@ export function HistoryModal() {
                     </button>
                   </div>
 
-                  {/* Monochrome Command Action Strip */}
+                  {/* Essential Actions Only */}
                   <div
-                    className="flex items-center gap-2 sm:gap-2.5 flex-wrap shrink-0 px-0.5 sm:pr-1"
+                    className="flex items-center gap-2 flex-wrap shrink-0"
                     aria-live="polite"
                   >
                     <AsyncButton
@@ -1122,12 +770,7 @@ export function HistoryModal() {
                       preserveTransform
                       onClick={handleAddToVault}
                       isLoading={isVaultPending}
-                      className="p-skew p-hard-press px-3.5 py-2 border border-foreground bg-foreground text-background hover:opacity-90 text-[10.5px] font-black font-mono uppercase tracking-wider tabular-nums p-hard-shadow-sm cursor-pointer"
-                      title={
-                        profile
-                          ? "Add 1 copy to your Vault"
-                          : "Sign in with Discord to save to your Vault"
-                      }
+                      className="p-skew p-hard-press px-3.5 py-2 border border-foreground bg-foreground text-background hover:opacity-90 text-[10.5px] font-black font-mono uppercase tracking-wider tabular-nums cursor-pointer"
                     >
                       <span className="p-unskew flex items-center gap-1.5 leading-none">
                         {vaultQty > 0 && (
@@ -1148,15 +791,8 @@ export function HistoryModal() {
                       className={`p-skew p-hard-press px-3.5 py-2 border text-[10.5px] font-black font-mono uppercase tracking-wider cursor-pointer ${
                         isWishlisted
                           ? "border-foreground bg-popover text-foreground"
-                          : "border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground"
+                          : "border-foreground/25 bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground"
                       }`}
-                      title={
-                        profile
-                          ? isWishlisted
-                            ? "Remove from Target Wishlist"
-                            : "Add to Target Wishlist"
-                          : "Sign in with Discord to manage your Wishlist"
-                      }
                     >
                       <span className="p-unskew flex items-center gap-1.5 leading-none">
                         <svg
@@ -1187,74 +823,10 @@ export function HistoryModal() {
                           })
                         );
                       }}
-                      className="p-skew p-hard-press px-3 py-2 border border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
-                      title={`Find trade ads for ${currentUnit.name}`}
+                      className="p-skew p-hard-press px-3 py-2 border border-foreground/25 bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
                     >
-                      <span className="p-unskew flex items-center gap-1.5 leading-none">
-                        <span>Find Ads</span>
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleShareUnitLink}
-                      className="p-skew p-hard-press px-3 py-2 border border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
-                      title="Copy shareable link"
-                    >
-                      <span className="p-unskew flex items-center gap-1.5 leading-none">
-                        {shareLinkCopied ? (
-                          <>
-                            <GiCheckMark className="w-3 h-3 text-emerald-500" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <svg
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              className="w-3.5 h-3.5 shrink-0"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M6.5 9.5a3.5 3.5 0 0 0 4.95 0l2-2a3.5 3.5 0 0 0-4.95-4.95l-1 1" />
-                              <path d="M9.5 6.5a3.5 3.5 0 0 0-4.95 0l-2 2a3.5 3.5 0 0 0 4.95 4.95l1-1" />
-                            </svg>
-                            <span className="hidden lg:inline">Share</span>
-                          </>
-                        )}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleCopySummary}
-                      className="p-skew p-hard-press px-3 py-2 border border-border-strong bg-card hover:bg-foreground hover:text-background hover:border-foreground text-foreground text-[10.5px] font-black uppercase tracking-wider cursor-pointer flex items-center"
-                      title="Copy market summary"
-                    >
-                      <span className="p-unskew flex items-center gap-1.5 leading-none">
-                        {copyState === "copied" ? (
-                          <span className="text-emerald-500">Copied</span>
-                        ) : copyState === "error" ? (
-                          <span className="text-red-400">Failed</span>
-                        ) : (
-                          <>
-                            <svg
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              className="w-3.5 h-3.5 shrink-0"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <rect x="5" y="5" width="8" height="8" rx="1" />
-                              <path d="M3 11V3.5C3 2.95 3.45 2.5 4 2.5H11" />
-                            </svg>
-                            <span className="hidden lg:inline">Summary</span>
-                          </>
-                        )}
+                      <span className="p-unskew block leading-none">
+                        Find Ads
                       </span>
                     </button>
 
@@ -1263,7 +835,7 @@ export function HistoryModal() {
                       type="button"
                       onClick={handleModalClose}
                       aria-label="Close"
-                      className="hidden sm:inline-flex items-center justify-center w-8 h-8 ml-2 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 active:scale-95 transition-[transform,background-color] shrink-0 cursor-pointer game-diamond drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)]"
+                      className="hidden sm:inline-flex items-center justify-center w-8 h-8 ml-2 bg-[#b91c1c] hover:bg-[#dc2626] text-white border border-[#f87171]/60 active:scale-95 transition-[transform,background-color] shrink-0 cursor-pointer game-diamond"
                     >
                       <svg
                         viewBox="0 0 16 16"
@@ -1281,117 +853,64 @@ export function HistoryModal() {
                 </div>
               </header>
 
-              {/* Asymmetric Body: Command Rail (34%) + Data Stage (66%) */}
+              {/* Main 2-Column Body with Clear Separation */}
               <div
                 ref={scrollRef}
-                onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 10)}
-                className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar bg-card w-full max-w-full"
+                className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar bg-card w-full"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
-                <div className="flex flex-col lg:grid lg:grid-cols-[34%_66%] w-full min-w-0">
+                <div className="flex flex-col lg:grid lg:grid-cols-[280px_1fr] w-full min-w-0 min-h-full">
                   <MarketStatsPanel
                     activeMetric={activeMetric}
                     setActiveMetric={setActiveMetric}
                     currentUnit={currentUnit}
-                    latestSnap={latestSnap}
                     currentValFormatted={currentValFormatted}
                     currentRarityVal={currentRarityVal}
                     currentLiqVal={currentLiqVal}
                     rangeSummary={rangeSummary}
-                    rangeFilter={rangeFilter}
-                    diffSinceLastVisit={diffSinceLastVisit}
-                    profile={profile}
-                    currentUnitId={currentUnit.id}
-                    alertValue={alertValue}
-                    setAlertValue={setAlertValue}
-                    activeShiftEvent={activeShiftEvent}
-                    selectedPoint={selectedPoint}
-                    displayHistoryLength={displayHistory.length}
-                    isCompareOpen={isCompareOpen}
-                    setIsCompareOpen={setIsCompareOpen}
-                    compareMode={compareMode}
-                    setCompareMode={setCompareMode}
-                    compareTargetCurr={compareTargetCurr}
-                    compareTargetPrev={compareTargetPrev}
-                    onResetSelection={() => setSelectedSnapId(null)}
-                    hasUnitContext={hasUnitContext}
-                    sparklineValues={sparklineValues}
-                    sparklineBaseline={baseline7dValue}
-                    sparklineBand={sparklineBand}
+                    latestChangeEvent={latestChangeEvent}
                   />
 
-                  <div className="p-4 sm:p-6 flex flex-col gap-6 min-w-0 bg-card">
-                    <HistoricalChart
-                      activeMetric={activeMetric}
-                      setActiveMetric={setActiveMetric}
-                      currentConfig={currentConfig}
-                      filteredHistory={filteredHistory}
-                      chartData={chartData}
-                      plottableChartData={plottableChartData}
-                      rangeSummary={rangeSummary}
-                      ocSnapshotCount={ocSnapshotCount}
-                      rangeFilter={rangeFilter}
-                      setRangeFilter={setRangeFilter}
-                      displayHistoryLength={displayHistory.length}
-                      rangeCounts={rangeCounts}
-                      selectedSnapId={selectedSnapId}
-                      setSelectedSnapId={setSelectedSnapId}
-                      selectedPoint={selectedPoint}
-                      handleSelectSnapshot={handleSelectSnapshot}
-                      RechartsLib={chartReady ? RechartsLib : null}
-                      showChartSkeleton={showChartSkeleton}
-                      error={error}
-                      handleChartKeyDown={handleChartKeyDown}
-                      handleStepSnapshot={handleStepSnapshot}
-                      baseline7dValue={baseline7dValue}
-                      mean30d={mean30d}
-                      std30d={std30d}
-                    />
+                  <div className="flex flex-col min-w-0 bg-card divide-y-2 divide-foreground/20">
+                    <div className="p-4 sm:p-6">
+                      <HistoricalChart
+                        activeMetric={activeMetric}
+                        setActiveMetric={setActiveMetric}
+                        currentConfig={currentConfig}
+                        filteredHistory={filteredHistory}
+                        chartData={chartData}
+                        plottableChartData={plottableChartData}
+                        rangeSummary={rangeSummary}
+                        ocSnapshotCount={ocSnapshotCount}
+                        rangeFilter={rangeFilter}
+                        setRangeFilter={setRangeFilter}
+                        displayHistoryLength={displayHistory.length}
+                        rangeCounts={rangeCounts}
+                        selectedSnapId={selectedSnapId}
+                        setSelectedSnapId={setSelectedSnapId}
+                        selectedPoint={selectedPoint}
+                        handleSelectSnapshot={handleSelectSnapshot}
+                        RechartsLib={chartReady ? RechartsLib : null}
+                        showChartSkeleton={showChartSkeleton}
+                        error={error}
+                      />
+                    </div>
 
-                    <AuditTimeline
-                      filteredTimeline={filteredTimeline}
-                      groupedTimeline={groupedTimeline}
-                      timelineFilter={timelineFilter}
-                      setTimelineFilter={setTimelineFilter}
-                      fieldFilterCounts={fieldFilterCounts}
-                      totalTimelineCount={timeline.length}
-                      rangeFilter={rangeFilter}
-                      selectedSnapId={selectedSnapId}
-                      handleSelectSnapshot={handleSelectSnapshot}
-                      expandedEventIds={expandedEventIds}
-                      setExpandedEventIds={setExpandedEventIds}
-                      timelineRefs={timelineRefs}
-                      unitName={currentUnit.name}
-                    />
+                    <div className="p-4 sm:p-6">
+                      <AuditTimeline
+                        filteredTimeline={filteredTimeline}
+                        timelineFilter={timelineFilter}
+                        setTimelineFilter={setTimelineFilter}
+                        fieldFilterCounts={fieldFilterCounts}
+                        totalTimelineCount={timeline.length}
+                        rangeFilter={rangeFilter}
+                        selectedSnapId={selectedSnapId}
+                        handleSelectSnapshot={handleSelectSnapshot}
+                        timelineRefs={timelineRefs}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              {/* Minimal Atlus-Style Keycap Footer */}
-              <div className="hidden sm:flex items-center justify-between gap-4 px-5 py-2.5 bg-background border-t border-border-strong font-mono text-[9.5px] uppercase tracking-widest text-muted-foreground shrink-0">
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1.5">
-                    <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
-                      ESC
-                    </kbd>
-                    Close
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
-                      ← →
-                    </kbd>
-                    Step Snapshots
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <kbd className="px-1.5 py-0.5 bg-card border border-border-strong text-foreground font-black">
-                      CLICK
-                    </kbd>
-                    Inspect Point
-                  </span>
-                </div>
-                <span className="font-bold text-foreground/75 tabular-nums">
-                  {displayHistory.length} records saved
-                </span>
               </div>
             </div>
           </motion.div>

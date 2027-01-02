@@ -7,13 +7,6 @@ import { persist } from "zustand/middleware";
 import { TradeCard } from "../types";
 import { scheduleWorkspaceSync } from "../lib/userWorkspaceSync";
 
-export interface TradePreset {
-  id: string;
-  name: string;
-  give: TradeCard[];
-  get: TradeCard[];
-}
-
 export interface AnalyzerSettings {
   showSummaryMetrics: boolean;
   showStFlip: boolean;
@@ -61,7 +54,6 @@ interface TradeState {
   pinnedIds: string[];
   isComposerOpen: boolean;
   composerMode: "standard" | "lf_offers" | "inventory";
-  presets: TradePreset[];
   analyzerSettings: AnalyzerSettings;
   
   tradeJournal: TradeJournalEntry[];
@@ -82,19 +74,12 @@ interface TradeState {
   updateAnalyzerSettings: (patch: Partial<AnalyzerSettings>) => void;
   reorderCards: (col: "give" | "get", newCards: TradeCard[]) => void;
 
-  savePreset: (name: string) => void;
-  renamePreset: (id: string, name: string) => void;
-  deletePreset: (id: string) => void;
-  restorePreset: (preset: TradePreset, index: number) => void;
-  loadPreset: (id: string) => void;
-
   logTrade: (valueDiff: number) => string;
   updateJournalEntry: (id: string, updates: Partial<TradeJournalEntry>) => void;
   updateJournalOutcome: (id: string, outcome: TradeJournalEntry["outcome"]) => void;
   deleteJournalEntry: (id: string) => void;
   toggleJournalPrivacy: () => void;
   hydrateAccountData: (data: {
-    presets: TradePreset[];
     tradeJournal: TradeJournalEntry[];
     journalPublic: boolean;
   }) => void;
@@ -108,7 +93,6 @@ export const useTradeStore = create<TradeState>()(
       pinnedIds: [],
       isComposerOpen: false,
       composerMode: "standard",
-      presets: [],
       analyzerSettings: DEFAULT_ANALYZER_SETTINGS,
       tradeJournal: [],
       journalPublic: false,
@@ -232,59 +216,6 @@ export const useTradeStore = create<TradeState>()(
           };
         }),
 
-      savePreset: (name) => {
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("academy-saved-preset"));
-        }
-        set((state) => {
-          const newPreset: TradePreset = {
-            id: Date.now().toString(),
-            name,
-            give: [...state.giveItems],
-            get: [...state.getItems],
-          };
-          const nextPresets = [newPreset, ...state.presets];
-          scheduleWorkspaceSync({ presets: nextPresets });
-          return { presets: nextPresets };
-        });
-      },
-
-      renamePreset: (id, name) =>
-        set((state) => {
-          const nextPresets = state.presets.map((p) =>
-            p.id === id ? { ...p, name } : p
-          );
-          scheduleWorkspaceSync({ presets: nextPresets });
-          return { presets: nextPresets };
-        }),
-
-      deletePreset: (id) =>
-        set((state) => {
-          const nextPresets = state.presets.filter((p) => p.id !== id);
-          scheduleWorkspaceSync({ presets: nextPresets });
-          return { presets: nextPresets };
-        }),
-
-      restorePreset: (preset, index) =>
-        set((state) => {
-          if (state.presets.some((p) => p.id === preset.id)) {
-            return {};
-          }
-          const next = [...state.presets];
-          const rawIdx = Number.isFinite(index) ? Math.trunc(index) : 0;
-          const clampedIdx = Math.max(0, Math.min(rawIdx, next.length));
-          next.splice(clampedIdx, 0, preset);
-          scheduleWorkspaceSync({ presets: next });
-          return { presets: next };
-        }),
-
-      loadPreset: (id) =>
-        set((state) => {
-          const preset = state.presets.find((p) => p.id === id);
-          if (!preset) return {};
-          return { giveItems: [...preset.give], getItems: [...preset.get] };
-        }),
-
       logTrade: (valueDiff) => {
         const state = get();
         if (state.giveItems.length === 0 && state.getItems.length === 0) return "";
@@ -344,16 +275,15 @@ export const useTradeStore = create<TradeState>()(
           return { journalPublic: next };
         }),
 
-      hydrateAccountData: ({ presets, tradeJournal, journalPublic }) =>
+      hydrateAccountData: ({ tradeJournal, journalPublic }) =>
         set({
-          presets: Array.isArray(presets) ? presets : [],
           tradeJournal: Array.isArray(tradeJournal) ? tradeJournal : [],
           journalPublic: Boolean(journalPublic),
         }),
     }),
     {
       name: "astd_trade_storage",
-      version: 8,
+      version: 9,
       migrate: (persistedState: unknown, version: number) => {
         const state = (
           persistedState && typeof persistedState === "object"
@@ -366,7 +296,6 @@ export const useTradeStore = create<TradeState>()(
           state.pinnedIds = Array.isArray(state.pinnedIds) ? state.pinnedIds : [];
           state.isComposerOpen = false;
           state.composerMode = "standard";
-          state.presets = Array.isArray(state.presets) ? state.presets : [];
         }
         if (version < 6) {
           state.tradeJournal = [];
@@ -389,6 +318,9 @@ export const useTradeStore = create<TradeState>()(
         if (version < 8) {
           mergedSettings.showStFlip = false;
           mergedSettings.showLtHold = false;
+        }
+        if ("presets" in state) {
+          delete state.presets;
         }
         state.analyzerSettings = mergedSettings;
         return state as TradeState;

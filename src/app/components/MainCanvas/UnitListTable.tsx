@@ -397,14 +397,6 @@ export const UnitListRow = memo(function UnitListRow({
                   imageUrl={unit.imageUrl}
                 />
               </div>
-              <span
-                className="p-skew absolute -bottom-1 -right-1 z-20 px-1 py-[0.5px] font-mono text-[8px] font-black uppercase text-white leading-none"
-                style={{ backgroundColor: tierColor }}
-              >
-                <span className="p-unskew block game-text-outline">
-                  {tierKey}
-                </span>
-              </span>
             </div>
           )}
 

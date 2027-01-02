@@ -42,14 +42,6 @@ export function useKeyboardShortcuts() {
         return;
       }
 
-      // Cmd/Ctrl+S: save preset
-      if (mod && e.key.toLowerCase() === "s") {
-        if (typing) return;
-        e.preventDefault();
-        window.dispatchEvent(new Event("save-preset"));
-        return;
-      }
-
       // Escape: close palette + shortcuts modal. Modals with their own
       // focus traps already intercept Escape via their local keydown
       // handlers, so a global close-everything would double-fire and is

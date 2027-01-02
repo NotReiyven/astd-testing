@@ -84,7 +84,7 @@ const BANNER_STYLE_OPTIONS: { id: BannerStyleType; label: string }[] = [
   { id: "dots", label: "Starfield Dots" },
   { id: "obsidian", label: "Obsidian Geo" },
   { id: "topography", label: "Topography" },
-  { id: "cyber", label: "Matrix Dots" },
+  { id: "cyber", label: "Dot Grid" },
   { id: "constellation", label: "Constellation" },
 ];
 
@@ -469,7 +469,7 @@ const TradingStanceSelector = memo(function TradingStanceSelector({
           Trading Stance
         </label>
       </div>
-      {/* Clean stacked vertical Persona command menu — zero orphan cards */}
+      {/* Clean stacked vertical Persona command menu */}
       <div className="flex flex-col gap-2 px-1">
         {TRADING_STANCE_OPTIONS.map((st, idx) => {
           const active = tradingStance === st.id;

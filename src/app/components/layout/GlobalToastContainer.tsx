@@ -287,7 +287,7 @@ export function GlobalToastContainer({
       style={
         isAnalyzerOpen
           ? ({
-              "--toast-right-xl": "calc(var(--analyzer-width, 360px) + 20px)",
+              "--toast-right-xl": "calc(var(--analyzer-width, 450px) + 20px)",
             } as React.CSSProperties)
           : undefined
       }
